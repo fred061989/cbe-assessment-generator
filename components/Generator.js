@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, LEARNING_AREAS, STAGES, stageOfGrade, strandsFor } from "@/lib/curriculum";
+import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, LEARNING_AREAS, STAGES, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
 import PaperView from "./PaperView";
@@ -270,6 +270,7 @@ export default function Generator() {
               return (
                 <div key={g} className="grade-block">
                   {cfg.includeGrades.length > 1 && <div className="grade-tag">Grade {g}</div>}
+                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the KICD curriculum design, grouped by theme. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
                   {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} Grade {g} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
