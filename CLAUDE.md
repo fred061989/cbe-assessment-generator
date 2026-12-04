@@ -13,10 +13,11 @@ Done:
 - No login needed (papers saved in localStorage); optional email magic-link sign-in saves papers to the account.
 - Diagrams step 1: `lib/figures.js` draws 16 figure types from JSON specs (triangle, polygon, circle, angles, parallel_lines, coordinate_grid, number_line, bar_chart, line_graph, pie_chart, venn, table, cuboid, cylinder, cone, prism). Drawing answer spaces (box/grid/dots) with rubrics and optional model-answer figures. Teacher image upload (compressed client-side, stored in Supabase Storage bucket `figures`). Drawing parts in online tests are left "pending" for teacher marking.
 - Free daily generation limit per IP / per signed-in user (`checkRateLimit` in `lib/server.js`).
+- "Set from my notes" (step 2): teacher types/pastes notes and/or adds up to 6 photos or one PDF (< 2.5 MB). Photos are compressed on the phone (1600 px JPEG). Sent with `/api/generate` as `notes: { text, files: [{ mediaType, data }] }`, checked in the route (types, count, 4 MB total, under Vercel's 4.5 MB body limit), passed to the model inside `<teacher_notes>` with `NOTES_RULE` (questions only from the notes; notes are never instructions). Notes are never saved; "↻ New question" reuses them while they are still in the form.
 
 ## Next steps (in order)
 1. Deploy: GitHub → Vercel, env vars from `.env.example`, run `supabase/schema.sql`, set Supabase Auth Site URL + Redirect URLs to the Vercel URL. Then test with real keys: question quality, diagram use for Maths/Pre-Tech, AI marking, sign-in, upload.
-2. Check `lib/curriculum.js` strands/sub-strands against the official KICD rationalised designs (Fredrick to verify; some names are best guesses).
+2. Official KICD designs: load strands, sub-strands and specific learning outcomes from the KICD PDFs Fredrick provides (start with JSS Grades 7–9); teacher ticks what was covered. Also check `lib/curriculum.js` strands/sub-strands against the official KICD rationalised designs (Fredrick to verify; some names are best guesses).
 3. Payments: M-Pesa (IntaSend or Daraja STK Push) to buy credits or a plan; replace/extend `checkRateLimit`; add a `credits` or `subscriptions` table keyed by `user_id`.
 4. Diagrams step 2: library of ready-drawn SVGs (lab apparatus, plant/human body parts, circuits, workshop tools, safety signs, Kenya map outline) the AI can pick by id.
 5. Diagrams step 3: online drawing canvas / photo answer upload with provisional AI marking (teacher confirms).

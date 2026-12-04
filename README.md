@@ -4,7 +4,7 @@ A one-page app that lets Kenyan teachers set CBE/CBC assessments with a marking 
 
 ## What a teacher can do
 1. **Choose the class**: Grade 1–10 grouped by stage, learning area, and optionally content from earlier grades (e.g. a Grade 9 paper that also covers Grade 7–8).
-2. **Pick strands and sub-strands**, or type their own topics.
+2. **Pick strands and sub-strands**, or type their own topics. Or **set from my notes**: type or paste notes, or add photos of notes, the board or a textbook page (or a PDF), and every question comes only from what was taught. Notes are not saved.
 3. **Set what to measure**: difficulty index (Easy, Moderate, Difficult or a balanced mix, with p-values), core competencies, core values, and optionally Bloom's levels.
 4. **Choose the format**: all multiple choice, or Section A (MCQ) + Section B (structured). Set the number of questions and marks per question; the total updates live. Options for KICD alignment and British English spelling.
 5. **Fill in the cover page**: school name, title, term, year and time, plus spaces for the learner's name, admission number, class and date.

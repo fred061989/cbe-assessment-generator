@@ -20,6 +20,7 @@ const DEFAULT_HEAD = {
 
 export default function Generator() {
   const [cfg, setCfg] = useState(DEFAULT_CFG);
+  const [notes, setNotes] = useState({ text: "", files: [] }); // teacher's own notes: used to set the paper, never saved
   const [head, setHead] = useState(DEFAULT_HEAD);
   const [doc, setDoc] = useState(null); // { localId, id, ownerKey, isOnline, config, paper }
   const [loading, setLoading] = useState(false);
@@ -87,8 +88,9 @@ export default function Generator() {
     if (cfg.mcq.count < 1 && cfg.format === "mcq") return setError("Set at least one question.");
     setLoading(true);
     try {
-      const { paper } = await api("/api/generate", { method: "POST", body: { config: cfg } });
-      const d = { localId: uid(), config: cfg, header: head, paper, createdAt: new Date().toISOString() };
+      const useNotes = notesFilled(notes);
+      const { paper } = await api("/api/generate", { method: "POST", body: { config: cfg, notes: useNotes ? notesPayload(notes) : undefined } });
+      const d = { localId: uid(), config: cfg, header: head, paper, fromNotes: useNotes, createdAt: new Date().toISOString() };
       setDoc(d);
       setEditing(false);
       setShowScheme(false);
@@ -113,7 +115,9 @@ export default function Generator() {
     setBusyKey(`${si}-${qi}`);
     try {
       const old = doc.paper.sections[si].questions[qi];
-      const { question } = await api("/api/generate", { method: "POST", body: { config: doc.config, regenerate: old } });
+      const body = { config: doc.config, regenerate: old };
+      if (doc.fromNotes && notesFilled(notes)) body.notes = notesPayload(notes);
+      const { question } = await api("/api/generate", { method: "POST", body });
       const next = structuredClone(doc.paper);
       next.sections[si].questions[qi] = question;
       changePaper(next);
@@ -295,6 +299,7 @@ export default function Generator() {
             <Field label="Other sub-strands or topics (optional)">
               <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
             </Field>
+            <NotesBox notes={notes} setNotes={setNotes} onError={flash} />
           </Card>
 
           <Card n="3" title="What the test should measure">
@@ -404,6 +409,98 @@ export default function Generator() {
       {publish && <PublishModal links={publish} title={`${header.learningArea} Grade ${header.grade} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </>
+  );
+}
+
+// ---------- Teacher's own notes ----------
+const MAX_FILES = 6;
+const MAX_PDF_BYTES = 2_500_000;
+const MAX_TOTAL = 4_000_000; // base64 characters, under Vercel's 4.5 MB request limit
+
+function notesFilled(n) {
+  return Boolean(n.text.trim() || n.files.length);
+}
+function notesPayload(n) {
+  return { text: n.text, files: n.files.map((f) => ({ mediaType: f.mediaType, data: f.data })) };
+}
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error("Could not read " + file.name));
+    r.readAsDataURL(file);
+  });
+}
+
+function NotesBox({ notes, setNotes, onError }) {
+  const [adding, setAdding] = useState(false);
+  const inputRef = useRef(null);
+  const used = notes.files.reduce((a, f) => a + f.data.length, 0);
+
+  async function addFiles(list) {
+    setAdding(true);
+    try {
+      const { compressImage } = await import("@/lib/rasterize");
+      const files = [...notes.files];
+      let total = used;
+      for (const file of list) {
+        if (files.length >= MAX_FILES) { onError(`You can add up to ${MAX_FILES} photos or files.`); break; }
+        let item;
+        if (file.type === "application/pdf") {
+          if (file.size > MAX_PDF_BYTES) { onError(`${file.name} is too big. Use a PDF under 2.5 MB, or take photos of the pages instead.`); continue; }
+          const url = await readAsDataUrl(file);
+          item = { name: file.name, mediaType: "application/pdf", data: url.split(",")[1] };
+        } else if (file.type.startsWith("image/")) {
+          const url = await compressImage(file, 1600); // big enough to read handwriting, small enough for phone data
+          item = { name: file.name, mediaType: "image/jpeg", data: url.split(",")[1], preview: url };
+        } else {
+          onError(`${file.name}: please add a photo or a PDF.`);
+          continue;
+        }
+        if (total + item.data.length > MAX_TOTAL) { onError("That is too much for one paper. Remove a photo or use a smaller PDF."); break; }
+        total += item.data.length;
+        files.push(item);
+      }
+      setNotes({ ...notes, files });
+    } catch (e) {
+      onError(e.message);
+    } finally {
+      setAdding(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  const removeFile = (i) => setNotes({ ...notes, files: notes.files.filter((_, j) => j !== i) });
+
+  return (
+    <div className="notes-box">
+      <div className="notes-head">
+        <b>Set from my notes</b> <span className="muted">(optional)</span>
+      </div>
+      <p className="muted small">Add what you have taught. Every question will come only from your notes. Your notes are not saved.</p>
+      <textarea rows={4} placeholder="Type or paste your notes here…" value={notes.text} maxLength={40000}
+        onChange={(e) => setNotes({ ...notes, text: e.target.value })} />
+      <div className="notes-files">
+        {notes.files.map((f, i) => (
+          <div key={i} className="note-file">
+            {f.preview ? <img src={f.preview} alt={f.name} /> : <span className="pdf">PDF</span>}
+            <span className="name">{f.name}</span>
+            <button className="link" onClick={() => removeFile(i)} aria-label={`Remove ${f.name}`}>Remove</button>
+          </div>
+        ))}
+      </div>
+      <input ref={inputRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => addFiles([...e.target.files])} />
+      <button className="btn" onClick={() => inputRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>
+        {adding ? <><span className="spin" /> Adding…</> : "📷 Add photos or a PDF"}
+      </button>
+      <p className="muted small">Up to {MAX_FILES} photos of your notes, the board or a textbook page, or one PDF under 2.5 MB.</p>
+      {notesFilled(notes) && (
+        <div className="notes-on">
+          ✓ Questions will be set from your notes.{" "}
+          <button className="link" onClick={() => setNotes({ text: "", files: [] })}>Clear notes</button>
+        </div>
+      )}
+    </div>
   );
 }
 

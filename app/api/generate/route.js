@@ -3,13 +3,42 @@ import { checkRateLimit, getUser, json } from "@/lib/server";
 
 export const maxDuration = 300;
 
+const MAX_NOTE_FILES = 6;
+const MAX_NOTE_TEXT = 40000; // characters
+const MAX_NOTE_DATA = 4_000_000; // base64 characters in all files (Vercel's request limit is 4.5 MB)
+const NOTE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+// The teacher's notes are used for this request only and never stored.
+function readNotes(notes) {
+  if (!notes) return null;
+  const text = String(notes.text || "").slice(0, MAX_NOTE_TEXT);
+  const files = Array.isArray(notes.files) ? notes.files : [];
+  if (files.length > MAX_NOTE_FILES) throw new Error(`Please add at most ${MAX_NOTE_FILES} photos or files.`);
+  let size = 0;
+  const clean = files.map((f) => {
+    if (!NOTE_TYPES.includes(f?.mediaType) || typeof f.data !== "string") throw new Error("Notes must be photos (JPG or PNG) or a PDF.");
+    size += f.data.length;
+    return { mediaType: f.mediaType, data: f.data };
+  });
+  if (size > MAX_NOTE_DATA) throw new Error("Your notes are too large. Use fewer photos or a smaller PDF.");
+  if (!text.trim() && !clean.length) return null;
+  return { text, files: clean };
+}
+
 export async function POST(req) {
   try {
-    const { config, regenerate } = await req.json();
+    const { config, regenerate, notes: rawNotes } = await req.json();
     if (!config?.learningArea || !config?.grade) return json({ error: "Choose a grade and learning area first." }, 400);
 
+    let notes;
+    try {
+      notes = readNotes(rawNotes);
+    } catch (e) {
+      return json({ error: e.message }, 400);
+    }
+
     if (regenerate) {
-      const question = await regenerateQuestion(config, regenerate);
+      const question = await regenerateQuestion(config, regenerate, notes);
       return json({ question });
     }
 
@@ -18,7 +47,7 @@ export async function POST(req) {
     if (!rl.ok) {
       return json({ error: `You have reached today's free limit of ${rl.limit} papers${user ? "" : ". Sign in (free) to generate more"}.` }, 429);
     }
-    const paper = await generatePaper(config);
+    const paper = await generatePaper(config, notes);
     return json({ paper });
   } catch (e) {
     console.error(e);

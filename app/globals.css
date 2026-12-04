@@ -252,3 +252,15 @@ textarea { resize: vertical; }
 .feedback .wait { background: #eef2ff; }
 .feedback select { width: auto; padding: 1px 4px; font-size: 13px; }
 .pending-tag { margin-left: 8px; font-size: 11px; background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 2px 8px; }
+
+/* Teacher's own notes (step 2) */
+.notes-box { margin-top: 12px; padding: 12px; border: 1px dashed var(--green-2); border-radius: 10px; background: #f7fbf8; }
+.notes-head { margin-bottom: 2px; }
+.notes-box textarea { margin: 6px 0 8px; }
+.muted.small, .small { font-size: 12px; }
+.notes-files { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.note-file { display: flex; flex-direction: column; align-items: center; width: 84px; font-size: 11px; text-align: center; }
+.note-file img, .note-file .pdf { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.note-file .pdf { display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--danger); }
+.note-file .name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.notes-on { margin-top: 8px; color: var(--green); font-size: 13px; font-weight: 600; }
