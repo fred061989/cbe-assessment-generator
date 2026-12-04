@@ -75,7 +75,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
                 ) : q.type === "mcq" ? (
                   <>
-                    <div className="q-stem"><b>{q.no}.</b> <span>{q.stem}</span></div>
+                    <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
                     <Figure fig={q.figure} />
                     <ol className="opts" type="A">
                       {q.options.map((o, i) => (
