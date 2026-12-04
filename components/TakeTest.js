@@ -138,7 +138,7 @@ export default function TakeTest({ id }) {
                           {isDrawing(p.answerSpace) ? (
                             <div className="draw-note">✏️ Do this drawing on paper and hand it to your teacher. Your teacher will mark it.</div>
                           ) : (
-                            <textarea rows={Math.min(8, Math.max(2, p.marks))} value={answers[`${q.no}.${i}`] || ""} onChange={(e) => setAnswer(`${q.no}.${i}`, e.target.value)} />
+                            <textarea rows={Math.min(8, Math.max(2, p.marks))} placeholder={p.answerSpace?.type === "work" ? "Show your working and your answer" : ""} value={answers[`${q.no}.${i}`] || ""} onChange={(e) => setAnswer(`${q.no}.${i}`, e.target.value)} />
                           )}
                         </div>
                       ))

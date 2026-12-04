@@ -47,7 +47,8 @@ supabase/schema.sql         tables: assessments, submissions, generation_log; bu
 ## Data shapes
 Paper: `{ sections: [{ name, title, instructions, questions: [Question] }], demo? }`
 MCQ: `{ type:"mcq", stem, options[4], answer:"A".."D", explanation, marks, figure?, meta }`
-Structured: `{ type:"structured", stem, parts:[{ text, marks, answer, answerSpace?:{type:"box"|"grid"|"dots", size:"s"|"m"|"l"}, answerFigure? }], marks, figure?, meta }`
+Structured: `{ type:"structured", stem, parts:[{ text, marks, answer, answerSpace?:{type:"box"|"grid"|"dots", size:"s"|"m"|"l"} | {type:"work"}, answerFigure? }], marks, figure?, meta }`
+`work` = blank space for calculations (default for Mathematics parts without a drawing space); typed and AI-marked online like lines. Only box/grid/dots are drawings (`isDrawing`), left for the teacher to mark.
 Figure: `{ type: <FIGURE_TYPES>, ... }` or `{ kind:"upload", src, caption? }`
 meta: `{ strand, subStrand, bloom, competency, value, difficulty }`
 Submission marks keys: `"3"` for MCQ 3, `"6.1"` for question 6 part (b).

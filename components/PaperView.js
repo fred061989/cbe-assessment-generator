@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, defaultInstructions, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, defaultInstructions, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import Figure, { AnswerSpace } from "./Figure";
 
@@ -97,6 +97,8 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                           <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} />}</div>
                         ) : isDrawing(p.answerSpace) ? (
                           <AnswerSpace space={p.answerSpace} />
+                        ) : isWorking(p.answerSpace) ? (
+                          <div className="work-space" style={{ height: workingLines(p.marks) * 22 }} />
                         ) : (
                           <div className="lines" style={{ height: Math.min(10, Math.max(2, Math.ceil(p.marks * 1.2))) * 22 }} />
                         )}
@@ -166,7 +168,7 @@ function EditQuestion({ q, onPatch, onUpload }) {
           </div>
           <div className="row3 space-row">
             <label className="grow">Answer space
-              <select value={p.answerSpace?.type || "lines"} onChange={(e) => setPart(i, { answerSpace: e.target.value === "lines" ? undefined : { type: e.target.value, size: p.answerSpace?.size || "m" } })}>
+              <select value={p.answerSpace?.type || "lines"} onChange={(e) => setPart(i, { answerSpace: e.target.value === "lines" ? undefined : e.target.value === "work" ? { type: "work" } : { type: e.target.value, size: p.answerSpace?.size || "m" } })}>
                 {ANSWER_SPACES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
               </select>
             </label>
