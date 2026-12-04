@@ -265,6 +265,5 @@ textarea { resize: vertical; }
 .note-file .name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
 .notes-on { margin-top: 8px; color: var(--green); font-size: 13px; font-weight: 600; }
 
-/* Blank working space (Mathematics): a light frame on screen, plain white when printed */
-.work-space { margin: 4px 0 6px 20px; border: 1px dashed #d3dad6; border-radius: 6px; }
-@media print { .work-space { border-color: transparent; } }
+/* Blank working space (Mathematics): just empty space, no lines or frame */
+.work-space { margin: 4px 0 6px 20px; }
