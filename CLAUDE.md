@@ -1,0 +1,59 @@
+# Elimu AI — CBE Assessment Generator
+
+One-page web app for Kenyan teachers to generate CBE/CBC assessments with marking schemes. Owner: Fredrick (JSS teacher, Midida Junior School). Stack: Next.js 16 (App Router, JavaScript, no TypeScript), React 19, Anthropic API, Supabase (auth, Postgres, Storage), deployed on Vercel.
+
+## Status (Dec 2026)
+Built and tested in demo mode (no API key → sample questions). Not yet tested against the real Anthropic API or a real Supabase project. Not yet deployed.
+
+Done:
+- Generator form: stage/grade (G1–10), learning area, combine earlier grades, strands/sub-strands, custom topics, difficulty index (p-values), core competencies, core values, optional Bloom's, KICD alignment, British English, diagrams on/off, format (all MCQ or Section A MCQ + Section B structured), question counts and marks, cover page (school, title, term, year, minutes, name/adm/class/date fields, own instructions).
+- Preview with Paper / Marking scheme / Edit views; edit any question, regenerate one question, reorder, delete, add.
+- Exports: PDF (pdfmake) and Word (docx), paper + scheme / paper only / scheme only; WhatsApp share (Web Share API with PDF file, wa.me fallback).
+- Online tests: publish → learner link `/?take=<id>` (timer, auto-submit, MCQ auto-marked, written parts AI-marked against the scheme), private results link `/?results=<id>&key=<ownerKey>` (ranking, CSV, item analysis with actual p-values, teacher can set/override marks).
+- No login needed (papers saved in localStorage); optional email magic-link sign-in saves papers to the account.
+- Diagrams step 1: `lib/figures.js` draws 16 figure types from JSON specs (triangle, polygon, circle, angles, parallel_lines, coordinate_grid, number_line, bar_chart, line_graph, pie_chart, venn, table, cuboid, cylinder, cone, prism). Drawing answer spaces (box/grid/dots) with rubrics and optional model-answer figures. Teacher image upload (compressed client-side, stored in Supabase Storage bucket `figures`). Drawing parts in online tests are left "pending" for teacher marking.
+- Free daily generation limit per IP / per signed-in user (`checkRateLimit` in `lib/server.js`).
+
+## Next steps (in order)
+1. Deploy: GitHub → Vercel, env vars from `.env.example`, run `supabase/schema.sql`, set Supabase Auth Site URL + Redirect URLs to the Vercel URL. Then test with real keys: question quality, diagram use for Maths/Pre-Tech, AI marking, sign-in, upload.
+2. Check `lib/curriculum.js` strands/sub-strands against the official KICD rationalised designs (Fredrick to verify; some names are best guesses).
+3. Payments: M-Pesa (IntaSend or Daraja STK Push) to buy credits or a plan; replace/extend `checkRateLimit`; add a `credits` or `subscriptions` table keyed by `user_id`.
+4. Diagrams step 2: library of ready-drawn SVGs (lab apparatus, plant/human body parts, circuits, workshop tools, safety signs, Kenya map outline) the AI can pick by id.
+5. Diagrams step 3: online drawing canvas / photo answer upload with provisional AI marking (teacher confirms).
+6. Before wide launch: custom SMTP in Supabase for sign-in emails (built-in sender is heavily rate-limited); Vercel Pro once charging; Anthropic spend limit.
+
+## Layout
+```
+app/page.js                 one page, three views by query string: generator | ?take | ?results
+app/api/generate            POST {config} → paper; POST {config, regenerate: question} → one question
+app/api/papers              GET ?mine=1 | ?id(&key) ; POST save/publish (owner key or user)
+app/api/submit              learner submission → marking
+app/api/results             GET submissions (owner); POST teacher mark for one item
+app/api/upload              figure image → Supabase Storage
+components/Generator.js     form, toolbar, drawers, modals
+components/PaperView.js     preview + edit mode + FigureEditor
+components/Figure.js        renders a figure / answer space
+components/TakeTest.js, Results.js
+lib/curriculum.js           stages, learning areas, strands, competencies, values, Bloom's, difficulty
+lib/generate.js             prompts, tool schema, DIAGRAM_AREAS, FIGURE_SPECS, cleaning
+lib/marking.js              marking + totals (pending drawing marks)
+lib/figures.js              SVG renderer (pure functions, escapes all text)
+lib/rasterize.js            SVG/images → PNG for exports; image compression
+lib/exportPdf.js, exportDocx.js, paper.js, client.js, server.js, mock.js
+supabase/schema.sql         tables: assessments, submissions, generation_log; bucket: figures
+```
+
+## Data shapes
+Paper: `{ sections: [{ name, title, instructions, questions: [Question] }], demo? }`
+MCQ: `{ type:"mcq", stem, options[4], answer:"A".."D", explanation, marks, figure?, meta }`
+Structured: `{ type:"structured", stem, parts:[{ text, marks, answer, answerSpace?:{type:"box"|"grid"|"dots", size:"s"|"m"|"l"}, answerFigure? }], marks, figure?, meta }`
+Figure: `{ type: <FIGURE_TYPES>, ... }` or `{ kind:"upload", src, caption? }`
+meta: `{ strand, subStrand, bloom, competency, value, difficulty }`
+Submission marks keys: `"3"` for MCQ 3, `"6.1"` for question 6 part (b).
+
+## Conventions
+- All DB access goes through API routes with the service-role key; RLS on, no public policies. Learners never receive answers (`stripAnswers`).
+- British English in UI text. Kenyan contexts (Ksh, Kenyan names/places) in generated content.
+- Keep it one page and mobile-first: most teachers use phones on limited data.
+- Demo mode must keep working with no keys (used for local testing).
+- Test UI changes with `npm run build && npm start`, then check the page on a phone-sized viewport.

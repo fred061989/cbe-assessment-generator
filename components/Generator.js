@@ -1,0 +1,528 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, LEARNING_AREAS, STAGES, stageOfGrade, strandsFor } from "@/lib/curriculum";
+import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
+import { totalMarks } from "@/lib/paper";
+import PaperView from "./PaperView";
+
+const thisYear = new Date().getFullYear();
+
+const DEFAULT_CFG = {
+  grade: 7, learningArea: "English", includeGrades: [7], topics: [], customTopics: "",
+  difficulty: "balanced", competencies: [], values: [], useBlooms: false, blooms: [],
+  kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed",
+  mcq: { count: 20, marks: 1 }, structured: { count: 3, marks: 10 },
+};
+const DEFAULT_HEAD = {
+  school: "", examTitle: "End of Term Assessment", term: "Term 1", year: String(thisYear), minutes: 90,
+  showName: true, showAdm: true, showClass: true, showDate: false, instructions: "",
+};
+
+export default function Generator() {
+  const [cfg, setCfg] = useState(DEFAULT_CFG);
+  const [head, setHead] = useState(DEFAULT_HEAD);
+  const [doc, setDoc] = useState(null); // { localId, id, ownerKey, isOnline, config, paper }
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [showScheme, setShowScheme] = useState(false);
+  const [exportMode, setExportMode] = useState("both");
+  const [busyKey, setBusyKey] = useState("");
+  const [busy, setBusy] = useState("");
+  const [toast, setToast] = useState("");
+  const [drawer, setDrawer] = useState(false);
+  const [publish, setPublish] = useState(null);
+  const [user, setUser] = useState(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const previewRef = useRef(null);
+  const online = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+
+  // Restore school details and sign-in state.
+  useEffect(() => {
+    const saved = prefs("head");
+    if (saved) setHead((h) => ({ ...h, ...saved, year: String(thisYear) }));
+    const s = supabase();
+    if (!s) return;
+    s.auth.getSession().then(({ data }) => setUser(data?.session?.user || null));
+    const { data: sub } = s.auth.onAuthStateChange((_e, session) => setUser(session?.user || null));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    prefs("head", { school: head.school, showName: head.showName, showAdm: head.showAdm, showClass: head.showClass, showDate: head.showDate });
+  }, [head.school, head.showName, head.showAdm, head.showClass, head.showDate]);
+
+  const stage = stageOfGrade(cfg.grade);
+  const areas = LEARNING_AREAS[stage.id];
+  const earlierGrades = stage.grades.filter((g) => g < cfg.grade);
+
+  const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
+  const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const topicKey = (t) => `${t.grade}|${t.strand}|${t.subStrand}`;
+  const hasTopic = (t) => cfg.topics.some((x) => topicKey(x) === topicKey(t));
+  const toggleTopic = (t) => set({ topics: hasTopic(t) ? cfg.topics.filter((x) => topicKey(x) !== topicKey(t)) : [...cfg.topics, t] });
+  const toggleStrand = (grade, s) => {
+    const all = s.subStrands.map((sub) => ({ grade, strand: s.strand, subStrand: sub }));
+    const allOn = all.every(hasTopic);
+    const rest = cfg.topics.filter((x) => !(x.grade === grade && x.strand === s.strand));
+    set({ topics: allOn ? rest : [...rest, ...all] });
+  };
+
+  const chooseGrade = (g) => {
+    const st = stageOfGrade(g);
+    const area = LEARNING_AREAS[st.id].includes(cfg.learningArea) ? cfg.learningArea : LEARNING_AREAS[st.id][0];
+    set({ grade: g, includeGrades: [g], topics: [], learningArea: area });
+  };
+
+  const plannedTotal = cfg.mcq.count * cfg.mcq.marks + (cfg.format === "mixed" ? cfg.structured.count * cfg.structured.marks : 0);
+  const header = useMemo(
+    () => ({ ...head, time: formatMinutes(head.minutes), learningArea: (doc?.config || cfg).learningArea, grade: (doc?.config || cfg).grade }),
+    [head, doc, cfg]
+  );
+
+  const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
+
+  async function generate() {
+    setError("");
+    if (cfg.mcq.count < 1 && cfg.format === "mcq") return setError("Set at least one question.");
+    setLoading(true);
+    try {
+      const { paper } = await api("/api/generate", { method: "POST", body: { config: cfg } });
+      const d = { localId: uid(), config: cfg, header: head, paper, createdAt: new Date().toISOString() };
+      setDoc(d);
+      setEditing(false);
+      setShowScheme(false);
+      saveLocal(d);
+      if (user) saveRemote(d, false, true);
+      if (paper.demo) flash("Demo mode: sample questions shown. Add your Anthropic API key for real questions.");
+      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function changePaper(paper) {
+    const d = { ...doc, paper, header: head, dirty: true };
+    setDoc(d);
+    saveLocal(d);
+  }
+
+  async function regenerate(si, qi) {
+    setBusyKey(`${si}-${qi}`);
+    try {
+      const old = doc.paper.sections[si].questions[qi];
+      const { question } = await api("/api/generate", { method: "POST", body: { config: doc.config, regenerate: old } });
+      const next = structuredClone(doc.paper);
+      next.sections[si].questions[qi] = question;
+      changePaper(next);
+    } catch (e) {
+      flash(e.message);
+    } finally {
+      setBusyKey("");
+    }
+  }
+
+  async function saveRemote(d = doc, makeOnline, quiet) {
+    const res = await api("/api/papers", {
+      method: "POST",
+      body: { id: d.id, ownerKey: d.ownerKey, title: `${d.config.learningArea} Grade ${d.config.grade} — ${head.examTitle}`, config: d.config, header: { ...head, time: formatMinutes(head.minutes), learningArea: d.config.learningArea, grade: d.config.grade }, paper: d.paper, online: makeOnline },
+    }).catch((e) => { if (!quiet) throw e; return null; });
+    if (!res) return d;
+    const next = { ...d, id: res.id, ownerKey: res.ownerKey, isOnline: makeOnline ?? d.isOnline, dirty: false };
+    setDoc((cur) => (cur && cur.localId === d.localId ? { ...cur, id: res.id, ownerKey: res.ownerKey, isOnline: next.isOnline, dirty: false } : cur));
+    saveLocal(next);
+    return next;
+  }
+
+  // Teacher image for a question: shrink it, then store online if Supabase is set up (else keep inline).
+  async function uploadFigure(file) {
+    const { compressImage } = await import("@/lib/rasterize");
+    const dataUrl = await compressImage(file);
+    if (!online) return dataUrl;
+    try {
+      const { url } = await api("/api/upload", { method: "POST", body: { dataUrl } });
+      return url;
+    } catch {
+      return dataUrl;
+    }
+  }
+
+  async function exportDoc() {
+    const { prepareImages } = await import("@/lib/rasterize");
+    return { header, paper: doc.paper, images: await prepareImages(doc.paper) };
+  }
+
+  async function doExport(kind) {
+    setBusy(kind);
+    try {
+      const d = await exportDoc();
+      const { blob, name } = kind === "pdf" ? await (await import("@/lib/exportPdf")).buildPdf(d, exportMode) : await (await import("@/lib/exportDocx")).buildDocx(d, exportMode);
+      downloadBlob(blob, name);
+    } catch (e) {
+      console.error(e);
+      flash("Could not create the file: " + e.message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function sharePdf() {
+    setBusy("share");
+    try {
+      const { blob, name } = await (await import("@/lib/exportPdf")).buildPdf(await exportDoc(), exportMode);
+      const file = new File([blob], name, { type: "application/pdf" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: name, text: `${header.learningArea} Grade ${header.grade} — ${header.examTitle}` });
+      } else {
+        downloadBlob(blob, name);
+        window.open(whatsappLink(`${header.learningArea} Grade ${header.grade} — ${header.examTitle}. I've attached the PDF.`), "_blank");
+        flash("PDF downloaded — attach it in the WhatsApp chat that just opened.");
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") flash(e.message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function goOnline() {
+    if (!online) return flash("Online tests need Supabase keys — see the README.");
+    setBusy("publish");
+    try {
+      const d = await saveRemote(doc, true);
+      const base = window.location.origin;
+      setPublish({ take: `${base}/?take=${d.id}`, results: `${base}/?results=${d.id}&key=${d.ownerKey}` });
+    } catch (e) {
+      flash(e.message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function openDoc(d) {
+    setDoc({ localId: d.localId || uid(), id: d.id, ownerKey: d.ownerKey || d.owner_key, isOnline: d.isOnline ?? d.is_online, config: d.config, paper: d.paper });
+    if (d.header) setHead((h) => ({ ...h, ...d.header }));
+    if (d.config) setCfg((c) => ({ ...c, ...d.config }));
+    setDrawer(false);
+    setEditing(false);
+    setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+  }
+
+  return (
+    <>
+      <header className="topbar">
+        <div className="brand"><span className="logo">✎</span> {process.env.NEXT_PUBLIC_APP_NAME || "Elimu AI"} <small>CBE Assessment Generator</small></div>
+        <div className="top-actions">
+          <button className="btn ghost" onClick={() => setDrawer(true)}>My papers</button>
+          {online && (user ? (
+            <button className="btn ghost" onClick={() => supabase().auth.signOut()} title={user.email}>Sign out</button>
+          ) : (
+            <button className="btn" onClick={() => setLoginOpen(true)}>Sign in</button>
+          ))}
+        </div>
+      </header>
+
+      <main className="layout">
+        <div className="form">
+          <p className="lede">Set a CBE-aligned test with its marking scheme in about a minute. No account needed.</p>
+
+          <Card n="1" title="Class and learning area">
+            <Field label="Grade">
+              <div className="chips">
+                {STAGES.map((s) => (
+                  <div key={s.id} className="chip-group">
+                    <span className="chip-label">{s.name}</span>
+                    {s.grades.map((g) => (
+                      <button key={g} className={`chip ${cfg.grade === g ? "on" : ""}`} onClick={() => chooseGrade(g)}>G{g}</button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </Field>
+            <Field label="Learning area">
+              <select value={cfg.learningArea} onChange={(e) => set({ learningArea: e.target.value, topics: [] })}>
+                {areas.map((a) => <option key={a}>{a}</option>)}
+              </select>
+            </Field>
+            {earlierGrades.length > 0 && (
+              <Field label="Also include content from earlier grades" hint="For revision and cumulative tests">
+                <div className="chips">
+                  {earlierGrades.map((g) => (
+                    <button key={g} className={`chip ${cfg.includeGrades.includes(g) ? "on" : ""}`}
+                      onClick={() => set({ includeGrades: toggle(cfg.includeGrades, g).sort(), topics: cfg.topics.filter((t) => t.grade !== g || !cfg.includeGrades.includes(g)) })}>
+                      Grade {g}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+            )}
+          </Card>
+
+          <Card n="2" title="Strands and sub-strands">
+            {cfg.includeGrades.map((g) => {
+              const strands = strandsFor(cfg.learningArea, g);
+              return (
+                <div key={g} className="grade-block">
+                  {cfg.includeGrades.length > 1 && <div className="grade-tag">Grade {g}</div>}
+                  {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} Grade {g} yet — type the sub-strands below.</p>}
+                  {strands.map((s) => {
+                    const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
+                    return (
+                      <details key={s.strand} className="strand" open={count > 0}>
+                        <summary>
+                          <span>{s.strand}</span>
+                          <span className="count">{count ? `${count} selected` : ""}</span>
+                          <button className="link" onClick={(e) => { e.preventDefault(); toggleStrand(g, s); }}>{count === s.subStrands.length ? "Clear" : "All"}</button>
+                        </summary>
+                        <div className="subs">
+                          {s.subStrands.map((sub) => {
+                            const t = { grade: g, strand: s.strand, subStrand: sub };
+                            return (
+                              <label key={sub} className="check">
+                                <input type="checkbox" checked={hasTopic(t)} onChange={() => toggleTopic(t)} /> {sub}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+              );
+            })}
+            <Field label="Other sub-strands or topics (optional)">
+              <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+            </Field>
+          </Card>
+
+          <Card n="3" title="What the test should measure">
+            <Field label="Difficulty index">
+              <div className="diffs">
+                {DIFFICULTY.map((d) => (
+                  <button key={d.id} className={`diff ${cfg.difficulty === d.id ? "on" : ""}`} onClick={() => set({ difficulty: d.id })}>
+                    <b>{d.label}</b><small>p = {d.p}</small>
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field label="Core competencies">
+              <div className="chips">{CORE_COMPETENCIES.map((c) => <button key={c} className={`chip ${cfg.competencies.includes(c) ? "on" : ""}`} onClick={() => set({ competencies: toggle(cfg.competencies, c) })}>{c}</button>)}</div>
+            </Field>
+            <Field label="Core values">
+              <div className="chips">{CORE_VALUES.map((c) => <button key={c} className={`chip ${cfg.values.includes(c) ? "on" : ""}`} onClick={() => set({ values: toggle(cfg.values, c) })}>{c}</button>)}</div>
+            </Field>
+            <label className="check strong"><input type="checkbox" checked={cfg.useBlooms} onChange={(e) => set({ useBlooms: e.target.checked, blooms: e.target.checked ? cfg.blooms : [] })} /> Target specific Bloom&apos;s taxonomy levels (optional)</label>
+            {cfg.useBlooms && (
+              <div className="chips">{BLOOMS.map((b) => <button key={b.id} title={b.hint} className={`chip ${cfg.blooms.includes(b.id) ? "on" : ""}`} onClick={() => set({ blooms: toggle(cfg.blooms, b.id) })}>{b.id}</button>)}</div>
+            )}
+          </Card>
+
+          <Card n="4" title="Paper format and marks">
+            <div className="formats">
+              <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
+              <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + Section B</b><small>Multiple choice + structured</small></button>
+            </div>
+            <div className="row2">
+              <Num label={cfg.format === "mixed" ? "Section A questions" : "Number of questions"} value={cfg.mcq.count} min={1} max={60} onChange={(v) => set({ mcq: { ...cfg.mcq, count: v } })} />
+              <Num label="Marks each" value={cfg.mcq.marks} min={1} max={5} onChange={(v) => set({ mcq: { ...cfg.mcq, marks: v } })} />
+            </div>
+            {cfg.format === "mixed" && (
+              <div className="row2">
+                <Num label="Section B questions" value={cfg.structured.count} min={1} max={15} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
+                <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
+              </div>
+            )}
+            <div className="total">Total: <b>{plannedTotal} marks</b></div>
+            <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to KICD curriculum designs and KNEC item style</label>
+            <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
+            <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
+          </Card>
+
+          <Card n="5" title="Cover page">
+            <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
+            <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
+            <div className="row3">
+              <Field label="Term"><select value={head.term} onChange={(e) => setHead({ ...head, term: e.target.value })}>{["Term 1", "Term 2", "Term 3", ""].map((t) => <option key={t} value={t}>{t || "—"}</option>)}</select></Field>
+              <Field label="Year"><input value={head.year} onChange={(e) => setHead({ ...head, year: e.target.value })} /></Field>
+              <Num label="Time (minutes)" value={head.minutes} min={5} max={300} step={5} onChange={(v) => setHead({ ...head, minutes: v })} />
+            </div>
+            <div className="checks-row">
+              {[["showName", "Learner's name"], ["showAdm", "Admission no."], ["showClass", "Class/stream"], ["showDate", "Date"]].map(([k, l]) => (
+                <label key={k} className="check"><input type="checkbox" checked={head[k] !== false && !!head[k]} onChange={(e) => setHead({ ...head, [k]: e.target.checked })} /> {l}</label>
+              ))}
+            </div>
+            <Field label="Own instructions (optional, one per line)"><textarea rows={2} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
+          </Card>
+
+          {error && <div className="error">{error}</div>}
+          <button className="btn primary big" onClick={generate} disabled={loading}>
+            {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Generate assessment"}
+          </button>
+        </div>
+
+        <div className="preview" ref={previewRef}>
+          {!doc ? (
+            <div className="empty">
+              <div className="empty-paper" />
+              <p>Your paper and marking scheme will appear here.</p>
+              <ul>
+                <li>Download as PDF or Word</li><li>Edit any question</li><li>Share on WhatsApp</li><li>Let learners take it online — auto-marked</li>
+              </ul>
+            </div>
+          ) : (
+            <>
+              <div className="toolbar">
+                <div className="seg">
+                  <button className={!editing && !showScheme ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(false); }}>Paper</button>
+                  <button className={showScheme && !editing ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(true); }}>Marking scheme</button>
+                  <button className={editing ? "on" : ""} onClick={() => setEditing(true)}>Edit</button>
+                </div>
+                <div className="tool-row">
+                  <select value={exportMode} onChange={(e) => setExportMode(e.target.value)} aria-label="What to download">
+                    <option value="both">Paper + marking scheme</option>
+                    <option value="paper">Paper only</option>
+                    <option value="scheme">Marking scheme only</option>
+                  </select>
+                  <button className="btn" onClick={() => doExport("pdf")} disabled={!!busy}>{busy === "pdf" ? "…" : "PDF"}</button>
+                  <button className="btn" onClick={() => doExport("docx")} disabled={!!busy}>{busy === "docx" ? "…" : "Word"}</button>
+                  <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
+                  <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
+                </div>
+                {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
+              </div>
+              <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
+              <p className="muted center">Total {totalMarks(doc.paper)} marks · Always review AI-generated questions before use.</p>
+            </>
+          )}
+        </div>
+      </main>
+
+      {drawer && <PapersDrawer user={user} online={online} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
+      {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
+      {publish && <PublishModal links={publish} title={`${header.learningArea} Grade ${header.grade} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  );
+}
+
+function Card({ n, title, children }) {
+  return (
+    <section className="card">
+      <h2><span className="step">{n}</span>{title}</h2>
+      {children}
+    </section>
+  );
+}
+function Field({ label, hint, children }) {
+  return (
+    <div className="field">
+      <label className="flabel">{label}{hint && <small> — {hint}</small>}</label>
+      {children}
+    </div>
+  );
+}
+function Num({ label, value, onChange, min = 0, max = 100, step = 1 }) {
+  return (
+    <div className="field">
+      <label className="flabel">{label}</label>
+      <div className="num">
+        <button onClick={() => onChange(Math.max(min, value - step))} aria-label="less">−</button>
+        <input type="number" value={value} min={min} max={max} onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || min)))} />
+        <button onClick={() => onChange(Math.min(max, value + step))} aria-label="more">+</button>
+      </div>
+    </div>
+  );
+}
+
+function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
+  const [local, setLocal] = useState([]);
+  const [remote, setRemote] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    setLocal(loadLocal());
+    if (user) api("/api/papers?mine=1").then((r) => setRemote(r.papers)).catch((e) => setErr(e.message));
+  }, [user]);
+
+  const row = (d, key, isLocal) => (
+    <li key={key}>
+      <button className="paper-item" onClick={() => onOpen(d)}>
+        <b>{d.config?.learningArea} · Grade {d.config?.grade}</b>
+        <span>{d.header?.examTitle} {d.header?.term} {d.header?.year}</span>
+        <small>{new Date(d.savedAt || d.created_at || d.createdAt).toLocaleString()}{(d.isOnline || d.is_online) ? " · online test" : ""}</small>
+      </button>
+      {(d.isOnline || d.is_online) && (d.ownerKey || d.owner_key) && (
+        <a className="link" href={`/?results=${d.id}&key=${d.ownerKey || d.owner_key}`}>Results</a>
+      )}
+      {isLocal && <button className="link danger" onClick={() => { removeLocal(d.localId); setLocal(loadLocal()); }}>Remove</button>}
+    </li>
+  );
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="drawer-head"><h2>My papers</h2><button className="btn ghost" onClick={onClose}>Close</button></div>
+        {online && !user && (
+          <div className="notice">Papers below are saved on this device only. <button className="link" onClick={onSignIn}>Sign in free</button> to keep them on any phone or computer.</div>
+        )}
+        {user && (
+          <>
+            <h3>Saved to your account</h3>
+            {err && <p className="error">{err}</p>}
+            {!remote ? <p className="muted">Loading…</p> : remote.length === 0 ? <p className="muted">None yet. New papers save here automatically.</p> : <ul className="paper-list">{remote.map((d) => row(d, d.id, false))}</ul>}
+          </>
+        )}
+        <h3>On this device</h3>
+        {local.length === 0 ? <p className="muted">No papers yet.</p> : <ul className="paper-list">{local.map((d) => row(d, d.localId, true))}</ul>}
+      </aside>
+    </div>
+  );
+}
+
+function Login({ onClose }) {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [err, setErr] = useState("");
+  async function send() {
+    setErr("");
+    const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+    if (error) setErr(error.message); else setSent(true);
+  }
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h2>Sign in — free</h2>
+        <p className="muted">Keep every paper you generate and see online test results from any device. No password: we email you a sign-in link.</p>
+        {sent ? <p className="ok">Check {email} and tap the link to sign in.</p> : (
+          <>
+            <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            {err && <p className="error">{err}</p>}
+            <button className="btn primary" onClick={send} disabled={!email.includes("@")}>Email me a sign-in link</button>
+          </>
+        )}
+        <button className="link" onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
+
+function PublishModal({ links, title, minutes, onClose }) {
+  const [copied, setCopied] = useState("");
+  const copy = (t, k) => { navigator.clipboard?.writeText(t); setCopied(k); setTimeout(() => setCopied(""), 2000); };
+  const msg = `📝 ${title}\nTime: ${formatMinutes(minutes)}\nOpen this link, write your name and admission number, then answer all questions:\n${links.take}`;
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h2>Your test is online</h2>
+        <p className="muted">Learners open this link — no app or account needed. Answers are marked automatically.</p>
+        <div className="linkbox"><code>{links.take}</code><button className="btn sm" onClick={() => copy(links.take, "t")}>{copied === "t" ? "Copied" : "Copy"}</button></div>
+        <a className="btn wa block" href={whatsappLink(msg)} target="_blank" rel="noreferrer">Send link on WhatsApp</a>
+        <h3>Results (keep this private)</h3>
+        <div className="linkbox"><code>{links.results}</code><button className="btn sm" onClick={() => copy(links.results, "r")}>{copied === "r" ? "Copied" : "Copy"}</button></div>
+        <a className="btn block" href={links.results} target="_blank" rel="noreferrer">Open results</a>
+        <button className="link" onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}

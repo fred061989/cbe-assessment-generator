@@ -1,0 +1,252 @@
+"use client";
+// A4-style preview of the paper, with an edit mode for every question.
+import { useRef, useState } from "react";
+import { LETTERS, PART_LABELS, defaultInstructions, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
+import Figure, { AnswerSpace } from "./Figure";
+
+export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload }) {
+  const sections = numbered(paper);
+  const total = totalMarks(paper);
+
+  const update = (si, qi, patch) => {
+    const next = structuredClone(paper);
+    Object.assign(next.sections[si].questions[qi], patch);
+    if (next.sections[si].questions[qi].type === "structured") {
+      const q = next.sections[si].questions[qi];
+      q.marks = q.parts.reduce((t, p) => t + (Number(p.marks) || 0), 0);
+    }
+    onChange(next);
+  };
+  const remove = (si, qi) => {
+    const next = structuredClone(paper);
+    next.sections[si].questions.splice(qi, 1);
+    onChange(next);
+  };
+  const move = (si, qi, dir) => {
+    const next = structuredClone(paper);
+    const qs = next.sections[si].questions;
+    const j = qi + dir;
+    if (j < 0 || j >= qs.length) return;
+    [qs[qi], qs[j]] = [qs[j], qs[qi]];
+    onChange(next);
+  };
+  const add = (si, type) => {
+    const next = structuredClone(paper);
+    const marks = next.sections[si].questions[0]?.marks || (type === "mcq" ? 1 : 10);
+    next.sections[si].questions.push(
+      type === "mcq"
+        ? { type, stem: "New question", options: ["", "", "", ""], answer: "A", explanation: "", marks, meta: {} }
+        : { type, stem: "", parts: [{ text: "New part", marks, answer: "" }], marks, meta: {} }
+    );
+    onChange(next);
+  };
+
+  return (
+    <div className="paper" id="paper">
+      <div className="paper-head">
+        <div className="ph-school">{(h.school || "SCHOOL NAME").toUpperCase()}</div>
+        <div className="ph-title">{[h.examTitle, [h.term, h.year].filter(Boolean).join(" ")].filter(Boolean).join(" — ").toUpperCase()}</div>
+        <div className="ph-title">{(h.learningArea || "").toUpperCase()} — GRADE {h.grade}</div>
+        <div className="ph-row"><span><b>Time:</b> {h.time}</span><span><b>Total marks:</b> {total}</span></div>
+        <div className="ph-box">
+          {h.showName !== false && <div><b>Name:</b> <span className="blank wide" /></div>}
+          <div className="ph-inline">
+            {h.showAdm !== false && <span><b>Adm No:</b> <span className="blank" /></span>}
+            {h.showClass !== false && <span><b>Class/Stream:</b> <span className="blank" /></span>}
+            {h.showDate && <span><b>Date:</b> <span className="blank" /></span>}
+          </div>
+        </div>
+        <div className="ph-instr">
+          <b>INSTRUCTIONS TO LEARNERS</b>
+          <ol>{defaultInstructions(h, paper).map((t, i) => <li key={i}>{t}</li>)}</ol>
+        </div>
+      </div>
+
+      {sections.map((s, si) => (
+        <section key={si} className="p-section">
+          {s.name && <h3>{s.name}{s.title ? ` — ${s.title.toUpperCase()}` : ""} <small>({s.total} marks)</small></h3>}
+          {s.instructions && <p className="p-sinstr">{s.instructions}</p>}
+          {s.questions.map((q, qi) => {
+            const key = `${si}-${qi}`;
+            return (
+              <div key={key} className={`q ${editing ? "q-edit" : ""}`}>
+                {editing ? (
+                  <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
+                ) : q.type === "mcq" ? (
+                  <>
+                    <div className="q-stem"><b>{q.no}.</b> <span>{q.stem}</span></div>
+                    <Figure fig={q.figure} />
+                    <ol className="opts" type="A">
+                      {q.options.map((o, i) => (
+                        <li key={i} className={showScheme && q.answer === LETTERS[i] ? "correct" : ""}>{o}</li>
+                      ))}
+                    </ol>
+                    {showScheme && (
+                      <div className="scheme">✔ <b>{q.answer}</b> — {q.explanation}</div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
+                    <Figure fig={q.figure} />
+                    {q.parts.map((p, i) => (
+                      <div key={i} className="part">
+                        <div className="part-row"><span>({PART_LABELS[i]}) {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
+                        {showScheme ? (
+                          <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} />}</div>
+                        ) : isDrawing(p.answerSpace) ? (
+                          <AnswerSpace space={p.answerSpace} />
+                        ) : (
+                          <div className="lines" style={{ height: Math.min(10, Math.max(2, Math.ceil(p.marks * 1.2))) * 22 }} />
+                        )}
+                      </div>
+                    ))}
+                  </>
+                )}
+                {(editing || showScheme) && q.meta?.subStrand && (
+                  <div className="tags">
+                    {[q.meta.subStrand, q.meta.bloom, q.meta.competency, q.meta.difficulty].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
+                  </div>
+                )}
+                {editing && (
+                  <div className="q-tools">
+                    <button className="btn sm" onClick={() => onRegenerate(si, qi)} disabled={busyKey === key}>{busyKey === key ? "Rewriting…" : "↻ New question"}</button>
+                    <button className="btn sm ghost" onClick={() => move(si, qi, -1)} aria-label="Move up">↑</button>
+                    <button className="btn sm ghost" onClick={() => move(si, qi, 1)} aria-label="Move down">↓</button>
+                    <button className="btn sm danger" onClick={() => remove(si, qi)}>Delete</button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {editing && (
+            <button className="btn sm ghost add-q" onClick={() => add(si, s.questions[0]?.type || (s.name === "SECTION B" ? "structured" : "mcq"))}>+ Add question</button>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function EditQuestion({ q, onPatch, onUpload }) {
+  const figureEditor = <FigureEditor fig={q.figure} warning={q.figureWarning} onChange={(figure) => onPatch({ figure, figureWarning: false })} onUpload={onUpload} />;
+  if (q.type === "mcq") {
+    return (
+      <div className="edit-grid">
+        <label>Question {q.no}<textarea value={q.stem} onChange={(e) => onPatch({ stem: e.target.value })} rows={2} /></label>
+        {figureEditor}
+        {q.options.map((o, i) => (
+          <label key={i} className="opt-edit">
+            <span>{LETTERS[i]}</span>
+            <input value={o} onChange={(e) => { const options = [...q.options]; options[i] = e.target.value; onPatch({ options }); }} />
+          </label>
+        ))}
+        <div className="row3">
+          <label>Answer<select value={q.answer} onChange={(e) => onPatch({ answer: e.target.value })}>{LETTERS.map((l) => <option key={l}>{l}</option>)}</select></label>
+          <label>Marks<input type="number" min="1" value={q.marks} onChange={(e) => onPatch({ marks: Number(e.target.value) || 1 })} /></label>
+        </div>
+        <label>Marking note<input value={q.explanation || ""} onChange={(e) => onPatch({ explanation: e.target.value })} /></label>
+      </div>
+    );
+  }
+  const setPart = (i, patch) => {
+    const parts = q.parts.map((p, j) => (j === i ? { ...p, ...patch } : p));
+    onPatch({ parts });
+  };
+  return (
+    <div className="edit-grid">
+      <label>Question {q.no} — stimulus / intro<textarea value={q.stem} onChange={(e) => onPatch({ stem: e.target.value })} rows={3} /></label>
+      {figureEditor}
+      {q.parts.map((p, i) => (
+        <div key={i} className="part-edit">
+          <div className="row3">
+            <label className="grow">({PART_LABELS[i]})<input value={p.text} onChange={(e) => setPart(i, { text: e.target.value })} /></label>
+            <label className="narrow">Marks<input type="number" min="1" value={p.marks} onChange={(e) => setPart(i, { marks: Number(e.target.value) || 1 })} /></label>
+          </div>
+          <div className="row3 space-row">
+            <label className="grow">Answer space
+              <select value={p.answerSpace?.type || "lines"} onChange={(e) => setPart(i, { answerSpace: e.target.value === "lines" ? undefined : { type: e.target.value, size: p.answerSpace?.size || "m" } })}>
+                {ANSWER_SPACES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+              </select>
+            </label>
+            {isDrawing(p.answerSpace) && (
+              <label className="narrow">Size
+                <select value={p.answerSpace.size || "m"} onChange={(e) => setPart(i, { answerSpace: { ...p.answerSpace, size: e.target.value } })}>
+                  <option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option>
+                </select>
+              </label>
+            )}
+          </div>
+          <label>{isDrawing(p.answerSpace) ? "Marking rubric" : "Marking scheme"}<textarea rows={2} value={p.answer} onChange={(e) => setPart(i, { answer: e.target.value })} /></label>
+          <button className="link danger" onClick={() => onPatch({ parts: q.parts.filter((_, j) => j !== i) })}>Remove part</button>
+        </div>
+      ))}
+      <button className="link" onClick={() => onPatch({ parts: [...q.parts, { text: "", marks: 2, answer: "" }] })}>+ Add part</button>
+      <div className="muted">Question total: {q.marks} marks</div>
+    </div>
+  );
+}
+
+// Lets the teacher upload an image, edit a drawn diagram's data, or remove the figure.
+function FigureEditor({ fig, warning, onChange, onUpload }) {
+  const [json, setJson] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+
+  async function pick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const src = await onUpload(file);
+      onChange({ kind: "upload", src, caption: fig?.caption || "" });
+    } catch (x) {
+      setErr(x.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function applyJson() {
+    try {
+      const f = JSON.parse(json);
+      if (!FIGURE_TYPES.includes(f.type)) throw new Error(`"type" must be one of: ${FIGURE_TYPES.join(", ")}`);
+      if (!renderFigure(f)) throw new Error("This diagram data can't be drawn — check the numbers.");
+      onChange(f);
+      setJson(null);
+      setErr("");
+    } catch (x) {
+      setErr(x.message);
+    }
+  }
+
+  return (
+    <div className="fig-edit">
+      {warning && !fig && <div className="fig-missing">The AI described a diagram that could not be drawn. Upload one, add diagram data, or reword the question.</div>}
+      {fig && <Figure fig={fig} maxWidth={300} />}
+      {fig && (
+        <label>Caption (optional)<input value={fig.caption || ""} onChange={(e) => onChange({ ...fig, caption: e.target.value })} placeholder="e.g. Figure 1" /></label>
+      )}
+      <div className="q-tools">
+        <button className="btn sm" onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? "Uploading…" : fig?.kind === "upload" ? "Replace image" : "Upload image"}</button>
+        {fig?.kind !== "upload" && (
+          <button className="btn sm ghost" onClick={() => setJson(json === null ? JSON.stringify(fig || { type: "table", headers: ["", ""], rows: [["", ""]] }, null, 1) : null)}>
+            {fig ? "Edit diagram data" : "Add drawn diagram"}
+          </button>
+        )}
+        {fig && <button className="btn sm danger" onClick={() => onChange(undefined)}>Remove figure</button>}
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
+      </div>
+      {json !== null && (
+        <div className="json-edit">
+          <textarea rows={8} value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} />
+          <div className="q-tools"><button className="btn sm primary" onClick={applyJson}>Apply</button><button className="btn sm ghost" onClick={() => { setJson(null); setErr(""); }}>Cancel</button></div>
+        </div>
+      )}
+      {err && <div className="error">{err}</div>}
+    </div>
+  );
+}

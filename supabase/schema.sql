@@ -1,0 +1,49 @@
+-- Run this once in Supabase: Dashboard → SQL Editor → New query → paste → Run.
+-- All access goes through the Next.js API routes using the service-role key,
+-- so Row Level Security is ON with no public policies (nobody can read tables directly).
+
+create table if not exists public.assessments (
+  id           text primary key,                 -- short id used in links, e.g. /?take=k3f9q2xa
+  owner_key    text not null,                    -- secret that lets an anonymous teacher edit / see results
+  user_id      uuid references auth.users(id) on delete set null,
+  title        text,
+  config       jsonb not null default '{}'::jsonb,
+  header       jsonb not null default '{}'::jsonb,
+  paper        jsonb not null default '{}'::jsonb,
+  is_online    boolean not null default false,
+  show_score   boolean not null default true,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists assessments_user_idx on public.assessments (user_id, created_at desc);
+
+create table if not exists public.submissions (
+  id             uuid primary key default gen_random_uuid(),
+  assessment_id  text not null references public.assessments(id) on delete cascade,
+  learner_name   text not null,
+  adm_no         text,
+  answers        jsonb not null default '{}'::jsonb,
+  marks          jsonb not null default '{}'::jsonb,
+  score          numeric not null default 0,
+  total          numeric not null default 0,
+  created_at     timestamptz not null default now()
+);
+create index if not exists submissions_assessment_idx on public.submissions (assessment_id, created_at desc);
+
+-- Simple free-tier abuse protection: one row per paper generated.
+create table if not exists public.generation_log (
+  id         bigserial primary key,
+  ip_hash    text not null,
+  user_id    uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists generation_log_ip_idx on public.generation_log (ip_hash, created_at desc);
+
+alter table public.assessments    enable row level security;
+alter table public.submissions    enable row level security;
+alter table public.generation_log enable row level security;
+
+-- Public bucket for images teachers attach to questions (uploads go through /api/upload).
+insert into storage.buckets (id, name, public)
+values ('figures', 'figures', true)
+on conflict (id) do nothing;
