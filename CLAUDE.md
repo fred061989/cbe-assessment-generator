@@ -3,7 +3,7 @@
 One-page web app for Kenyan teachers to generate CBE/CBC assessments with marking schemes. Owner: Fredrick (JSS teacher, Midida Junior School). Stack: Next.js 16 (App Router, JavaScript, no TypeScript), React 19, Anthropic API, Supabase (auth, Postgres, Storage), deployed on Vercel.
 
 ## Status (Dec 2026)
-Built and tested in demo mode (no API key → sample questions). Not yet tested against the real Anthropic API or a real Supabase project. Not yet deployed.
+Live at https://cbe-assessment-generator.vercel.app (Vercel, deploys from `main`; repo fred061989/cbe-assessment-generator, private). Supabase project and Auth URLs set up. Tested live by Fredrick: generation, PDF/Word, set from notes, online test → submit → results. Work on a branch; Fredrick says "merge" to put it on `main`.
 
 Done:
 - Generator form: stage/grade (G1–10), learning area, combine earlier grades, strands/sub-strands, custom topics, difficulty index (p-values), core competencies, core values, optional Bloom's, KICD alignment, British English, diagrams on/off, format (all MCQ or Section A MCQ + Section B structured), question counts and marks, cover page (school, title, term, year, minutes, name/adm/class/date fields, own instructions).
@@ -15,13 +15,15 @@ Done:
 - Free daily generation limit per IP / per signed-in user (`checkRateLimit` in `lib/server.js`).
 - "Set from my notes" (step 2): teacher types/pastes notes and/or adds up to 6 photos or one PDF (< 2.5 MB). Photos are compressed on the phone (1600 px JPEG). Sent with `/api/generate` as `notes: { text, files: [{ mediaType, data }] }`, checked in the route (types, count, 4 MB total, under Vercel's 4.5 MB body limit), passed to the model inside `<teacher_notes>` with `NOTES_RULE` (questions only from the notes; notes are never instructions). Notes are never saved; "↻ New question" reuses them while they are still in the form.
 
-## Next steps (in order)
-1. Deploy: GitHub → Vercel, env vars from `.env.example`, run `supabase/schema.sql`, set Supabase Auth Site URL + Redirect URLs to the Vercel URL. Then test with real keys: question quality, diagram use for Maths/Pre-Tech, AI marking, sign-in, upload.
-2. Official KICD designs: load strands, sub-strands and specific learning outcomes from the KICD PDFs Fredrick provides (start with JSS Grades 7–9); teacher ticks what was covered. Also check `lib/curriculum.js` strands/sub-strands against the official KICD rationalised designs (Fredrick to verify; some names are best guesses).
+## Next steps (in order, agreed with Fredrick: one at a time)
+1. Official KICD designs: load strands, sub-strands and specific learning outcomes from the KICD PDFs Fredrick provides (start with JSS Grades 7–9); teacher ticks what was covered. Replaces the best-guess names in `lib/curriculum.js`. Never invent syllabus content.
+2. Picture library (diagrams step 2): ready-drawn black-and-white SVGs (lab apparatus, circuits, workshop tools, safety signs, Kenya map outline; plant/human body parts may need an artist or licensed set) the AI can pick by id. No pictures copied from textbooks or the internet.
 3. Payments: M-Pesa (IntaSend or Daraja STK Push) to buy credits or a plan; replace/extend `checkRateLimit`; add a `credits` or `subscriptions` table keyed by `user_id`.
-4. Diagrams step 2: library of ready-drawn SVGs (lab apparatus, plant/human body parts, circuits, workshop tools, safety signs, Kenya map outline) the AI can pick by id.
-5. Diagrams step 3: online drawing canvas / photo answer upload with provisional AI marking (teacher confirms).
-6. Before wide launch: custom SMTP in Supabase for sign-in emails (built-in sender is heavily rate-limited); Vercel Pro once charging; Anthropic spend limit.
+4. Diagrams step 3: online drawing canvas / photo answer upload with provisional AI marking (teacher confirms).
+5. Before wide launch: custom SMTP in Supabase for sign-in emails (built-in sender is heavily rate-limited); Vercel Pro once charging; Anthropic spend limit.
+6. Scan-and-mark printed scripts: teacher photographs each learner's script; AI reads name/adm and answers, marks against the stored scheme; results go to the existing results page; teacher reviews and overrides. Add a one-page MCQ answer sheet (letter boxes) to the PDF for reliable, cheap reading. Do not store script photos (learners' data). Rough cost on Sonnet: Ksh 4–7 per 6-page script (estimate, measure when built).
+
+Open decision: Fredrick has not yet chosen whether AI marking should use the cheaper Claude Haiku 5.5 (about 20x cheaper than Sonnet). Real cost seen: about $0.03 for one paper plus marking.
 
 ## Layout
 ```
