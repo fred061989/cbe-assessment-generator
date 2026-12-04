@@ -270,7 +270,7 @@ export default function Generator() {
               return (
                 <div key={g} className="grade-block">
                   {cfg.includeGrades.length > 1 && <div className="grade-tag">Grade {g}</div>}
-                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the KICD curriculum design, grouped by theme. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
+                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the KICD curriculum design. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
                   {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} Grade {g} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
