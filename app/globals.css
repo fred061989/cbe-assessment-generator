@@ -282,7 +282,7 @@ textarea { resize: vertical; }
 @keyframes flip-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes flip-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .flip, .flip.back { animation: none; } }
-.stepnav { display: flex; gap: 8px; }
+.stepnav { display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 5; padding: 10px 0; background: var(--bg); box-shadow: 0 -8px 12px -8px rgba(0,0,0,.12); }
 .stepnav .btn { flex: 1; }
 .stepnav .btn.primary { flex: 2; }
 .link.center { align-self: center; }
