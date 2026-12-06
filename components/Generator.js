@@ -276,6 +276,13 @@ export default function Generator() {
     setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
   }
 
+  // Same settings, fresh questions: shown above and below the paper.
+  const regenButton = (
+    <button className="btn" onClick={newWholePaper} disabled={!!busy || loading}>
+      {busy === "whole" ? <><span className="spin" /> Writing new questions…</> : "↻ Regenerate paper"}
+    </button>
+  );
+
   return (
     <>
       <header className="topbar">
@@ -505,12 +512,11 @@ export default function Generator() {
                   <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
                   <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
                 </div>
-                <button className="btn" onClick={newWholePaper} disabled={!!busy || loading}>
-                  {busy === "whole" ? <><span className="spin" /> Writing new questions…</> : "↻ New questions for the whole paper"}
-                </button>
+                {regenButton}
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
+              <div className="regen-bottom">{regenButton}</div>
               <p className="muted center">Total {totalMarks(doc.paper)} marks · Always review AI-generated questions before use.</p>
             </>
           )}
