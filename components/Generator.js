@@ -35,6 +35,7 @@ export default function Generator() {
   const [publish, setPublish] = useState(null);
   const [user, setUser] = useState(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [openStrands, setOpenStrands] = useState({}); // strands the teacher opened or closed
   const [step, setStep] = useState(1); // the form shows one step at a time
   const [dir, setDir] = useState("next");
   const formRef = useRef(null);
@@ -358,12 +359,18 @@ export default function Generator() {
                   {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} Grade {g} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
+                    const all = count === s.subStrands.length;
+                    const key = `${g}|${s.strand}`;
+                    // Ticking the whole strand leaves it closed; open it to pick only some sub-strands.
                     return (
-                      <details key={s.strand} className="strand" open={count > 0}>
+                      <details key={s.strand} className="strand" open={openStrands[key] ?? (count > 0 && !all)}
+                        onToggle={(e) => { const o = e.currentTarget.open; setOpenStrands((m) => (m[key] === o ? m : { ...m, [key]: o })); }}>
                         <summary>
+                          <input type="checkbox" className="strand-check" checked={all} aria-label={`All of ${s.strand}`}
+                            ref={(el) => { if (el) el.indeterminate = count > 0 && !all; }}
+                            onChange={() => toggleStrand(g, s)} />
                           <span>{s.strand}</span>
-                          <span className="count">{count ? `${count} selected` : ""}</span>
-                          <button className="link" onClick={(e) => { e.preventDefault(); toggleStrand(g, s); }}>{count === s.subStrands.length ? "Clear" : "All"}</button>
+                          <span className="count">{all ? "All" : count ? `${count} of ${s.subStrands.length}` : `${s.subStrands.length} sub-strands`}</span>
                         </summary>
                         <div className="subs">
                           {s.subStrands.map((sub) => {
