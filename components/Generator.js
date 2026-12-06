@@ -128,6 +128,31 @@ export default function Generator() {
     }
   }
 
+  // Same settings, fresh questions. Made as a new paper, so the old one stays in My papers.
+  async function newWholePaper() {
+    if (doc.fromNotes && !notesFilled(notes)) {
+      return flash("This paper was set from your notes. Add your notes again in the form, then try again.");
+    }
+    if (!window.confirm("Make a new paper with the same settings but different questions? Your current paper stays in My papers.")) return;
+    setBusy("whole");
+    try {
+      const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined };
+      const { paper } = await api("/api/generate", { method: "POST", body });
+      const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, createdAt: new Date().toISOString() };
+      setDoc(d);
+      setEditing(false);
+      setShowScheme(false);
+      saveLocal(d);
+      if (user) saveRemote(d, false, true);
+      flash("New paper ready. Your old paper is still in My papers.");
+      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+    } catch (e) {
+      flash(e.message);
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function saveRemote(d = doc, makeOnline, quiet) {
     const res = await api("/api/papers", {
       method: "POST",
@@ -396,6 +421,9 @@ export default function Generator() {
                   <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
                   <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
                 </div>
+                <button className="btn" onClick={newWholePaper} disabled={!!busy || loading}>
+                  {busy === "whole" ? <><span className="spin" /> Writing new questions…</> : "↻ New questions for the whole paper"}
+                </button>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
