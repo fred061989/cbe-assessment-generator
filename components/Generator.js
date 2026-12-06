@@ -35,7 +35,8 @@ export default function Generator() {
   const [publish, setPublish] = useState(null);
   const [user, setUser] = useState(null);
   const [loginOpen, setLoginOpen] = useState(false);
-  const [openStrands, setOpenStrands] = useState({}); // strands the teacher opened or closed
+  // Only one strand list is open at a time. undefined = the teacher has not opened or closed one yet.
+  const [openStrand, setOpenStrand] = useState(undefined);
   const [step, setStep] = useState(1); // the form shows one step at a time
   const [dir, setDir] = useState("next");
   const formRef = useRef(null);
@@ -357,7 +358,15 @@ export default function Generator() {
                 <button key={o.id} className={`fmt ${cfg.source === o.id ? "on" : ""}`} onClick={() => set({ source: o.id })}><b>{o.label}</b><small>{o.hint}</small></button>
               ))}
             </div>
-            {cfg.source !== "notes" && cfg.includeGrades.map((g) => {
+            {cfg.source !== "notes" && (() => {
+              // Before the teacher opens one, show the first strand that is only partly ticked.
+              let firstPartial = null;
+              for (const g of cfg.includeGrades) for (const s of strandsFor(cfg.learningArea, g)) {
+                const c = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
+                if (!firstPartial && c > 0 && c < s.subStrands.length) firstPartial = `${g}|${s.strand}`;
+              }
+              const shown = openStrand === undefined ? firstPartial : openStrand;
+              return cfg.includeGrades.map((g) => {
               const strands = strandsFor(cfg.learningArea, g);
               return (
                 <div key={g} className="grade-block">
@@ -370,8 +379,15 @@ export default function Generator() {
                     const key = `${g}|${s.strand}`;
                     // Ticking the whole strand leaves it closed; open it to pick only some sub-strands.
                     return (
-                      <details key={s.strand} className="strand" open={openStrands[key] ?? (count > 0 && !all)}
-                        onToggle={(e) => { const o = e.currentTarget.open; setOpenStrands((m) => (m[key] === o ? m : { ...m, [key]: o })); }}>
+                      <details key={s.strand} className="strand" open={shown === key}
+                        onToggle={(e) => {
+                          const el = e.currentTarget;
+                          if (el.open && shown !== key) {
+                            setOpenStrand(key);
+                            // The strand above may close, so keep the one just opened in view.
+                            requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" }));
+                          } else if (!el.open && shown === key) setOpenStrand(null);
+                        }}>
                         <summary>
                           <input type="checkbox" className="strand-check" checked={all} aria-label={`All of ${s.strand}`}
                             ref={(el) => { if (el) el.indeterminate = count > 0 && !all; }}
@@ -394,7 +410,8 @@ export default function Generator() {
                   })}
                 </div>
               );
-            })}
+              });
+            })()}
             {cfg.source !== "notes" && (
               <Field label="Other sub-strands or topics (optional)">
                 <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
