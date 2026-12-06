@@ -26,7 +26,7 @@ Done:
 6. Before wide launch: custom SMTP in Supabase for sign-in emails (built-in sender is heavily rate-limited); Vercel Pro once charging; Anthropic spend limit.
 7. Scan-and-mark printed scripts: teacher photographs each learner's script; AI reads name/adm and answers, marks against the stored scheme; results go to the existing results page; teacher reviews and overrides. Add a one-page MCQ answer sheet (letter boxes) to the PDF for reliable, cheap reading. Do not store script photos (learners' data). Rough cost on Sonnet: Ksh 4–7 per 6-page script (estimate, measure when built).
 
-Open decision: Fredrick has not yet chosen whether AI marking should use the cheaper Claude Haiku 5.5 (about 20x cheaper than Sonnet). Real cost seen: about $0.03 for one paper plus marking.
+Decided (Dec 2026): online marking uses Claude Haiku 5.5 (`lib/marking.js`, low effort, override with the `MARKING_MODEL` env var); writing papers stays on Claude Sonnet 5.5 (`lib/generate.js`). Haiku is about 20x cheaper. Revisit for scan-and-mark, where reading handwriting may need Sonnet.
 
 ## Layout
 ```
