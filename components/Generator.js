@@ -481,7 +481,7 @@ export default function Generator() {
           )}
         </div>
 
-        <div className="preview" ref={previewRef}>
+        <div className={`preview${doc ? "" : " is-empty"}`} ref={previewRef}>
           {!doc ? (
             <div className="empty">
               <div className="empty-paper" />
