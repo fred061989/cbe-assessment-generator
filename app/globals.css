@@ -157,7 +157,7 @@ textarea { resize: vertical; }
 .q { padding: 8px 0; break-inside: avoid; }
 .q-stem { display: flex; gap: 6px; }
 .q-stem b { min-width: 24px; }
-.pre { white-space: pre-wrap; }
+.pre { white-space: pre-wrap; unicode-bidi: plaintext; }
 .opts { margin: 4px 0 0 30px; padding-left: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; }
 .opts li.correct { font-weight: 700; color: var(--green); }
 .part { margin: 6px 0 0 30px; }
