@@ -288,4 +288,5 @@ textarea { resize: vertical; }
 .link.center { align-self: center; }
 .formats.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
 .formats.three .fmt { padding: 10px 6px; }
+.regen-top { display: flex; justify-content: center; margin-bottom: 12px; }
 .regen-bottom { display: flex; justify-content: center; margin-top: 14px; }

@@ -512,9 +512,9 @@ export default function Generator() {
                   <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
                   <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
                 </div>
-                {regenButton}
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
+              <div className="regen-top">{regenButton}</div>
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
               <div className="regen-bottom">{regenButton}</div>
               <p className="muted center">Total {totalMarks(doc.paper)} marks · Always review AI-generated questions before use.</p>
