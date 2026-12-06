@@ -310,7 +310,7 @@ export default function Generator() {
           </nav>
 
           <div className={`flip ${dir}`} key={step} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          {step === 1 && <Card n="1" title="Class and learning area">
+          {step === 1 && <Card title="Class and learning area">
             <Field label="Grade">
               <div className="chips">
                 {STAGES.map((s) => (
@@ -351,7 +351,7 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 2 && <Card n="2" title="Set questions from">
+          {step === 2 && <Card title="Set questions from">
             <div className="formats three">
               {SOURCES.map((o) => (
                 <button key={o.id} className={`fmt ${cfg.source === o.id ? "on" : ""}`} onClick={() => set({ source: o.id })}><b>{o.label}</b><small>{o.hint}</small></button>
@@ -403,7 +403,7 @@ export default function Generator() {
             {cfg.source !== "curriculum" && <NotesBox notes={notes} setNotes={setNotes} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} both={cfg.source === "both"} />}
           </Card>}
 
-          {step === 3 && <Card n="3" title="What the test should measure">
+          {step === 3 && <Card title="What the test should measure">
             <Field label="Difficulty index">
               <div className="diffs">
                 {DIFFICULTY.map((d) => (
@@ -425,7 +425,7 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 4 && <Card n="4" title="Paper format and marks">
+          {step === 4 && <Card title="Paper format and marks">
             <div className="formats">
               <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
               <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + Section B</b><small>Multiple choice + structured</small></button>
@@ -446,7 +446,7 @@ export default function Generator() {
             <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
           </Card>}
 
-          {step === 5 && <Card n="5" title="Cover page">
+          {step === 5 && <Card title="Cover page">
             <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
             <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
             <div className="row3">
@@ -633,10 +633,10 @@ function NotesBox({ notes, setNotes, onError, indigenous, both }) {
   );
 }
 
-function Card({ n, title, children }) {
+function Card({ title, children }) {
   return (
     <section className="card">
-      <h2><span className="step">{n}</span>{title}</h2>
+      <h2>{title}</h2>
       {children}
     </section>
   );
