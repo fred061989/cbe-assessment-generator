@@ -1,5 +1,6 @@
 import { generatePaper, regenerateQuestion } from "@/lib/generate";
 import { checkRateLimit, getUser, json } from "@/lib/server";
+import { INDIGENOUS, cleanLanguage } from "@/lib/curriculum";
 
 export const maxDuration = 300;
 
@@ -29,6 +30,7 @@ export async function POST(req) {
   try {
     const { config, regenerate, notes: rawNotes } = await req.json();
     if (!config?.learningArea || !config?.grade) return json({ error: "Choose a grade and learning area first." }, 400);
+    if (config.learningArea === INDIGENOUS && !cleanLanguage(config.language)) return json({ error: "Choose the language for this paper first." }, 400);
 
     let notes;
     try {

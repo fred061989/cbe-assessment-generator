@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, LEARNING_AREAS, STAGES, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
+import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS, INDIGENOUS_LANGUAGES, LEARNING_AREAS, STAGES, areaLabel, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
 import PaperView from "./PaperView";
@@ -77,14 +77,21 @@ export default function Generator() {
 
   const plannedTotal = cfg.mcq.count * cfg.mcq.marks + (cfg.format === "mixed" ? cfg.structured.count * cfg.structured.marks : 0);
   const header = useMemo(
-    () => ({ ...head, time: formatMinutes(head.minutes), learningArea: (doc?.config || cfg).learningArea, grade: (doc?.config || cfg).grade }),
+    () => ({ ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(doc?.config || cfg), grade: (doc?.config || cfg).grade }),
     [head, doc, cfg]
   );
 
   const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
 
+  // Indigenous Language: remember the teacher's language on this device.
+  useEffect(() => {
+    const lang = prefs("language");
+    if (lang) setCfg((c) => ({ ...c, language: lang }));
+  }, []);
+
   async function generate() {
     setError("");
+    if (cfg.learningArea === INDIGENOUS && !cleanLanguage(cfg.language)) return setError("Choose the language for this paper first.");
     if (cfg.mcq.count < 1 && cfg.format === "mcq") return setError("Set at least one question.");
     setLoading(true);
     try {
@@ -156,7 +163,7 @@ export default function Generator() {
   async function saveRemote(d = doc, makeOnline, quiet) {
     const res = await api("/api/papers", {
       method: "POST",
-      body: { id: d.id, ownerKey: d.ownerKey, title: `${d.config.learningArea} Grade ${d.config.grade} — ${head.examTitle}`, config: d.config, header: { ...head, time: formatMinutes(head.minutes), learningArea: d.config.learningArea, grade: d.config.grade }, paper: d.paper, online: makeOnline },
+      body: { id: d.id, ownerKey: d.ownerKey, title: `${areaLabel(d.config)} Grade ${d.config.grade} — ${head.examTitle}`, config: d.config, header: { ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(d.config), grade: d.config.grade }, paper: d.paper, online: makeOnline },
     }).catch((e) => { if (!quiet) throw e; return null; });
     if (!res) return d;
     const next = { ...d, id: res.id, ownerKey: res.ownerKey, isOnline: makeOnline ?? d.isOnline, dirty: false };
@@ -275,6 +282,15 @@ export default function Generator() {
                 {areas.map((a) => <option key={a}>{a}</option>)}
               </select>
             </Field>
+            {cfg.learningArea === INDIGENOUS && (
+              <Field label="Language" hint="Pick your language or type it. The whole paper will be written in it.">
+                <input list="indigenous-languages" value={cfg.language || ""} placeholder="e.g. Ekegusii"
+                  onChange={(e) => { set({ language: e.target.value }); prefs("language", e.target.value); }} />
+                <datalist id="indigenous-languages">
+                  {INDIGENOUS_LANGUAGES.map((l) => <option key={l} value={l} />)}
+                </datalist>
+              </Field>
+            )}
             {earlierGrades.length > 0 && (
               <Field label="Also include content from earlier grades" hint="For revision and cumulative tests">
                 <div className="chips">
@@ -325,7 +341,7 @@ export default function Generator() {
             <Field label="Other sub-strands or topics (optional)">
               <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
             </Field>
-            <NotesBox notes={notes} setNotes={setNotes} onError={flash} />
+            <NotesBox notes={notes} setNotes={setNotes} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} />
           </Card>
 
           <Card n="3" title="What the test should measure">
@@ -404,6 +420,9 @@ export default function Generator() {
             </div>
           ) : (
             <>
+              {doc.config?.learningArea === INDIGENOUS && (
+                <div className="notice">Check the language before printing. The AI is still learning {cleanLanguage(doc.config.language) || "this language"} and may make spelling or grammar mistakes. Tap Edit to fix any question.</div>
+              )}
               <div className="toolbar">
                 <div className="seg">
                   <button className={!editing && !showScheme ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(false); }}>Paper</button>
@@ -461,7 +480,7 @@ function readAsDataUrl(file) {
   });
 }
 
-function NotesBox({ notes, setNotes, onError }) {
+function NotesBox({ notes, setNotes, onError, indigenous }) {
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
   const used = notes.files.reduce((a, f) => a + f.data.length, 0);
@@ -507,6 +526,7 @@ function NotesBox({ notes, setNotes, onError }) {
         <b>Set from my notes</b> <span className="muted">(optional)</span>
       </div>
       <p className="muted small">Add what you have taught. Every question will come only from your notes. Your notes are not saved.</p>
+      {indigenous && <p className="small"><b>Best results:</b> add a passage or story in your language (type it or take a photo). The questions will be built from your own words.</p>}
       <textarea rows={4} placeholder="Type or paste your notes here…" value={notes.text} maxLength={40000}
         onChange={(e) => setNotes({ ...notes, text: e.target.value })} />
       <div className="notes-files">
@@ -574,7 +594,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
   const row = (d, key, isLocal) => (
     <li key={key}>
       <button className="paper-item" onClick={() => onOpen(d)}>
-        <b>{d.config?.learningArea} · Grade {d.config?.grade}</b>
+        <b>{areaLabel(d.config)} · Grade {d.config?.grade}</b>
         <span>{d.header?.examTitle} {d.header?.term} {d.header?.year}</span>
         <small>{new Date(d.savedAt || d.created_at || d.createdAt).toLocaleString()}{(d.isOnline || d.is_online) ? " · online test" : ""}</small>
       </button>
