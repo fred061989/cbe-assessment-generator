@@ -10,7 +10,7 @@ const thisYear = new Date().getFullYear();
 const DEFAULT_CFG = {
   grade: 7, learningArea: "English", includeGrades: [7], topics: [], customTopics: "",
   difficulty: "balanced", competencies: [], values: [], useBlooms: false, blooms: [],
-  kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed",
+  kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed", source: "curriculum",
   mcq: { count: 20, marks: 1 }, structured: { count: 3, marks: 10 },
 };
 const DEFAULT_HEAD = {
@@ -35,6 +35,10 @@ export default function Generator() {
   const [publish, setPublish] = useState(null);
   const [user, setUser] = useState(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [step, setStep] = useState(1); // the form shows one step at a time
+  const [dir, setDir] = useState("next");
+  const formRef = useRef(null);
+  const touch = useRef(null);
   const previewRef = useRef(null);
   const online = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
@@ -83,6 +87,28 @@ export default function Generator() {
 
   const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
 
+  const goStep = (n) => {
+    const next = Math.min(STEPS.length, Math.max(1, n));
+    if (next === step) return;
+    setDir(next > step ? "next" : "back");
+    setStep(next);
+    setError("");
+    const top = formRef.current?.getBoundingClientRect().top;
+    if (top !== undefined && top < 0) formRef.current.scrollIntoView({ behavior: "smooth" });
+  };
+  // Swipe left or right on a phone to flip between steps.
+  const onTouchStart = (e) => {
+    if (e.target.closest("input, textarea, select")) return (touch.current = null);
+    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e) => {
+    if (!touch.current) return;
+    const dx = e.changedTouches[0].clientX - touch.current.x;
+    const dy = e.changedTouches[0].clientY - touch.current.y;
+    touch.current = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) goStep(step + (dx < 0 ? 1 : -1));
+  };
+
   // Indigenous Language: remember the teacher's language on this device.
   useEffect(() => {
     const lang = prefs("language");
@@ -91,11 +117,14 @@ export default function Generator() {
 
   async function generate() {
     setError("");
-    if (cfg.learningArea === INDIGENOUS && !cleanLanguage(cfg.language)) return setError("Choose the language for this paper first.");
-    if (cfg.mcq.count < 1 && cfg.format === "mcq") return setError("Set at least one question.");
+    const fail = (n, m) => { goStep(n); setTimeout(() => setError(m), 0); };
+    if (cfg.learningArea === INDIGENOUS && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
+    if (cfg.source !== "curriculum" && !notesFilled(notes)) return fail(2, "Add your notes, a past paper or photos first. Or choose \"Curriculum\".");
+    if (cfg.source === "both" && !cfg.topics.length && !cfg.customTopics.trim()) return fail(2, "Tick the sub-strands you have taught, or choose \"My notes\" only.");
+    if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(4, "Set at least one question.");
     setLoading(true);
     try {
-      const useNotes = notesFilled(notes);
+      const useNotes = cfg.source !== "curriculum" && notesFilled(notes);
       const { paper } = await api("/api/generate", { method: "POST", body: { config: cfg, notes: useNotes ? notesPayload(notes) : undefined } });
       const d = { localId: uid(), config: cfg, header: head, paper, fromNotes: useNotes, createdAt: new Date().toISOString() };
       setDoc(d);
@@ -240,7 +269,7 @@ export default function Generator() {
   function openDoc(d) {
     setDoc({ localId: d.localId || uid(), id: d.id, ownerKey: d.ownerKey || d.owner_key, isOnline: d.isOnline ?? d.is_online, config: d.config, paper: d.paper });
     if (d.header) setHead((h) => ({ ...h, ...d.header }));
-    if (d.config) setCfg((c) => ({ ...c, ...d.config }));
+    if (d.config) setCfg((c) => ({ ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config }));
     setDrawer(false);
     setEditing(false);
     setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
@@ -261,10 +290,19 @@ export default function Generator() {
       </header>
 
       <main className="layout">
-        <div className="form">
+        <div className="form" ref={formRef}>
           <p className="lede">Set a CBE-aligned test with its marking scheme in about a minute. No account needed.</p>
 
-          <Card n="1" title="Class and learning area">
+          <nav className="stepbar" aria-label="Steps">
+            {STEPS.map((t, i) => (
+              <button key={t} className={`stepdot ${step === i + 1 ? "on" : ""} ${step > i + 1 ? "done" : ""}`} onClick={() => goStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined}>
+                <span className="step">{i + 1}</span><small>{t}</small>
+              </button>
+            ))}
+          </nav>
+
+          <div className={`flip ${dir}`} key={step} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          {step === 1 && <Card n="1" title="Class and learning area">
             <Field label="Grade">
               <div className="chips">
                 {STAGES.map((s) => (
@@ -303,10 +341,15 @@ export default function Generator() {
                 </div>
               </Field>
             )}
-          </Card>
+          </Card>}
 
-          <Card n="2" title="Strands and sub-strands">
-            {cfg.includeGrades.map((g) => {
+          {step === 2 && <Card n="2" title="Set questions from">
+            <div className="formats three">
+              {SOURCES.map((o) => (
+                <button key={o.id} className={`fmt ${cfg.source === o.id ? "on" : ""}`} onClick={() => set({ source: o.id })}><b>{o.label}</b><small>{o.hint}</small></button>
+              ))}
+            </div>
+            {cfg.source !== "notes" && cfg.includeGrades.map((g) => {
               const strands = strandsFor(cfg.learningArea, g);
               return (
                 <div key={g} className="grade-block">
@@ -338,13 +381,15 @@ export default function Generator() {
                 </div>
               );
             })}
-            <Field label="Other sub-strands or topics (optional)">
-              <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
-            </Field>
-            <NotesBox notes={notes} setNotes={setNotes} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} />
-          </Card>
+            {cfg.source !== "notes" && (
+              <Field label="Other sub-strands or topics (optional)">
+                <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+              </Field>
+            )}
+            {cfg.source !== "curriculum" && <NotesBox notes={notes} setNotes={setNotes} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} both={cfg.source === "both"} />}
+          </Card>}
 
-          <Card n="3" title="What the test should measure">
+          {step === 3 && <Card n="3" title="What the test should measure">
             <Field label="Difficulty index">
               <div className="diffs">
                 {DIFFICULTY.map((d) => (
@@ -364,9 +409,9 @@ export default function Generator() {
             {cfg.useBlooms && (
               <div className="chips">{BLOOMS.map((b) => <button key={b.id} title={b.hint} className={`chip ${cfg.blooms.includes(b.id) ? "on" : ""}`} onClick={() => set({ blooms: toggle(cfg.blooms, b.id) })}>{b.id}</button>)}</div>
             )}
-          </Card>
+          </Card>}
 
-          <Card n="4" title="Paper format and marks">
+          {step === 4 && <Card n="4" title="Paper format and marks">
             <div className="formats">
               <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
               <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + Section B</b><small>Multiple choice + structured</small></button>
@@ -385,9 +430,9 @@ export default function Generator() {
             <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to KICD curriculum designs and KNEC item style</label>
             <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
             <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
-          </Card>
+          </Card>}
 
-          <Card n="5" title="Cover page">
+          {step === 5 && <Card n="5" title="Cover page">
             <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
             <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
             <div className="row3">
@@ -401,12 +446,25 @@ export default function Generator() {
               ))}
             </div>
             <Field label="Own instructions (optional, one per line)"><textarea rows={2} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
-          </Card>
+          </Card>}
+          </div>
 
           {error && <div className="error">{error}</div>}
-          <button className="btn primary big" onClick={generate} disabled={loading}>
-            {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Generate assessment"}
-          </button>
+          <div className="stepnav">
+            <button className="btn" onClick={() => goStep(step - 1)} disabled={step === 1}>← Back</button>
+            {step < STEPS.length ? (
+              <button className="btn primary" onClick={() => goStep(step + 1)}>Next: {STEPS[step]} →</button>
+            ) : (
+              <button className="btn primary big" onClick={generate} disabled={loading}>
+                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Generate assessment"}
+              </button>
+            )}
+          </div>
+          {step < STEPS.length && (
+            <button className="link center" onClick={generate} disabled={loading}>
+              {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Happy with the rest? Generate now"}
+            </button>
+          )}
         </div>
 
         <div className="preview" ref={previewRef}>
@@ -460,6 +518,14 @@ export default function Generator() {
   );
 }
 
+// ---------- The form's steps ----------
+const STEPS = ["Class", "Questions from", "Measure", "Format", "Cover page"];
+const SOURCES = [
+  { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands" },
+  { id: "notes", label: "My notes", hint: "Notes, a past paper or photos" },
+  { id: "both", label: "Both", hint: "Sub-strands and my notes" },
+];
+
 // ---------- Teacher's own notes ----------
 const MAX_FILES = 6;
 const MAX_PDF_BYTES = 2_500_000;
@@ -480,7 +546,7 @@ function readAsDataUrl(file) {
   });
 }
 
-function NotesBox({ notes, setNotes, onError, indigenous }) {
+function NotesBox({ notes, setNotes, onError, indigenous, both }) {
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
   const used = notes.files.reduce((a, f) => a + f.data.length, 0);
@@ -523,9 +589,11 @@ function NotesBox({ notes, setNotes, onError, indigenous }) {
   return (
     <div className="notes-box">
       <div className="notes-head">
-        <b>Set from my notes</b> <span className="muted">(optional)</span>
+        <b>My notes, past paper or photos</b>
       </div>
-      <p className="muted small">Add what you have taught. Every question will come only from your notes. Your notes are not saved.</p>
+      <p className="muted small">{both
+        ? "Add what you have taught. Questions will cover the sub-strands you ticked, using your notes where they fit. Your notes are not saved."
+        : "Add what you have taught. Every question will come only from your notes. A past paper gives fresh questions on the same work, never copies. Your notes are not saved."}</p>
       {indigenous && <p className="small"><b>Best results:</b> add a passage or story in your language (type it or take a photo). The questions will be built from your own words.</p>}
       <textarea rows={4} placeholder="Type or paste your notes here…" value={notes.text} maxLength={40000}
         onChange={(e) => setNotes({ ...notes, text: e.target.value })} />
@@ -545,7 +613,7 @@ function NotesBox({ notes, setNotes, onError, indigenous }) {
       <p className="muted small">Up to {MAX_FILES} photos of your notes, the board or a textbook page, or one PDF under 2.5 MB.</p>
       {notesFilled(notes) && (
         <div className="notes-on">
-          ✓ Questions will be set from your notes.{" "}
+          ✓ {both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
           <button className="link" onClick={() => setNotes({ text: "", files: [] })}>Clear notes</button>
         </div>
       )}

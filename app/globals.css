@@ -267,3 +267,23 @@ textarea { resize: vertical; }
 
 /* Blank working space (Mathematics): just empty space, no lines or frame */
 .work-space { margin: 4px 0 6px 20px; }
+
+/* Form steps: one at a time, flip with Next/Back or a swipe */
+.stepbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.stepdot { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--muted); font: inherit; }
+.stepdot .step { background: var(--line); color: var(--muted); }
+.stepdot.done .step { background: var(--green-soft); color: var(--green); }
+.stepdot.on .step { background: var(--green); color: #fff; }
+.stepdot small { font-size: 11px; line-height: 1.2; text-align: center; }
+.stepdot.on small { color: var(--ink); font-weight: 600; }
+.flip { animation: flip-in .22s ease-out; touch-action: pan-y; }
+.flip.back { animation-name: flip-back; }
+@keyframes flip-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes flip-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .flip, .flip.back { animation: none; } }
+.stepnav { display: flex; gap: 8px; }
+.stepnav .btn { flex: 1; }
+.stepnav .btn.primary { flex: 2; }
+.link.center { align-self: center; }
+.formats.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.formats.three .fmt { padding: 10px 6px; }
