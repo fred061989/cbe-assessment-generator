@@ -4,7 +4,7 @@
 import { LIQUID_COLORS, PICTURES, PICTURE_GROUPS, pictureParts } from "@/lib/pictures";
 
 const LABEL_MODES = [["letters", "Letters A, B, C"], ["names", "Part names"], ["none", "No labels"]];
-const CONTAINERS = ["beaker", "conical_flask", "test_tube"];
+const CONTAINERS = ["beaker", "conical_flask", "test_tube", "round_bottom_flask", "pipette"];
 
 export function PicturePicker({ value, onChange }) {
   return (
@@ -65,7 +65,7 @@ export default function PictureControls({ fig, onChange }) {
         </label>
       )}
       {CONTAINERS.includes(id) && <label className="check"><input type="checkbox" checked={fig.liquid === true} onChange={(e) => set({ liquid: e.target.checked })} /> Show liquid</label>}
-      {CONTAINERS.concat(["measuring_cylinder", "evaporating_dish"]).includes(id) && (
+      {CONTAINERS.concat(["measuring_cylinder", "evaporating_dish", "burette", "collecting_gas"]).includes(id) && (
         <label>Liquid colour
           <select value={fig.liquidColor || ""} onChange={(e) => set({ liquidColor: e.target.value || undefined })}>
             <option value="">Water (light blue)</option>
@@ -83,6 +83,20 @@ export default function PictureControls({ fig, onChange }) {
           <label>Liquid level (cm³)<input type="number" value={fig.value ?? ""} onChange={(e) => set({ value: e.target.value === "" ? undefined : Number(e.target.value) })} /></label>
         </>
       )}
+      {id === "burette" && (
+        <label>Reading (cm³)<input type="number" step="0.1" value={fig.value ?? ""} onChange={(e) => set({ value: e.target.value === "" ? undefined : Number(e.target.value) })} /></label>
+      )}
+      {id === "spring_balance" && (
+        <>
+          <label>Reading (N)<input type="number" step="0.1" value={fig.value ?? ""} onChange={(e) => set({ value: e.target.value === "" ? undefined : Number(e.target.value) })} /></label>
+          <label>Scale up to (N)
+            <select value={fig.max || 10} onChange={(e) => set({ max: Number(e.target.value) })}>
+              {[1, 5, 10, 20, 50, 100].map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      {id === "bar_magnet" && <label className="check"><input type="checkbox" checked={fig.field === true} onChange={(e) => set({ field: e.target.checked })} /> Show field lines</label>}
       {id === "thermometer" && (
         <>
           <label>Reading (°C)<input type="number" value={fig.value ?? ""} onChange={(e) => set({ value: e.target.value === "" ? undefined : Number(e.target.value) })} /></label>

@@ -33,7 +33,7 @@ export default function PicturesPage() {
           <div className="gallery-grid">
             {Object.entries(PICTURES).filter(([, p]) => p.group === g).map(([id, p]) => (
               <div key={id} className="gallery-card">
-                <Figure fig={{ type: "picture", id, labels, liquid: true, flame: "non-luminous", ...(id === "thermometer" ? { value: 37 } : id === "measuring_cylinder" ? { value: 46 } : {}) }} maxWidth={360} color={color} />
+                <Figure fig={{ type: "picture", id, labels, liquid: true, field: true, flame: "non-luminous", ...({ thermometer: { value: 37 }, measuring_cylinder: { value: 46 }, burette: { value: 23.4 }, spring_balance: { value: 3.6 } }[id] || {}) }} maxWidth={360} color={color} />
                 <div className="gallery-name">{p.name}</div>
               </div>
             ))}
