@@ -5,6 +5,7 @@ import { api, formatMinutes } from "@/lib/client";
 import { LETTERS, PART_LABELS, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { isDrawing } from "@/lib/figures";
 import Figure from "./Figure";
+import { gradeName } from "@/lib/grades";
 
 export default function TakeTest({ id }) {
   const [a, setA] = useState(null);
@@ -100,7 +101,7 @@ export default function TakeTest({ id }) {
         <div className="paper-head">
           <div className="ph-school">{(h.school || "").toUpperCase()}</div>
           <div className="ph-title">{[h.examTitle, h.term, h.year].filter(Boolean).join(" ").toUpperCase()}</div>
-          <div className="ph-title">{(h.learningArea || "").toUpperCase()} — GRADE {h.grade}</div>
+          <div className="ph-title">{(h.learningArea || "").toUpperCase()} — {gradeName(h.grade).toUpperCase()}</div>
           <div className="ph-row"><span><b>Time:</b> {formatMinutes(h.minutes)}</span><span><b>Total marks:</b> {totalMarks(a.paper)}</span></div>
         </div>
 

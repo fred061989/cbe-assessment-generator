@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api, downloadBlob } from "@/lib/client";
 import { PART_LABELS, numbered } from "@/lib/paper";
+import { gradeName } from "@/lib/grades";
 
 export default function Results({ id, ownerKey }) {
   const [data, setData] = useState(null);
@@ -49,14 +50,14 @@ export default function Results({ id, ownerKey }) {
     const head = ["Name", "Adm No", "Submitted", ...items.map((i) => `${i.label} (/${i.max})`), "Score", "Total", "%"];
     const rows = subs.map((s) => [s.learner_name, s.adm_no, new Date(s.created_at).toLocaleString(), ...items.map((i) => s.marks?.[i.key]?.awarded ?? 0), s.score, s.total, Math.round((s.score / Math.max(1, s.total)) * 100)]);
     const text = [head, ...rows].map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-    downloadBlob(new Blob([text], { type: "text/csv" }), `${h.learningArea || "Assessment"} Grade ${h.grade || ""} results.csv`);
+    downloadBlob(new Blob([text], { type: "text/csv" }), `${h.learningArea || "Assessment"} ${h.grade ? gradeName(h.grade) : ""} results.csv`);
   }
 
   return (
     <div className="results">
       <div className="card">
         <a className="link" href="/">← Back to generator</a>
-        <h2>{h.learningArea} Grade {h.grade} — {h.examTitle}</h2>
+        <h2>{h.learningArea} {gradeName(h.grade)} — {h.examTitle}</h2>
         <div className="stats">
           <div><b>{subs.length}</b><span>learners</span></div>
           <div><b>{subs.length ? mean.toFixed(1) : "—"}</b><span>mean / {total}</span></div>

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { LETTERS, PART_LABELS, defaultInstructions, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import Figure, { AnswerSpace } from "./Figure";
+import { gradeName } from "@/lib/grades";
 
 export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload }) {
   const sections = numbered(paper);
@@ -47,7 +48,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
       <div className="paper-head">
         <div className="ph-school">{(h.school || "SCHOOL NAME").toUpperCase()}</div>
         <div className="ph-title">{[h.examTitle, [h.term, h.year].filter(Boolean).join(" ")].filter(Boolean).join(" — ").toUpperCase()}</div>
-        <div className="ph-title">{(h.learningArea || "").toUpperCase()} — GRADE {h.grade}</div>
+        <div className="ph-title">{(h.learningArea || "").toUpperCase()} — {gradeName(h.grade).toUpperCase()}</div>
         <div className="ph-row"><span><b>Time:</b> {h.time}</span><span><b>Total marks:</b> {total}</span></div>
         <div className="ph-box">
           {h.showName !== false && <div><b>Name:</b> <span className="blank wide" /></div>}

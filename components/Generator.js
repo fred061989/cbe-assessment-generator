@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS, INDIGENOUS_LANGUAGES, LEARNING_AREAS, STAGES, areaLabel, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
+import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS, INDIGENOUS_LANGUAGES, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
 import PaperView from "./PaperView";
@@ -61,7 +61,7 @@ export default function Generator() {
 
   const stage = stageOfGrade(cfg.grade);
   const areas = LEARNING_AREAS[stage.id];
-  const earlierGrades = stage.grades.filter((g) => g < cfg.grade);
+  const earlierGrades = stage.grades.slice(0, Math.max(0, stage.grades.indexOf(cfg.grade)));
 
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -195,7 +195,7 @@ export default function Generator() {
   async function saveRemote(d = doc, makeOnline, quiet) {
     const res = await api("/api/papers", {
       method: "POST",
-      body: { id: d.id, ownerKey: d.ownerKey, title: `${areaLabel(d.config)} Grade ${d.config.grade} — ${head.examTitle}`, config: d.config, header: { ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(d.config), grade: d.config.grade }, paper: d.paper, online: makeOnline },
+      body: { id: d.id, ownerKey: d.ownerKey, title: `${areaLabel(d.config)} ${gradeName(d.config.grade)} — ${head.examTitle}`, config: d.config, header: { ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(d.config), grade: d.config.grade }, paper: d.paper, online: makeOnline },
     }).catch((e) => { if (!quiet) throw e; return null; });
     if (!res) return d;
     const next = { ...d, id: res.id, ownerKey: res.ownerKey, isOnline: makeOnline ?? d.isOnline, dirty: false };
@@ -242,10 +242,10 @@ export default function Generator() {
       const { blob, name } = await (await import("@/lib/exportPdf")).buildPdf(await exportDoc(), exportMode);
       const file = new File([blob], name, { type: "application/pdf" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: name, text: `${header.learningArea} Grade ${header.grade} — ${header.examTitle}` });
+        await navigator.share({ files: [file], title: name, text: `${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}` });
       } else {
         downloadBlob(blob, name);
-        window.open(whatsappLink(`${header.learningArea} Grade ${header.grade} — ${header.examTitle}. I've attached the PDF.`), "_blank");
+        window.open(whatsappLink(`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}. I've attached the PDF.`), "_blank");
         flash("PDF downloaded — attach it in the WhatsApp chat that just opened.");
       }
     } catch (e) {
@@ -319,7 +319,7 @@ export default function Generator() {
                   <div key={s.id} className="chip-group">
                     <span className="chip-label">{s.name}</span>
                     {s.grades.map((g) => (
-                      <button key={g} className={`chip ${cfg.grade === g ? "on" : ""}`} onClick={() => chooseGrade(g)}>G{g}</button>
+                      <button key={g} className={`chip ${cfg.grade === g ? "on" : ""}`} onClick={() => chooseGrade(g)}>{gradeChip(g)}</button>
                     ))}
                   </div>
                 ))}
@@ -344,8 +344,8 @@ export default function Generator() {
                 <div className="chips">
                   {earlierGrades.map((g) => (
                     <button key={g} className={`chip ${cfg.includeGrades.includes(g) ? "on" : ""}`}
-                      onClick={() => set({ includeGrades: toggle(cfg.includeGrades, g).sort(), topics: cfg.topics.filter((t) => t.grade !== g || !cfg.includeGrades.includes(g)) })}>
-                      Grade {g}
+                      onClick={() => set({ includeGrades: stage.grades.filter((x) => toggle(cfg.includeGrades, g).includes(x)), topics: cfg.topics.filter((t) => t.grade !== g || !cfg.includeGrades.includes(g)) })}>
+                      {gradeName(g)}
                     </button>
                   ))}
                 </div>
@@ -371,9 +371,9 @@ export default function Generator() {
               const strands = strandsFor(cfg.learningArea, g);
               return (
                 <div key={g} className="grade-block">
-                  {cfg.includeGrades.length > 1 && <div className="grade-tag">Grade {g}</div>}
+                  {cfg.includeGrades.length > 1 && <div className="grade-tag">{gradeName(g)}</div>}
                   {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
-                  {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} Grade {g} yet — type the sub-strands below.</p>}
+                  {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} {gradeName(g)} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
                     const all = count === s.subStrands.length;
@@ -542,7 +542,7 @@ export default function Generator() {
 
       {drawer && <PapersDrawer user={user} online={online} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
-      {publish && <PublishModal links={publish} title={`${header.learningArea} Grade ${header.grade} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
+      {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </>
   );
@@ -692,7 +692,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
   const row = (d, key, isLocal) => (
     <li key={key}>
       <button className="paper-item" onClick={() => onOpen(d)}>
-        <b>{areaLabel(d.config)} · Grade {d.config?.grade}</b>
+        <b>{areaLabel(d.config)} · {gradeName(d.config?.grade)}</b>
         <span>{d.header?.examTitle} {d.header?.term} {d.header?.year}</span>
         <small>{new Date(d.savedAt || d.created_at || d.createdAt).toLocaleString()}{(d.isOnline || d.is_online) ? " · online test" : ""}</small>
       </button>
