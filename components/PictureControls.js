@@ -2,9 +2,17 @@
 // Simple controls for a library picture or a circuit: swap the picture, choose how it is labelled,
 // tick the parts to label, and set the few options a picture has (flame, liquid, reading).
 import { LIQUID_COLORS, PICTURES, PICTURE_GROUPS, pictureParts } from "@/lib/pictures";
+import { ELEMENTS } from "@/lib/scienceDiagrams";
 
 const LABEL_MODES = [["letters", "Letters A, B, C"], ["names", "Part names"], ["none", "No labels"]];
 const CONTAINERS = ["beaker", "conical_flask", "test_tube", "round_bottom_flask", "pipette"];
+
+// The element's symbol, whether the figure names it by symbol, name or number.
+function atomSymbol(el) {
+  const k = String(el ?? "Na").trim().toLowerCase();
+  const i = ELEMENTS.findIndex(([sym, name], n) => sym.toLowerCase() === k || name.toLowerCase() === k || String(n + 1) === k);
+  return ELEMENTS[i >= 0 ? i : 10][0];
+}
 
 export function PicturePicker({ value, onChange }) {
   return (
@@ -33,6 +41,66 @@ export default function PictureControls({ fig, onChange }) {
       <div className="pic-ctl">
         {labelSelect}
         <label className="check"><input type="checkbox" checked={fig.open === true} onChange={(e) => set({ open: e.target.checked })} /> Switch open</label>
+      </div>
+    );
+  }
+  if (fig.type === "atom") {
+    return (
+      <div className="pic-ctl">
+        <label>Element
+          <select value={atomSymbol(fig.element)} onChange={(e) => set({ element: e.target.value })}>
+            {ELEMENTS.map(([sym, name], i) => <option key={sym} value={sym}>{i + 1}. {name} ({sym})</option>)}
+          </select>
+        </label>
+        <label>Electrons
+          <select value={fig.style || "dots"} onChange={(e) => set({ style: e.target.value })}>
+            <option value="dots">Dots</option><option value="crosses">Crosses</option>
+          </select>
+        </label>
+        <label>Centre (nucleus)
+          <select value={fig.label ? "letter" : fig.nucleus || "particles"} onChange={(e) => set(e.target.value === "letter" ? { label: "X" } : { nucleus: e.target.value, label: undefined })}>
+            <option value="particles">Protons and neutrons</option><option value="symbol">Symbol</option><option value="letter">Letter X (hide the element)</option><option value="blank">Empty</option>
+          </select>
+        </label>
+        <label>Charge
+          <select value={fig.charge || 0} onChange={(e) => set({ charge: Number(e.target.value) || undefined })}>
+            {[-3, -2, -1, 0, 1, 2, 3].map((q) => <option key={q} value={q}>{q === 0 ? "None (atom)" : q > 0 ? `${q}+` : `${-q}−`}</option>)}
+          </select>
+        </label>
+      </div>
+    );
+  }
+  if (fig.type === "ray_diagram") {
+    return (
+      <div className="pic-ctl">
+        <label>Mirror
+          <select value={fig.mirror || "concave"} onChange={(e) => set({ mirror: e.target.value })}>
+            <option value="concave">Concave</option><option value="convex">Convex</option>
+          </select>
+        </label>
+        <label>Object
+          <select value={fig.object || "beyond_c"} onChange={(e) => set({ object: e.target.value })}>
+            <option value="beyond_c">Beyond C</option><option value="at_c">At C</option><option value="between_c_and_f">Between C and F</option><option value="at_f">At F</option><option value="between_f_and_p">Between F and P</option>
+          </select>
+        </label>
+        <label className="check"><input type="checkbox" checked={fig.rays !== false} onChange={(e) => set({ rays: e.target.checked })} /> Show rays</label>
+        <label className="check"><input type="checkbox" checked={fig.image !== false} onChange={(e) => set({ image: e.target.checked })} /> Show image</label>
+      </div>
+    );
+  }
+  if (fig.type === "wave") {
+    return (
+      <div className="pic-ctl">
+        <label>Wave
+          <select value={fig.kind || "transverse"} onChange={(e) => set({ kind: e.target.value })}>
+            <option value="transverse">Transverse</option><option value="longitudinal">Longitudinal</option>
+          </select>
+        </label>
+        <label>Labels
+          <select value={fig.labels || "names"} onChange={(e) => set({ labels: e.target.value })}>
+            {LABEL_MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select>
+        </label>
       </div>
     );
   }
