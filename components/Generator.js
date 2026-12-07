@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { levelsFor } from "@/lib/rubric";
 import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS, INDIGENOUS_LANGUAGES, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
@@ -15,7 +16,7 @@ const DEFAULT_CFG = {
 };
 const DEFAULT_HEAD = {
   school: "", examTitle: "End of Term Assessment", term: "Term 1", year: String(thisYear), minutes: 90,
-  showName: true, showAdm: true, showClass: true, showDate: false, instructions: "",
+  showName: true, showAdm: true, showClass: true, showDate: false, showRubric: true, instructions: "",
 };
 
 export default function Generator() {
@@ -56,8 +57,8 @@ export default function Generator() {
   }, []);
 
   useEffect(() => {
-    prefs("head", { school: head.school, showName: head.showName, showAdm: head.showAdm, showClass: head.showClass, showDate: head.showDate });
-  }, [head.school, head.showName, head.showAdm, head.showClass, head.showDate]);
+    prefs("head", { school: head.school, showName: head.showName, showAdm: head.showAdm, showClass: head.showClass, showDate: head.showDate, showRubric: head.showRubric });
+  }, [head.school, head.showName, head.showAdm, head.showClass, head.showDate, head.showRubric]);
 
   const stage = stageOfGrade(cfg.grade);
   const areas = LEARNING_AREAS[stage.id];
@@ -477,6 +478,7 @@ export default function Generator() {
                 <label key={k} className="check"><input type="checkbox" checked={head[k] !== false && !!head[k]} onChange={(e) => setHead({ ...head, [k]: e.target.checked })} /> {l}</label>
               ))}
             </div>
+            <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Score and performance level box ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
             <Field label="Own instructions (optional, one per line)"><textarea rows={2} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
           </Card>}
           </div>

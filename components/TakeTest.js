@@ -6,6 +6,7 @@ import { LETTERS, PART_LABELS, marksLabel, numbered, totalMarks } from "@/lib/pa
 import { isDrawing } from "@/lib/figures";
 import Figure from "./Figure";
 import { gradeName } from "@/lib/grades";
+import { levelFor } from "@/lib/rubric";
 
 export default function TakeTest({ id }) {
   const [a, setA] = useState(null);
@@ -79,7 +80,7 @@ export default function TakeTest({ id }) {
           {"score" in result ? (
             <>
               <div className="score">{result.score} / {result.total}</div>
-              <p className="muted">{Math.round((result.score / Math.max(1, result.total)) * 100)}%</p>
+              <p className="muted">{Math.round((result.score / Math.max(1, result.total)) * 100)}% · {(() => { const l = levelFor(result.score, result.total, h.grade); return `${l.code}: ${l.name}`; })()}</p>
               {result.pending > 0 && <p className="notice">{result.pending} more marks for drawings will be added by your teacher.</p>}
               <div className="feedback">
                 {Object.entries(result.marks).map(([k, m]) => (

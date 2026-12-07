@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { api, downloadBlob } from "@/lib/client";
 import { PART_LABELS, numbered } from "@/lib/paper";
 import { gradeName } from "@/lib/grades";
+import { levelFor, levelsFor } from "@/lib/rubric";
 
 export default function Results({ id, ownerKey }) {
   const [data, setData] = useState(null);
@@ -47,8 +48,8 @@ export default function Results({ id, ownerKey }) {
   const total = subs[0]?.total || items.reduce((t, i) => t + i.max, 0);
 
   function csv() {
-    const head = ["Name", "Adm No", "Submitted", ...items.map((i) => `${i.label} (/${i.max})`), "Score", "Total", "%"];
-    const rows = subs.map((s) => [s.learner_name, s.adm_no, new Date(s.created_at).toLocaleString(), ...items.map((i) => s.marks?.[i.key]?.awarded ?? 0), s.score, s.total, Math.round((s.score / Math.max(1, s.total)) * 100)]);
+    const head = ["Name", "Adm No", "Submitted", ...items.map((i) => `${i.label} (/${i.max})`), "Score", "Total", "%", "Level", "Points"];
+    const rows = subs.map((s) => [s.learner_name, s.adm_no, new Date(s.created_at).toLocaleString(), ...items.map((i) => s.marks?.[i.key]?.awarded ?? 0), s.score, s.total, Math.round((s.score / Math.max(1, s.total)) * 100), levelFor(s.score, s.total, h.grade).code, levelFor(s.score, s.total, h.grade).points]);
     const text = [head, ...rows].map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     downloadBlob(new Blob([text], { type: "text/csv" }), `${h.learningArea || "Assessment"} ${h.grade ? gradeName(h.grade) : ""} results.csv`);
   }
@@ -62,7 +63,16 @@ export default function Results({ id, ownerKey }) {
           <div><b>{subs.length}</b><span>learners</span></div>
           <div><b>{subs.length ? mean.toFixed(1) : "—"}</b><span>mean / {total}</span></div>
           <div><b>{subs.length ? Math.round((mean / Math.max(1, total)) * 100) + "%" : "—"}</b><span>mean %</span></div>
+          <div><b>{subs.length ? levelFor(mean, total, h.grade).code : "—"}</b><span>mean level</span></div>
         </div>
+        {subs.length > 0 && (
+          <div className="level-counts">
+            {levelsFor(h.grade).map((l) => {
+              const n = subs.filter((s) => levelFor(s.score, s.total, h.grade).code === l.code).length;
+              return <span key={l.code} className={`lv lv-${l.code.slice(0, 2).toLowerCase()}`}><b>{l.code}</b> {n}</span>;
+            })}
+          </div>
+        )}
         <div className="tool-row">
           <button className="btn" onClick={load}>Refresh</button>
           <button className="btn" onClick={csv} disabled={!subs.length}>Download CSV</button>
@@ -73,15 +83,15 @@ export default function Results({ id, ownerKey }) {
         <h3>Learners</h3>
         {subs.length === 0 ? <p className="muted">No submissions yet. Share the test link with learners.</p> : (
           <table className="tbl">
-            <thead><tr><th>#</th><th>Name</th><th>Adm</th><th>Score</th><th>%</th></tr></thead>
+            <thead><tr><th>#</th><th>Name</th><th>Adm</th><th>Score</th><th>%</th><th>Level</th></tr></thead>
             <tbody>
               {[...subs].sort((x, y) => y.score - x.score).map((s, i) => (
                 <Fragment key={s.id}>
                   <tr onClick={() => setOpen(open === s.id ? null : s.id)} className="clickable">
-                    <td>{i + 1}</td><td>{s.learner_name}</td><td>{s.adm_no}</td><td>{s.score}/{s.total}{pendingOf(s) > 0 && <span className="pending-tag">{pendingOf(s)} to mark</span>}</td><td>{Math.round((s.score / Math.max(1, s.total)) * 100)}%</td>
+                    <td>{i + 1}</td><td>{s.learner_name}</td><td>{s.adm_no}</td><td>{s.score}/{s.total}{pendingOf(s) > 0 && <span className="pending-tag">{pendingOf(s)} to mark</span>}</td><td>{Math.round((s.score / Math.max(1, s.total)) * 100)}%</td><td><LevelTag l={levelFor(s.score, s.total, h.grade)} /></td>
                   </tr>
                   {open === s.id && (
-                    <tr><td colSpan={5}>
+                    <tr><td colSpan={6}>
                       <div className="feedback">
                         {items.map((it) => {
                           const m = s.marks?.[it.key] || { awarded: 0, max: it.max };
@@ -131,4 +141,9 @@ export default function Results({ id, ownerKey }) {
       )}
     </div>
   );
+}
+
+// Performance level, coloured by band (EE, ME, AE, BE).
+function LevelTag({ l }) {
+  return <span className={`lv lv-${l.code.slice(0, 2).toLowerCase()}`} title={`${l.name} · ${l.points} points`}>{l.code}</span>;
 }
