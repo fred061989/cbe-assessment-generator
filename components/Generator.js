@@ -4,7 +4,7 @@ import { levelsFor } from "@/lib/rubric";
 import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS, INDIGENOUS_LANGUAGES, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
-import PaperView from "./PaperView";
+import PaperView, { CheckSummary } from "./PaperView";
 
 const thisYear = new Date().getFullYear();
 
@@ -596,6 +596,7 @@ export default function Generator() {
                 </div>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
+              <CheckSummary paper={doc.paper} />
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
               <div className="regen-bottom">{regenButton}</div>
               <p className="muted center">Total {totalMarks(doc.paper)} marks · Always review AI-generated questions before use.</p>

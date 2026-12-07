@@ -120,6 +120,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     ))}
                   </>
                 )}
+                <CheckNote check={q.check} open={editing || showScheme} onDismiss={() => update(si, qi, { check: undefined })} />
                 {(editing || showScheme) && q.meta?.subStrand && (
                   <div className="tags">
                     {[q.meta.subStrand, q.meta.bloom, q.meta.competency, q.meta.difficulty].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
@@ -141,6 +142,40 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
           )}
         </section>
       ))}
+    </div>
+  );
+}
+
+// What the checker did to a question. Shown on the teacher's screen only, never printed or sent to learners.
+// A question to look at shows always; what was fixed shows with the marking scheme or in Edit.
+function CheckNote({ check, open, onDismiss }) {
+  if (!check?.notes?.length) return null;
+  const flag = check.status === "flag";
+  if (!flag && !open) return null;
+  return (
+    <div className={`check-note ${flag ? "flag" : "fixed"}`}>
+      <b>{flag ? "Please check this question." : "The checker fixed this question."}</b>{" "}
+      {open || !flag ? check.notes.join(" ") : "Open the marking scheme to see why."}
+      <button className="link" onClick={onDismiss}>{flag ? "It's fine, hide this" : "Hide"}</button>
+    </div>
+  );
+}
+
+// The checker's summary above the paper (teacher's screen only).
+export function CheckSummary({ paper }) {
+  if (!paper?.check || paper.demo) return null;
+  const qs = paper.sections.flatMap((s) => s.questions);
+  const flagged = qs.filter((q) => q.check?.status === "flag").length;
+  const c = paper.check;
+  const fixes = [c.answers && `${c.answers} answer${c.answers === 1 ? "" : "s"}`, c.scheme && `${c.scheme} marking scheme${c.scheme === 1 ? "" : "s"}`, c.spelling && `${c.spelling} spelling${c.spelling === 1 ? "" : "s"}`].filter(Boolean);
+  return (
+    <div className={`check-banner ${flagged || !c.complete ? "warn" : ""}`}>
+      <b>{c.complete ? "✓ Checked." : c.note || "Only part of the check finished."}</b>{" "}
+      {c.complete && "A second AI read every question, answered it on its own and checked the spelling and the curriculum. "}
+      {fixes.length ? `It fixed ${fixes.join(", ")}. ` : c.complete ? "It found nothing to fix. " : ""}
+      {flagged ? `${flagged} question${flagged === 1 ? "" : "s"} need${flagged === 1 ? "s" : ""} your eye: look for the yellow notes below.` : ""}
+      {!c.complete && " Please read the paper carefully before you use it."}
+      <div className="muted small">You are the final judge: always read a paper before you give it.</div>
     </div>
   );
 }

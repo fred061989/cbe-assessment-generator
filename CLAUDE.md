@@ -28,6 +28,8 @@ Done:
 7. Scan-and-mark printed scripts: teacher photographs each learner's script; AI reads name/adm and answers, marks against the stored scheme; results go to the existing results page; teacher reviews and overrides. Add a one-page MCQ answer sheet (letter boxes) to the PDF for reliable, cheap reading. Do not store script photos (learners' data). Rough cost on Sonnet: Ksh 4–7 per 6-page script (estimate, measure when built).
 8. Pictures that need an artist or a licensed set (biology, human body, sewing and knitting, grafting, pests): the list is in `docs/ARTIST_LIST.md`. Fredrick decides between hiring a Kenyan illustrator and buying a licensed set.
 
+Accuracy checker (Dec 2026, always on): `lib/checker.js` checks every new paper before the teacher sees it, and every "New question". A separate Claude Sonnet 5.5 call (override with the `CHECK_MODEL` env var), in chunks of 15 questions run side by side, 150 s limit. Pass 1 answers each MCQ without the marking scheme; pass 2 reads everything with the scheme (spelling, scheme answers, explanation, fit with the chosen curriculum, level, unclear wording, facts, figures); pass 3 settles any MCQ where pass 1 and the scheme disagree. Clear spelling and scheme mistakes are fixed and noted; anything unsure is flagged (yellow note on the question, `q.check`), never silently changed. `paper.check` holds the counts (banner above the paper); notes are stripped from online tests. Each check logs one `paper_check` line in the Vercel logs: use it to see how often fixes and flags happen. Demo papers and runs without an API key are not checked.
+
 Decided (Dec 2026): online marking uses Claude Haiku 5.5 (`lib/marking.js`, low effort, override with the `MARKING_MODEL` env var); writing papers stays on Claude Sonnet 5.5 (`lib/generate.js`). Haiku is about 20x cheaper. Revisit for scan-and-mark, where reading handwriting may need Sonnet.
 
 ## Layout
@@ -45,6 +47,7 @@ components/TakeTest.js, Results.js
 lib/curriculum.js           stages, learning areas, strands, competencies, values, Bloom's, difficulty
 lib/generate.js             prompts, tool schema, DIAGRAM_AREAS, FIGURE_SPECS, cleaning
 lib/marking.js              marking + totals (pending drawing marks)
+lib/checker.js              accuracy checker: blind answers, review, fixes and flags
 lib/figures.js              SVG renderer (pure functions, escapes all text)
 lib/pictures.js             picture library: apparatus, set-ups, signs, tools, circuits
 lib/scienceDiagrams.js      atoms, ray diagrams, waves, food chains and webs
