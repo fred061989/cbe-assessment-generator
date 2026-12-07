@@ -147,6 +147,44 @@ export default function PictureControls({ fig, onChange }) {
       </div>
     );
   }
+  if (fig.type === "map") {
+    const pts = Array.isArray(fig.points) ? fig.points : [];
+    const setPt = (i, patch) => set({ points: pts.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
+    const n = (v) => (v === "" ? undefined : Number(v));
+    const tick = (key, label, def = true) => (
+      <label key={key} className="check"><input type="checkbox" checked={fig[key] === undefined ? def : fig[key] !== false} onChange={(e) => set({ [key]: e.target.checked })} /> {label}</label>
+    );
+    const kenya = fig.region === "kenya";
+    return (
+      <div className="pic-ctl">
+        <label>Map
+          <select value={kenya ? "kenya" : "africa"} onChange={(e) => set({ region: e.target.value })}><option value="africa">Africa</option><option value="kenya">Kenya</option></select>
+        </label>
+        {tick("grid", "Latitudes and longitudes")}
+        {tick("equator", "Equator")}
+        {!kenya && tick("tropics", "Tropics", false)}
+        {!kenya && tick("borders", "Country borders")}
+        {tick("lakes", "Lakes")}
+        {tick("rivers", "Rivers")}
+        {tick("oceans", "Ocean names")}
+        {kenya && tick("countryNames", "Country names")}
+        {kenya && tick("scale", "Scale line")}
+        {!kenya && <label>Shaded countries<input value={(fig.shade || []).join(", ")} placeholder="Egypt, Ghana" onChange={(e) => set({ shade: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} /></label>}
+        {pts.map((p, i) => (
+          <span key={i} className="pic-ctl-row">
+            <label>Letter<input value={p.label || ""} maxLength={3} style={{ width: 48 }} onChange={(e) => setPt(i, { label: e.target.value })} /></label>
+            <label>Latitude<input type="number" step="0.1" value={p.lat ?? ""} onChange={(e) => setPt(i, { lat: n(e.target.value) })} /></label>
+            <label>Longitude<input type="number" step="0.1" value={p.lon ?? ""} onChange={(e) => setPt(i, { lon: n(e.target.value) })} /></label>
+            <label>Mark
+              <select value={p.symbol || "dot"} onChange={(e) => setPt(i, { symbol: e.target.value })}><option value="dot">Dot</option><option value="triangle">Triangle (mountain)</option><option value="square">Square</option></select>
+            </label>
+            <button type="button" className="btn sm ghost" onClick={() => set({ points: pts.filter((_, j) => j !== i) })}>Remove</button>
+          </span>
+        ))}
+        <button type="button" className="btn sm ghost" onClick={() => set({ points: [...pts, { label: String.fromCharCode(65 + pts.length), lat: 0, lon: kenya ? 37 : 20 }] })}>Add a place</button>
+      </div>
+    );
+  }
   if (fig.type === "wave") {
     return (
       <div className="pic-ctl">

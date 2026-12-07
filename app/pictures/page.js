@@ -23,6 +23,13 @@ const SCIENCE = [
   { title: "Food web", fig: { type: "food_web", links: [["Grass", "Zebra"], ["Grass", "Gazelle"], ["Grass", "Grasshopper"], ["Grasshopper", "Bird"], ["Zebra", "Lion"], ["Gazelle", "Lion"], ["Gazelle", "Cheetah"], ["Bird", "Hawk"]] } },
 ];
 
+const MAPS = [
+  { title: "Africa with places to name", fig: { type: "map", region: "africa", points: [{ lat: -20.27, lon: 30.93, label: "A" }, { lat: 25.7, lon: 32.6, label: "B" }, { lat: -6.0, lon: 14.3, label: "C" }] } },
+  { title: "Africa: coast only, with the tropics", fig: { type: "map", region: "africa", borders: false, rivers: false, lakes: false, tropics: true } },
+  { title: "Africa with shaded countries", fig: { type: "map", region: "africa", shade: ["Ghana", "Kenya"], grid: false } },
+  { title: "Kenya and its neighbours", fig: { type: "map", region: "kenya", points: [{ lat: -0.15, lon: 37.31, label: "P", symbol: "triangle" }, { lat: -0.79, lon: 37.62, label: "Q" }] } },
+];
+
 const TECH = [
   { title: "Dimensioning: L shape, chain", fig: { type: "dimensioning", shape: "l_shape" } },
   { title: "Dimensioning: three steps, parallel", fig: { type: "dimensioning", shape: "stepped", style: "parallel" } },
@@ -78,6 +85,19 @@ export default function PicturesPage() {
           ))}
         </div>
         <UsedFor id="circuit" />
+      </section>
+      <section>
+        <h2>Maps</h2>
+        <p>Drawn from Natural Earth, a free public map set. Kenya includes the Ilemi Triangle.</p>
+        <div className="gallery-grid">
+          {MAPS.map((c) => (
+            <div key={c.title} className="gallery-card">
+              <Figure fig={c.fig} maxWidth={420} color={color} />
+              <div className="gallery-name">{c.title}</div>
+            </div>
+          ))}
+        </div>
+        <UsedFor id="map" />
       </section>
       <section>
         <h2>Technical drawing diagrams</h2>

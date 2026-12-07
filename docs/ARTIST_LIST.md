@@ -30,7 +30,3 @@ sub-strand and what the picture must show.
 | 8 | 2.4 Preparation of Animal Products | Steps in cleaning fish and dressing a chicken |
 | 8 | 4.1 Sewing Skills | Plain seam, French seam and other seams (cross-sections) |
 | 9 | 4.1 Grafting in Plants | Whip and tongue grafting, cleft grafting, the finished graft |
-
-## Waiting for approval
-
-- Kenya map outline (Social Studies): the drawing is ready to make once the map data is approved.
