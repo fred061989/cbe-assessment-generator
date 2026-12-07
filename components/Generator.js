@@ -5,6 +5,7 @@ import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS, INDIGEN
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
 import PaperView, { CheckSummary } from "./PaperView";
+import Camera from "./Camera";
 
 const thisYear = new Date().getFullYear();
 
@@ -761,6 +762,7 @@ const FILE_ACCEPT = ".pdf,application/pdf,.docx,.pptx,.odt,.odp,.txt,.doc,.ppt,.
 // so both together stay under the size limit.
 function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
   const [adding, setAdding] = useState(false);
+  const [camera, setCamera] = useState(false);
   const cameraRef = useRef(null);
   const photosRef = useRef(null);
   const fileRef = useRef(null);
@@ -836,12 +838,19 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
           </div>
         ))}
       </div>
-      {/* Separate buttons: on phones, a button that also takes PDFs opens the file browser instead of the camera. */}
+      {/* Separate buttons: on phones, a button that also takes PDFs opens the file browser instead of the camera.
+          "Take a photo" opens the camera inside the page; the capture input is the fallback. */}
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addFiles([...e.target.files])} />
       <input ref={photosRef} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles([...e.target.files])} />
       <input ref={fileRef} type="file" accept={FILE_ACCEPT} multiple hidden onChange={(e) => addFiles([...e.target.files])} />
+      {camera && (
+        <Camera max={MAX_FILES - notes.files.length}
+          onDone={(files) => { setCamera(false); addFiles(files); }}
+          onClose={() => setCamera(false)}
+          onFallback={() => { setCamera(false); cameraRef.current?.click(); }} />
+      )}
       <div className="upload-row">
-        <button className="btn" onClick={() => cameraRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>📷 Take a photo</button>
+        <button className="btn" onClick={() => setCamera(true)} disabled={adding || notes.files.length >= MAX_FILES}>📷 Take a photo</button>
         <button className="btn" onClick={() => photosRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>🖼️ Choose photos</button>
         <button className="btn" onClick={() => fileRef.current?.click()} disabled={adding}>📄 Add a file</button>
         {adding && <span className="muted small"><span className="spin" /> Adding…</span>}
