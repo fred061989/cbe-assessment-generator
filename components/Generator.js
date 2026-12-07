@@ -119,7 +119,7 @@ export default function Generator() {
     if (lang) setCfg((c) => ({ ...c, language: lang }));
   }, []);
 
-  // "Like a paper": read the paper's layout and fill in the form with it.
+  // "Same format": read the paper's layout and fill in the form with it.
   const [layout, setLayout] = useState(null);
   const [reading, setReading] = useState(false);
   async function readLayout() {
@@ -146,7 +146,7 @@ export default function Generator() {
     setError("");
     const fail = (n, m) => { goStep(n); setTimeout(() => setError(m), 0); };
     if (cfg.learningArea === INDIGENOUS && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
-    if (cfg.source === "like" && !notesFilled(notes)) return fail(2, "Add the paper you want to copy the layout of first.");
+    if (cfg.source === "like" && !notesFilled(notes)) return fail(2, "Add the paper first.");
     if (cfg.source !== "curriculum" && !notesFilled(notes)) return fail(2, "Add your notes, a past paper or photos first. Or choose \"Curriculum\".");
     if (cfg.source === "both" && !cfg.topics.length && !cfg.customTopics.trim()) return fail(2, "Tick the sub-strands you have taught, or choose \"My notes\" only.");
     if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(4, "Set at least one question.");
@@ -315,7 +315,7 @@ export default function Generator() {
     </button>
   );
 
-  // The strands and sub-strands to tick (curriculum, both, or "Like a paper" set from the curriculum).
+  // The strands and sub-strands to tick (curriculum, both, or "Same format" set from the curriculum).
   const strandTree = () => {
               // Before the teacher opens one, show the first strand that is only partly ticked.
               let firstPartial = null;
@@ -630,7 +630,7 @@ const SOURCES = [
   { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands" },
   { id: "notes", label: "My notes", hint: "Notes, a past paper or photos" },
   { id: "both", label: "Both", hint: "Sub-strands and my notes" },
-  { id: "like", label: "Like a paper", hint: "Same layout, new questions" },
+  { id: "like", label: "Same format", hint: "Like your paper, new questions" },
 ];
 
 // ---------- Teacher's own notes ----------
@@ -732,7 +732,7 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
   return (
     <div className="notes-box">
       <div className="notes-head">
-        <b>{like ? "The paper to copy the layout of" : "My notes, past paper or photos"}</b>
+        <b>{like ? "The paper whose format to follow" : "My notes, past paper or photos"}</b>
       </div>
       <p className="muted small">{like
         ? "Add a paper: photos, a PDF or a Word file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions. We never copy its questions: any new question too close to it is written again. The paper is not saved."

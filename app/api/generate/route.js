@@ -39,7 +39,7 @@ export async function POST(req) {
       return json({ error: e.message }, 400);
     }
 
-    // "Like a paper": read the layout of the teacher's paper (nothing is saved).
+    // "Same format": read the layout of the teacher's paper (nothing is saved).
     if (analyze) {
       if (!notes) return json({ error: "Add the paper first: photos, a PDF or typed text." }, 400);
       return json({ layout: await readPaperLayout(notes) });
