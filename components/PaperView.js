@@ -243,7 +243,7 @@ function FigureEditor({ fig, warning, onChange, onUpload }) {
     <div className="fig-edit">
       {warning && !fig && <div className="fig-missing">The AI described a diagram that could not be drawn. Upload one, add diagram data, or reword the question.</div>}
       {fig && <Figure fig={fig} maxWidth={300} />}
-      {["picture", "circuit", "atom", "ray_diagram", "wave"].includes(fig?.type) && <PictureControls fig={fig} onChange={onChange} />}
+      {["picture", "circuit", "atom", "ray_diagram", "wave", "dimensioning", "plain_scale", "oblique"].includes(fig?.type) && <PictureControls fig={fig} onChange={onChange} />}
       {fig && (
         <label>Caption (optional)<input value={fig.caption || ""} onChange={(e) => onChange({ ...fig, caption: e.target.value })} placeholder="e.g. Figure 1" /></label>
       )}

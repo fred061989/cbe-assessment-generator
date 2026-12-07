@@ -88,6 +88,65 @@ export default function PictureControls({ fig, onChange }) {
       </div>
     );
   }
+  const numIn = (label, key, step = 1) => (
+    <label>{label}<input type="number" step={step} value={fig[key] ?? ""} onChange={(e) => set({ [key]: e.target.value === "" ? undefined : Number(e.target.value) })} /></label>
+  );
+  if (fig.type === "dimensioning") {
+    const SIZE_NAMES = { rectangle: ["Width", "Height"], l_shape: ["Width", "Height", "Tall part width", "Low part height"], stepped: ["Width", "Height"], t_shape: ["Width", "Height", "Stem width", "Top thickness"], u_shape: ["Width", "Height", "Slot width", "Slot depth"] };
+    const shape = SIZE_NAMES[fig.shape] ? fig.shape : "rectangle", sizes = Array.isArray(fig.sizes) ? fig.sizes : [];
+    return (
+      <div className="pic-ctl">
+        <label>Shape
+          <select value={shape} onChange={(e) => set({ shape: e.target.value, sizes: undefined, points: undefined })}>
+            <option value="rectangle">Rectangle</option><option value="l_shape">L shape</option><option value="stepped">Three steps</option><option value="t_shape">T shape</option><option value="u_shape">U shape (slot)</option>
+          </select>
+        </label>
+        {SIZE_NAMES[shape].map((n, i) => (
+          <label key={n}>{n} (mm)<input type="number" value={sizes[i] ?? ""} onChange={(e) => { const z = [...sizes]; z[i] = e.target.value === "" ? undefined : Number(e.target.value); set({ sizes: z }); }} /></label>
+        ))}
+        <label>System
+          <select value={fig.system || "aligned"} onChange={(e) => set({ system: e.target.value })}><option value="aligned">Aligned</option><option value="unidirectional">Unidirectional</option></select>
+        </label>
+        <label>Style
+          <select value={fig.style || "chain"} onChange={(e) => set({ style: e.target.value })}><option value="chain">Chain</option><option value="parallel">Parallel</option></select>
+        </label>
+        <label className="check"><input type="checkbox" checked={fig.dims !== false} onChange={(e) => set({ dims: e.target.checked })} /> Show dimensions</label>
+      </div>
+    );
+  }
+  if (fig.type === "plain_scale") {
+    return (
+      <div className="pic-ctl">
+        <label>Scale<input value={fig.ratio || ""} placeholder="1:50" onChange={(e) => set({ ratio: e.target.value })} /></label>
+        <label>Main unit
+          <select value={fig.unit || "m"} onChange={(e) => set({ unit: e.target.value, subUnit: undefined })}>{["km", "m", "dm", "cm"].map((u) => <option key={u} value={u}>{u}</option>)}</select>
+        </label>
+        {numIn("Main divisions", "mains")}
+        {numIn("Parts in the first division", "subs")}
+        {numIn("Distance to read (blank for none)", "reading", 0.1)}
+        <label className="check"><input type="checkbox" checked={fig.showReading === true} onChange={(e) => set({ showReading: e.target.checked })} /> Show the distance (for the marking scheme)</label>
+      </div>
+    );
+  }
+  if (fig.type === "oblique") {
+    const z = fig.sizes || {};
+    const setSize = (k, v) => set({ sizes: { ...z, [k]: v || undefined } });
+    return (
+      <div className="pic-ctl">
+        <label>Block
+          <select value={fig.block || "plain"} onChange={(e) => set({ block: e.target.value })}>
+            <option value="plain">Plain block</option><option value="stepped">One step</option><option value="two_step">Two steps</option><option value="slot">Slot</option><option value="vee">V-block</option><option value="t_block">T-block</option>
+          </select>
+        </label>
+        <label>Kind
+          <select value={fig.kind || "cabinet"} onChange={(e) => set({ kind: e.target.value })}><option value="cabinet">Cabinet (half depth)</option><option value="cavalier">Cavalier (full depth)</option></select>
+        </label>
+        <label>Length label<input value={z.length || ""} onChange={(e) => setSize("length", e.target.value)} /></label>
+        <label>Height label<input value={z.height || ""} onChange={(e) => setSize("height", e.target.value)} /></label>
+        <label>Depth label<input value={z.depth || ""} onChange={(e) => setSize("depth", e.target.value)} /></label>
+      </div>
+    );
+  }
   if (fig.type === "wave") {
     return (
       <div className="pic-ctl">

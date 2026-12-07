@@ -23,6 +23,15 @@ const SCIENCE = [
   { title: "Food web", fig: { type: "food_web", links: [["Grass", "Zebra"], ["Grass", "Gazelle"], ["Grass", "Grasshopper"], ["Grasshopper", "Bird"], ["Zebra", "Lion"], ["Gazelle", "Lion"], ["Gazelle", "Cheetah"], ["Bird", "Hawk"]] } },
 ];
 
+const TECH = [
+  { title: "Dimensioning: L shape, chain", fig: { type: "dimensioning", shape: "l_shape" } },
+  { title: "Dimensioning: three steps, parallel", fig: { type: "dimensioning", shape: "stepped", style: "parallel" } },
+  { title: "Plain scale with a distance to read", fig: { type: "plain_scale", ratio: "1:50", unit: "m", mains: 5, reading: 3.4 } },
+  { title: "Oblique: stepped block", fig: { type: "oblique", block: "stepped", sizes: { length: "60", height: "40", depth: "40" } } },
+  { title: "Oblique: block with a slot", fig: { type: "oblique", block: "slot" } },
+  { title: "Oblique: V-block", fig: { type: "oblique", block: "vee" } },
+];
+
 function UsedFor({ id }) {
   const l = linksFor(id);
   return <div className="gallery-used">{l.length ? `Used for: ${l.join(", ")}` : "Not linked to a sub-strand yet"}</div>;
@@ -69,6 +78,18 @@ export default function PicturesPage() {
           ))}
         </div>
         <UsedFor id="circuit" />
+      </section>
+      <section>
+        <h2>Technical drawing diagrams</h2>
+        <div className="gallery-grid">
+          {TECH.map((c) => (
+            <div key={c.title} className="gallery-card">
+              <Figure fig={c.fig} maxWidth={360} color={color} />
+              <div className="gallery-name">{c.title}</div>
+              <UsedFor id={c.fig.type} />
+            </div>
+          ))}
+        </div>
       </section>
       <section>
         <h2>Science diagrams</h2>
