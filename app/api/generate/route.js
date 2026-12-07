@@ -1,4 +1,4 @@
-import { generatePaper, regenerateQuestion } from "@/lib/generate";
+import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
 import { checkRateLimit, getUser, json } from "@/lib/server";
 import { INDIGENOUS, cleanLanguage } from "@/lib/curriculum";
 
@@ -28,7 +28,7 @@ function readNotes(notes) {
 
 export async function POST(req) {
   try {
-    const { config, regenerate, notes: rawNotes } = await req.json();
+    const { config, regenerate, analyze, notes: rawNotes } = await req.json();
     if (!config?.learningArea || !config?.grade) return json({ error: "Choose a grade and learning area first." }, 400);
     if (config.learningArea === INDIGENOUS && !cleanLanguage(config.language)) return json({ error: "Choose the language for this paper first." }, 400);
 
@@ -37,6 +37,12 @@ export async function POST(req) {
       notes = readNotes(rawNotes);
     } catch (e) {
       return json({ error: e.message }, 400);
+    }
+
+    // "Like a paper": read the layout of the teacher's paper (nothing is saved).
+    if (analyze) {
+      if (!notes) return json({ error: "Add the paper first: photos, a PDF or typed text." }, 400);
+      return json({ layout: await readPaperLayout(notes) });
     }
 
     if (regenerate) {

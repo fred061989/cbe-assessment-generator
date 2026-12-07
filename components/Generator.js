@@ -82,7 +82,7 @@ export default function Generator() {
     set({ grade: g, includeGrades: [g], topics: [], learningArea: area });
   };
 
-  const plannedTotal = cfg.mcq.count * cfg.mcq.marks + (cfg.format === "mixed" ? cfg.structured.count * cfg.structured.marks : 0);
+  const plannedTotal = (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? cfg.structured.count * cfg.structured.marks : 0);
   const header = useMemo(
     () => ({ ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(doc?.config || cfg), grade: (doc?.config || cfg).grade }),
     [head, doc, cfg]
@@ -119,13 +119,38 @@ export default function Generator() {
     if (lang) setCfg((c) => ({ ...c, language: lang }));
   }, []);
 
+  // "Like a paper": read the paper's layout and fill in the form with it.
+  const [layout, setLayout] = useState(null);
+  const [reading, setReading] = useState(false);
+  async function readLayout() {
+    setError("");
+    setReading(true);
+    try {
+      const { layout: l } = await api("/api/generate", { method: "POST", body: { analyze: true, config: cfg, notes: notesPayload(notes) } });
+      const patch = { difficulty: l.level || cfg.difficulty, customTopics: (l.topics || []).join("; ") };
+      const sMarks = l.structuredCount ? Math.min(30, Math.max(2, Math.round((l.structuredTotal || l.structuredCount * 10) / l.structuredCount))) : cfg.structured.marks;
+      if (l.mcqCount && l.structuredCount) Object.assign(patch, { format: "mixed", mcq: { count: l.mcqCount, marks: Math.min(5, l.mcqMarks || 1) }, structured: { count: l.structuredCount, marks: sMarks } });
+      else if (l.mcqCount) Object.assign(patch, { format: "mcq", mcq: { count: l.mcqCount, marks: Math.min(5, l.mcqMarks || 1) } });
+      else if (l.structuredCount) Object.assign(patch, { format: "structured", structured: { count: l.structuredCount, marks: sMarks } });
+      set(patch);
+      setHead((h) => ({ ...h, ...(l.minutes ? { minutes: l.minutes } : {}), ...(l.title ? { examTitle: l.title } : {}) }));
+      setLayout(l);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setReading(false);
+    }
+  }
+
   async function generate() {
     setError("");
     const fail = (n, m) => { goStep(n); setTimeout(() => setError(m), 0); };
     if (cfg.learningArea === INDIGENOUS && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
+    if (cfg.source === "like" && !notesFilled(notes)) return fail(2, "Add the paper you want to copy the layout of first.");
     if (cfg.source !== "curriculum" && !notesFilled(notes)) return fail(2, "Add your notes, a past paper or photos first. Or choose \"Curriculum\".");
     if (cfg.source === "both" && !cfg.topics.length && !cfg.customTopics.trim()) return fail(2, "Tick the sub-strands you have taught, or choose \"My notes\" only.");
     if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(4, "Set at least one question.");
+    if (cfg.structured.count < 1 && cfg.format === "structured") return fail(4, "Set at least one question.");
     setLoading(true);
     try {
       const useNotes = cfg.source !== "curriculum" && notesFilled(notes);
@@ -355,12 +380,12 @@ export default function Generator() {
           </Card>}
 
           {step === 2 && <Card title="Set questions from">
-            <div className="formats three">
+            <div className="formats four">
               {SOURCES.map((o) => (
                 <button key={o.id} className={`fmt ${cfg.source === o.id ? "on" : ""}`} onClick={() => set({ source: o.id })}><b>{o.label}</b><small>{o.hint}</small></button>
               ))}
             </div>
-            {cfg.source !== "notes" && (() => {
+            {cfg.source !== "notes" && cfg.source !== "like" && (() => {
               // Before the teacher opens one, show the first strand that is only partly ticked.
               let firstPartial = null;
               for (const g of cfg.includeGrades) for (const s of strandsFor(cfg.learningArea, g)) {
@@ -414,12 +439,41 @@ export default function Generator() {
               );
               });
             })()}
-            {cfg.source !== "notes" && (
+            {cfg.source !== "notes" && cfg.source !== "like" && (
               <Field label="Other sub-strands or topics (optional)">
                 <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
               </Field>
             )}
-            {cfg.source !== "curriculum" && <NotesBox notes={notes} setNotes={setNotes} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} both={cfg.source === "both"} />}
+            {cfg.source !== "curriculum" && <NotesBox notes={notes} setNotes={(n) => { setNotes(n); setLayout(null); }} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} both={cfg.source === "both"} like={cfg.source === "like"} />}
+            {cfg.source === "like" && notesFilled(notes) && (
+              <div className="layout-box">
+                <button className="btn primary" onClick={readLayout} disabled={reading}>
+                  {reading ? <><span className="spin" /> Reading the paper…</> : layout ? "Read the paper again" : "Read the paper"}
+                </button>
+                {layout && (
+                  <div className="layout-read">
+                    <p>{layout.summary}</p>
+                    <ul>
+                      {layout.mcqCount > 0 && <li>{layout.mcqCount} multiple-choice questions, {layout.mcqMarks || 1} mark{layout.mcqMarks > 1 ? "s" : ""} each</li>}
+                      {layout.structuredCount > 0 && <li>{layout.structuredCount} other questions{layout.structuredTotal ? `, ${layout.structuredTotal} marks in all` : ""}</li>}
+                      {layout.totalMarks > 0 && <li>Total: {layout.totalMarks} marks</li>}
+                      {layout.minutes > 0 && <li>Time: {formatMinutes(layout.minutes)}</li>}
+                    </ul>
+                    {(() => {
+                      const g = String(layout.grade || "").replace(/^(grade|class|std\.?|standard)\s*/i, "").trim();
+                      const otherGrade = g && g.toUpperCase() !== String(cfg.grade).toUpperCase();
+                      const otherArea = layout.learningArea && !cfg.learningArea.toLowerCase().includes(layout.learningArea.toLowerCase()) && !layout.learningArea.toLowerCase().includes(cfg.learningArea.toLowerCase());
+                      return (otherGrade || otherArea) && <p className="warn">This paper looks like {layout.learningArea || cfg.learningArea}{g ? `, Grade ${g}` : ""}. You chose {cfg.learningArea}, {gradeName(cfg.grade)}. Change it in step 1 if you need to.</p>;
+                    })()}
+                    <Field label="Topics in the paper (you can change these)">
+                      <textarea rows={2} value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+                    </Field>
+                    {layout.structuredCount > 0 && layout.structuredTotal % layout.structuredCount !== 0 && <p className="muted small">In the new paper, each written question gets the same marks ({cfg.structured.marks}), so the total may differ a little. You can change the marks of each part after the paper is made.</p>}
+                    <p className="muted small">We have set the number of questions, marks and time in the form. Check them in step 4, then make the paper. The questions will be new, on the same work.</p>
+                  </div>
+                )}
+              </div>
+            )}
           </Card>}
 
           {step === 3 && <Card title="What the test should measure">
@@ -445,17 +499,20 @@ export default function Generator() {
           </Card>}
 
           {step === 4 && <Card title="Paper format and marks">
-            <div className="formats">
+            <div className="formats three">
               <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
               <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + Section B</b><small>Multiple choice + structured</small></button>
+              <button className={`fmt ${cfg.format === "structured" ? "on" : ""}`} onClick={() => set({ format: "structured" })}><b>Structured only</b><small>Written answers</small></button>
             </div>
-            <div className="row2">
-              <Num label={cfg.format === "mixed" ? "Section A questions" : "Number of questions"} value={cfg.mcq.count} min={1} max={60} onChange={(v) => set({ mcq: { ...cfg.mcq, count: v } })} />
-              <Num label="Marks each" value={cfg.mcq.marks} min={1} max={5} onChange={(v) => set({ mcq: { ...cfg.mcq, marks: v } })} />
-            </div>
-            {cfg.format === "mixed" && (
+            {cfg.format !== "structured" && (
               <div className="row2">
-                <Num label="Section B questions" value={cfg.structured.count} min={1} max={15} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
+                <Num label={cfg.format === "mixed" ? "Section A questions" : "Number of questions"} value={cfg.mcq.count} min={1} max={60} onChange={(v) => set({ mcq: { ...cfg.mcq, count: v } })} />
+                <Num label="Marks each" value={cfg.mcq.marks} min={1} max={5} onChange={(v) => set({ mcq: { ...cfg.mcq, marks: v } })} />
+              </div>
+            )}
+            {cfg.format !== "mcq" && (
+              <div className="row2">
+                <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={15} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
                 <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
               </div>
             )}
@@ -557,6 +614,7 @@ const SOURCES = [
   { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands" },
   { id: "notes", label: "My notes", hint: "Notes, a past paper or photos" },
   { id: "both", label: "Both", hint: "Sub-strands and my notes" },
+  { id: "like", label: "Like a paper", hint: "Same layout, new questions" },
 ];
 
 // ---------- Teacher's own notes ----------
@@ -579,7 +637,38 @@ function readAsDataUrl(file) {
   });
 }
 
-function NotesBox({ notes, setNotes, onError, indigenous, both }) {
+// Read the text of a Word file (.docx) in the browser: a .docx is a zip holding word/document.xml.
+async function readDocxText(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error(`${file.name} is not a Word file we can read. Save it as PDF and add that.`);
+  let p = dv.getUint32(eocd + 16, true);
+  const n = dv.getUint16(eocd + 10, true);
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nameLen = dv.getUint16(p + 28, true);
+    const extra = dv.getUint16(p + 30, true), comment = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
+    if (name === "word/document.xml") {
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      let data = buf.subarray(start, start + size);
+      if (method === 8) {
+        if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open Word files. Save it as PDF and add that.");
+        data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      }
+      const xml = new TextDecoder().decode(data);
+      return xml.replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "")
+        .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&")
+        .replace(/\n{3,}/g, "\n\n").trim();
+    }
+    p += 46 + nameLen + extra + comment;
+  }
+  throw new Error(`${file.name} has no text we can read. Save it as PDF and add that.`);
+}
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
   const used = notes.files.reduce((a, f) => a + f.data.length, 0);
@@ -589,11 +678,16 @@ function NotesBox({ notes, setNotes, onError, indigenous, both }) {
     try {
       const { compressImage } = await import("@/lib/rasterize");
       const files = [...notes.files];
-      let total = used;
+      let total = used, text = notes.text;
       for (const file of list) {
         if (files.length >= MAX_FILES) { onError(`You can add up to ${MAX_FILES} photos or files.`); break; }
         let item;
-        if (file.type === "application/pdf") {
+        if (file.type === DOCX || /\.docx$/i.test(file.name)) {
+          const t = await readDocxText(file);
+          text = (text.trim() ? text.trim() + "\n\n" : "") + t;
+          if (text.length > 40000) { text = text.slice(0, 40000); onError("That Word file is very long. Only the first part will be used."); }
+          continue;
+        } else if (file.type === "application/pdf") {
           if (file.size > MAX_PDF_BYTES) { onError(`${file.name} is too big. Use a PDF under 2.5 MB, or take photos of the pages instead.`); continue; }
           const url = await readAsDataUrl(file);
           item = { name: file.name, mediaType: "application/pdf", data: url.split(",")[1] };
@@ -601,14 +695,14 @@ function NotesBox({ notes, setNotes, onError, indigenous, both }) {
           const url = await compressImage(file, 1600); // big enough to read handwriting, small enough for phone data
           item = { name: file.name, mediaType: "image/jpeg", data: url.split(",")[1], preview: url };
         } else {
-          onError(`${file.name}: please add a photo or a PDF.`);
+          onError(`${file.name}: please add a photo, a PDF${like ? " or a Word file" : ""}.`);
           continue;
         }
         if (total + item.data.length > MAX_TOTAL) { onError("That is too much for one paper. Remove a photo or use a smaller PDF."); break; }
         total += item.data.length;
         files.push(item);
       }
-      setNotes({ ...notes, files });
+      setNotes({ ...notes, text, files });
     } catch (e) {
       onError(e.message);
     } finally {
@@ -622,13 +716,15 @@ function NotesBox({ notes, setNotes, onError, indigenous, both }) {
   return (
     <div className="notes-box">
       <div className="notes-head">
-        <b>My notes, past paper or photos</b>
+        <b>{like ? "The paper to copy the layout of" : "My notes, past paper or photos"}</b>
       </div>
-      <p className="muted small">{both
+      <p className="muted small">{like
+        ? "Add a paper: photos, a PDF or a Word file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions on the same work. We never copy its questions. The paper is not saved."
+        : both
         ? "Add what you have taught. Questions will cover the sub-strands you ticked, using your notes where they fit. Your notes are not saved."
         : "Add what you have taught. Every question will come only from your notes. A past paper gives fresh questions on the same work, never copies. Your notes are not saved."}</p>
       {indigenous && <p className="small"><b>Best results:</b> add a passage or story in your language (type it or take a photo). The questions will be built from your own words.</p>}
-      <textarea rows={4} placeholder="Type or paste your notes here…" value={notes.text} maxLength={40000}
+      <textarea rows={4} placeholder={like ? "Or paste the paper's text here…" : "Type or paste your notes here…"} value={notes.text} maxLength={40000}
         onChange={(e) => setNotes({ ...notes, text: e.target.value })} />
       <div className="notes-files">
         {notes.files.map((f, i) => (
@@ -639,15 +735,15 @@ function NotesBox({ notes, setNotes, onError, indigenous, both }) {
           </div>
         ))}
       </div>
-      <input ref={inputRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => addFiles([...e.target.files])} />
+      <input ref={inputRef} type="file" accept={like ? `image/*,application/pdf,.docx,${DOCX}` : "image/*,application/pdf"} multiple hidden onChange={(e) => addFiles([...e.target.files])} />
       <button className="btn" onClick={() => inputRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>
-        {adding ? <><span className="spin" /> Adding…</> : "📷 Add photos or a PDF"}
+        {adding ? <><span className="spin" /> Adding…</> : like ? "📷 Add photos, a PDF or a Word file" : "📷 Add photos or a PDF"}
       </button>
-      <p className="muted small">Up to {MAX_FILES} photos of your notes, the board or a textbook page, or one PDF under 2.5 MB.</p>
+      <p className="muted small">{like ? `Up to ${MAX_FILES} photos of the paper's pages, one PDF under 2.5 MB, or a Word file.` : `Up to ${MAX_FILES} photos of your notes, the board or a textbook page, or one PDF under 2.5 MB.`}</p>
       {notesFilled(notes) && (
         <div className="notes-on">
-          ✓ {both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
-          <button className="link" onClick={() => setNotes({ text: "", files: [] })}>Clear notes</button>
+          ✓ {like ? "Paper added. Now tap \"Read the paper\"." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
+          <button className="link" onClick={() => setNotes({ text: "", files: [] })}>{like ? "Remove the paper" : "Clear notes"}</button>
         </div>
       )}
     </div>
