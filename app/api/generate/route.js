@@ -28,25 +28,31 @@ function readNotes(notes) {
 
 export async function POST(req) {
   try {
-    const { config, regenerate, analyze, notes: rawNotes } = await req.json();
+    const { config, regenerate, analyze, notes: rawNotes, model: rawModel } = await req.json();
     if (!config?.learningArea || !config?.grade) return json({ error: "Choose a grade and learning area first." }, 400);
     if (config.learningArea === INDIGENOUS && !cleanLanguage(config.language)) return json({ error: "Choose the language for this paper first." }, 400);
 
-    let notes;
+    // notes: the teacher's own notes. model: a past paper to follow. Both are used once, never stored.
+    let notes, model;
     try {
       notes = readNotes(rawNotes);
+      model = readNotes(rawModel);
+      const size = (x) => (x?.files || []).reduce((n, f) => n + f.data.length, 0);
+      if (size(notes) + size(model) > MAX_NOTE_DATA) throw new Error("Your notes and past paper are too large together. Use fewer photos or a smaller PDF.");
     } catch (e) {
       return json({ error: e.message }, 400);
     }
+    // Pages from before notes and past paper were separate sent the past paper as notes.
+    if (config.source === "like" && !model && notes) { model = notes; notes = null; }
 
-    // "Same format": read the layout of the teacher's paper (nothing is saved).
+    // "Past paper": read the layout of the teacher's paper (nothing is saved).
     if (analyze) {
-      if (!notes) return json({ error: "Add the paper first: photos, a PDF or typed text." }, 400);
-      return json({ layout: await readPaperLayout(notes) });
+      if (!model) return json({ error: "Add the past paper first: photos, a PDF or typed text." }, 400);
+      return json({ layout: await readPaperLayout(model) });
     }
 
     if (regenerate) {
-      const question = await regenerateQuestion(config, regenerate, notes);
+      const question = await regenerateQuestion(config, regenerate, { notes, model });
       return json({ question });
     }
 
@@ -55,7 +61,7 @@ export async function POST(req) {
     if (!rl.ok) {
       return json({ error: `You have reached today's free limit of ${rl.limit} papers${user ? "" : ". Sign in (free) to generate more"}.` }, 429);
     }
-    const paper = await generatePaper(config, notes);
+    const paper = await generatePaper(config, { notes, model });
     return json({ paper });
   } catch (e) {
     console.error(e);

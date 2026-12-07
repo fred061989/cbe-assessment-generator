@@ -12,6 +12,7 @@ const DEFAULT_CFG = {
   grade: 7, learningArea: "English", includeGrades: [7], topics: [], customTopics: "",
   difficulty: "balanced", competencies: [], values: [], useBlooms: false, blooms: [],
   kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed", source: "curriculum",
+  sources: { curriculum: true, notes: false, paper: false },
   mcq: { count: 20, marks: 1 }, structured: { count: 3, marks: 10 },
 };
 const DEFAULT_HEAD = {
@@ -22,6 +23,7 @@ const DEFAULT_HEAD = {
 export default function Generator() {
   const [cfg, setCfg] = useState(DEFAULT_CFG);
   const [notes, setNotes] = useState({ text: "", files: [] }); // teacher's own notes: used to set the paper, never saved
+  const [model, setModel] = useState({ text: "", files: [] }); // a past paper to follow: used once, never saved
   const [head, setHead] = useState(DEFAULT_HEAD);
   const [doc, setDoc] = useState(null); // { localId, id, ownerKey, isOnline, config, paper }
   const [loading, setLoading] = useState(false);
@@ -65,6 +67,13 @@ export default function Generator() {
   const earlierGrades = stage.grades.slice(0, Math.max(0, stage.grades.indexOf(cfg.grade)));
 
   const set = (patch) => setCfg((c) => ({ ...c, ...patch }));
+  // Step 2: the curriculum, the teacher's notes and a past paper can be combined.
+  const src = { on: sourcesOf(cfg), summary: sourceSummary(sourcesOf(cfg)) };
+  function toggleSource(id) {
+    const on = { ...sourcesOf(cfg), [id]: !sourcesOf(cfg)[id] };
+    if (!on.curriculum && !on.notes && !on.paper) return flash("Choose at least one.");
+    set({ sources: on });
+  }
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const topicKey = (t) => `${t.grade}|${t.strand}|${t.subStrand}`;
   const hasTopic = (t) => cfg.topics.some((x) => topicKey(x) === topicKey(t));
@@ -119,15 +128,15 @@ export default function Generator() {
     if (lang) setCfg((c) => ({ ...c, language: lang }));
   }, []);
 
-  // "Same format": read the paper's layout and fill in the form with it.
+  // "Past paper": read its layout and fill in the form with it.
   const [layout, setLayout] = useState(null);
   const [reading, setReading] = useState(false);
   async function readLayout() {
     setError("");
     setReading(true);
     try {
-      const { layout: l } = await api("/api/generate", { method: "POST", body: { analyze: true, config: cfg, notes: notesPayload(notes) } });
-      const patch = { difficulty: l.level || cfg.difficulty, customTopics: (l.topics || []).join("; ") };
+      const { layout: l } = await api("/api/generate", { method: "POST", body: { analyze: true, config: withSources(cfg), model: notesPayload(model) } });
+      const patch = { difficulty: l.level || cfg.difficulty, paperTopics: (l.topics || []).join("; ") };
       const sMarks = l.structuredCount ? Math.min(30, Math.max(2, Math.round((l.structuredTotal || l.structuredCount * 10) / l.structuredCount))) : cfg.structured.marks;
       if (l.mcqCount && l.structuredCount) Object.assign(patch, { format: "mixed", mcq: { count: l.mcqCount, marks: Math.min(5, l.mcqMarks || 1) }, structured: { count: l.structuredCount, marks: sMarks } });
       else if (l.mcqCount) Object.assign(patch, { format: "mcq", mcq: { count: l.mcqCount, marks: Math.min(5, l.mcqMarks || 1) } });
@@ -146,16 +155,17 @@ export default function Generator() {
     setError("");
     const fail = (n, m) => { goStep(n); setTimeout(() => setError(m), 0); };
     if (cfg.learningArea === INDIGENOUS && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
-    if (cfg.source === "like" && !notesFilled(notes)) return fail(2, "Add the paper first.");
-    if (cfg.source !== "curriculum" && !notesFilled(notes)) return fail(2, "Add your notes, a past paper or photos first. Or choose \"Curriculum\".");
-    if (cfg.source === "both" && !cfg.topics.length && !cfg.customTopics.trim()) return fail(2, "Tick the sub-strands you have taught, or choose \"My notes\" only.");
+    const src = sourcesOf(cfg);
+    if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
+    if (src.notes && !notesFilled(notes)) return fail(2, "Add your notes first.");
+    if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(2, "Tick the sub-strands you have taught, or turn off \"Curriculum\".");
     if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(4, "Set at least one question.");
     if (cfg.structured.count < 1 && cfg.format === "structured") return fail(4, "Set at least one question.");
     setLoading(true);
     try {
-      const useNotes = cfg.source !== "curriculum" && notesFilled(notes);
-      const { paper } = await api("/api/generate", { method: "POST", body: { config: cfg, notes: useNotes ? notesPayload(notes) : undefined } });
-      const d = { localId: uid(), config: cfg, header: head, paper, fromNotes: useNotes, createdAt: new Date().toISOString() };
+      const config = withSources(cfg);
+      const { paper } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined } });
+      const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
       setEditing(false);
       setShowScheme(false);
@@ -186,6 +196,7 @@ export default function Generator() {
       if (ps) { let k = qi; while (k > 0 && sec.questions[k - 1].passageId === old.passageId) k--; blank = qi - k + 1; }
       const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old };
       if (doc.fromNotes && notesFilled(notes)) body.notes = notesPayload(notes);
+      if (doc.fromPaper && notesFilled(model)) body.model = notesPayload(model);
       const { question } = await api("/api/generate", { method: "POST", body });
       const next = structuredClone(doc.paper);
       next.sections[si].questions[qi] = question;
@@ -202,12 +213,15 @@ export default function Generator() {
     if (doc.fromNotes && !notesFilled(notes)) {
       return flash("This paper was set from your notes. Add your notes again in the form, then try again.");
     }
+    if (doc.fromPaper && !notesFilled(model)) {
+      return flash("This paper followed a past paper. Add the past paper again in the form, then try again.");
+    }
     if (!window.confirm("Make a new paper with the same settings but different questions? Your current paper stays in My papers.")) return;
     setBusy("whole");
     try {
-      const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined };
+      const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined };
       const { paper } = await api("/api/generate", { method: "POST", body });
-      const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, createdAt: new Date().toISOString() };
+      const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, fromPaper: doc.fromPaper, createdAt: new Date().toISOString() };
       setDoc(d);
       setEditing(false);
       setShowScheme(false);
@@ -317,7 +331,7 @@ export default function Generator() {
   function openDoc(d) {
     setDoc({ localId: d.localId || uid(), id: d.id, ownerKey: d.ownerKey || d.owner_key, isOnline: d.isOnline ?? d.is_online, config: d.config, paper: d.paper });
     if (d.header) setHead((h) => ({ ...h, ...d.header }));
-    if (d.config) setCfg((c) => ({ ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config }));
+    if (d.config) setCfg((c) => { const n = { ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config }; return { ...n, sources: sourcesOf(n) }; });
     setDrawer(false);
     setEditing(false);
     setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
@@ -330,7 +344,7 @@ export default function Generator() {
     </button>
   );
 
-  // The strands and sub-strands to tick (curriculum, both, or "Same format" set from the curriculum).
+  // The strands and sub-strands to tick, when "Curriculum" is on.
   const strandTree = () => {
               // Before the teacher opens one, show the first strand that is only partly ticked.
               let firstPartial = null;
@@ -455,22 +469,27 @@ export default function Generator() {
           </Card>}
 
           {step === 2 && <Card title="Set questions from">
-            <div className="formats four">
+            <p className="muted small">Choose one, two or all three.</p>
+            <div className="formats">
               {SOURCES.map((o) => (
-                <button key={o.id} className={`fmt ${cfg.source === o.id ? "on" : ""}`} onClick={() => set({ source: o.id })}><b>{o.label}</b><small>{o.hint}</small></button>
+                <button key={o.id} className={`fmt ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
+                  <b>{src.on[o.id] ? "✓ " : ""}{o.label}</b><small>{o.hint}</small>
+                </button>
               ))}
             </div>
-            {cfg.source !== "notes" && cfg.source !== "like" && strandTree()}
-            {cfg.source !== "notes" && cfg.source !== "like" && (
+            <p className="src-summary">{src.summary}</p>
+            {src.on.curriculum && strandTree()}
+            {src.on.curriculum && (
               <Field label="Other sub-strands or topics (optional)">
                 <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
               </Field>
             )}
-            {cfg.source !== "curriculum" && <NotesBox notes={notes} setNotes={(n) => { setNotes(n); setLayout(null); }} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} both={cfg.source === "both"} like={cfg.source === "like"} />}
-            {cfg.source === "like" && notesFilled(notes) && (
+            {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} both={src.on.curriculum} />}
+            {src.on.paper && <NotesBox notes={model} setNotes={(n) => { setModel(n); setLayout(null); }} other={notes} onError={flash} like />}
+            {src.on.paper && notesFilled(model) && (
               <div className="layout-box">
                 <button className="btn primary" onClick={readLayout} disabled={reading}>
-                  {reading ? <><span className="spin" /> Reading the paper…</> : layout ? "Read the paper again" : "Read the paper"}
+                  {reading ? <><span className="spin" /> Reading the past paper…</> : layout ? "Read the past paper again" : "Read the past paper"}
                 </button>
                 {layout && (
                   <div className="layout-read">
@@ -487,15 +506,9 @@ export default function Generator() {
                       const otherArea = layout.learningArea && !cfg.learningArea.toLowerCase().includes(layout.learningArea.toLowerCase()) && !layout.learningArea.toLowerCase().includes(cfg.learningArea.toLowerCase());
                       return (otherGrade || otherArea) && <p className="warn">This paper looks like {layout.learningArea || cfg.learningArea}{g ? `, Grade ${g}` : ""}. You chose {cfg.learningArea}, {gradeName(cfg.grade)}. Change it in step 1 if you need to.</p>;
                     })()}
-                    <Field label="Set the new questions from">
-                      <div className="formats">
-                        <button className={`fmt ${cfg.likeFrom !== "curriculum" ? "on" : ""}`} onClick={() => set({ likeFrom: "paper" })}><b>The paper's topics</b><small>Same topics, new questions</small></button>
-                        <button className={`fmt ${cfg.likeFrom === "curriculum" ? "on" : ""}`} onClick={() => set({ likeFrom: "curriculum" })}><b>The curriculum</b><small>Tick the sub-strands below</small></button>
-                      </div>
-                    </Field>
-                    {cfg.likeFrom === "curriculum" ? strandTree() : (
-                      <Field label="Topics in the paper (you can change these)">
-                        <textarea rows={2} value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+                    {!src.on.curriculum && !src.on.notes && (
+                      <Field label="Topics in the past paper (you can change these)">
+                        <textarea rows={2} value={cfg.paperTopics || ""} onChange={(e) => set({ paperTopics: e.target.value })} />
                       </Field>
                     )}
                     {layout.structuredCount > 0 && layout.structuredTotal % layout.structuredCount !== 0 && <p className="muted small">In the new paper, each written question gets the same marks ({cfg.structured.marks}), so the total may differ a little. You can change the marks of each part after the paper is made.</p>}
@@ -650,10 +663,27 @@ const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
 
 const SOURCES = [
   { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands" },
-  { id: "notes", label: "My notes", hint: "Notes, a past paper or photos" },
-  { id: "both", label: "Both", hint: "Sub-strands and my notes" },
-  { id: "like", label: "Same format", hint: "Like your paper, new questions" },
+  { id: "notes", label: "My notes", hint: "Notes, the board or a textbook" },
+  { id: "paper", label: "Past paper", hint: "Same layout, new questions" },
 ];
+// Which sources are on. Papers from before the three buttons only have "source".
+function sourcesOf(cfg) {
+  if (cfg.sources) return cfg.sources;
+  const s = cfg.source, f = cfg.likeFrom;
+  if (s === "like") return { paper: true, curriculum: f === "curriculum" || f === "both", notes: f === "notes" || f === "both" };
+  return { curriculum: s !== "notes", notes: s === "notes" || s === "both", paper: false };
+}
+// The server reads source + likeFrom (see withSource in lib/generate.js).
+function withSources(cfg) {
+  const on = sourcesOf(cfg);
+  if (on.paper) return { ...cfg, sources: on, source: "like", likeFrom: on.curriculum && on.notes ? "both" : on.curriculum ? "curriculum" : on.notes ? "notes" : "paper" };
+  return { ...cfg, sources: on, source: on.curriculum && on.notes ? "both" : on.notes ? "notes" : "curriculum", likeFrom: undefined };
+}
+// One plain sentence saying what the paper will be built from.
+function sourceSummary(on) {
+  const what = on.curriculum && on.notes ? "the sub-strands you tick, using your notes where they fit" : on.curriculum ? "the sub-strands you tick" : on.notes ? "your notes only" : "the same topics as the past paper";
+  return on.paper ? `The new paper will follow the past paper's layout, with new questions on ${what}.` : `Questions will be set on ${what}.`;
+}
 
 // ---------- Teacher's own notes ----------
 const MAX_FILES = 6;
@@ -727,12 +757,14 @@ const OLD_OFFICE = /\.(doc|ppt|xls|rtf|wps)$/i;
 const FILE_ACCEPT = ".pdf,application/pdf,.docx,.pptx,.odt,.odp,.txt,.doc,.ppt,.rtf,text/plain";
 
 
-function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
+// One upload box: the teacher's notes, or (like) the past paper to follow. "other" is the other box,
+// so both together stay under the size limit.
+function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
   const [adding, setAdding] = useState(false);
   const cameraRef = useRef(null);
   const photosRef = useRef(null);
   const fileRef = useRef(null);
-  const used = notes.files.reduce((a, f) => a + f.data.length, 0);
+  const used = [...notes.files, ...(other?.files || [])].reduce((a, f) => a + f.data.length, 0);
 
   async function addFiles(list) {
     setAdding(true);
@@ -784,16 +816,16 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
   return (
     <div className="notes-box">
       <div className="notes-head">
-        <b>{like ? "The paper whose format to follow" : "My notes, past paper or photos"}</b>
+        <b>{like ? "The past paper" : "My notes"}</b>
       </div>
       <p className="muted small">{like
-        ? "Add a paper: photos, a PDF, or a Word or text file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions. We never copy its questions: any new question too close to it is written again. The paper is not saved."
+        ? "Add the past paper: photos, a PDF, or a Word or text file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions. We never copy its questions: any new question too close to it is written again. The paper is not saved."
         : both
         ? "Add what you have taught. Questions will cover the sub-strands you ticked, using your notes where they fit. Your notes are not saved."
-        : "Add what you have taught. Every question will come only from your notes. A past paper gives fresh questions on the same work, never copies. Your notes are not saved."}</p>
+        : "Add what you have taught. Every question will come only from your notes. Your notes are not saved."}</p>
       {like && <p className="small permit">Use a paper you are allowed to use, such as your school's own past papers. We take only its layout, never its questions.</p>}
       {indigenous && <p className="small"><b>Best results:</b> add a passage or story in your language (type it or take a photo). The questions will be built from your own words.</p>}
-      <textarea rows={4} placeholder={like ? "Or paste the paper's text here…" : "Type or paste your notes here…"} value={notes.text} maxLength={40000}
+      <textarea rows={4} placeholder={like ? "Or paste the past paper's text here…" : "Type or paste your notes here…"} value={notes.text} maxLength={40000}
         onChange={(e) => setNotes({ ...notes, text: e.target.value })} />
       <div className="notes-files">
         {notes.files.map((f, i) => (
@@ -817,8 +849,8 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
       <p className="muted small">{like ? "Photos" : "Photos of your notes, the board or a textbook page"}: up to {MAX_FILES}. Files: one PDF under 2.5 MB, or Word, PowerPoint or text files.</p>
       {notesFilled(notes) && (
         <div className="notes-on">
-          ✓ {like ? "Paper added. Now tap \"Read the paper\"." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
-          <button className="link" onClick={() => setNotes({ text: "", files: [] })}>{like ? "Remove the paper" : "Clear notes"}</button>
+          ✓ {like ? "Past paper added. Now tap \"Read the past paper\"." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
+          <button className="link" onClick={() => setNotes({ text: "", files: [] })}>{like ? "Remove the past paper" : "Clear notes"}</button>
         </div>
       )}
     </div>
