@@ -315,6 +315,62 @@ export default function Generator() {
     </button>
   );
 
+  // The strands and sub-strands to tick (curriculum, both, or "Like a paper" set from the curriculum).
+  const strandTree = () => {
+              // Before the teacher opens one, show the first strand that is only partly ticked.
+              let firstPartial = null;
+              for (const g of cfg.includeGrades) for (const s of strandsFor(cfg.learningArea, g)) {
+                const c = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
+                if (!firstPartial && c > 0 && c < s.subStrands.length) firstPartial = `${g}|${s.strand}`;
+              }
+              const shown = openStrand === undefined ? firstPartial : openStrand;
+              return cfg.includeGrades.map((g) => {
+              const strands = strandsFor(cfg.learningArea, g);
+              return (
+                <div key={g} className="grade-block">
+                  {cfg.includeGrades.length > 1 && <div className="grade-tag">{gradeName(g)}</div>}
+                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
+                  {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} {gradeName(g)} yet — type the sub-strands below.</p>}
+                  {strands.map((s) => {
+                    const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
+                    const all = count === s.subStrands.length;
+                    const key = `${g}|${s.strand}`;
+                    // Ticking the whole strand leaves it closed; open it to pick only some sub-strands.
+                    return (
+                      <details key={s.strand} className="strand" open={shown === key}
+                        onToggle={(e) => {
+                          const el = e.currentTarget;
+                          if (el.open && shown !== key) {
+                            setOpenStrand(key);
+                            // The strand above may close, so keep the one just opened in view.
+                            requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" }));
+                          } else if (!el.open && shown === key) setOpenStrand(null);
+                        }}>
+                        <summary>
+                          <input type="checkbox" className="strand-check" checked={all} aria-label={`All of ${s.strand}`}
+                            ref={(el) => { if (el) el.indeterminate = count > 0 && !all; }}
+                            onChange={() => toggleStrand(g, s)} />
+                          <span>{s.strand}</span>
+                          <span className="count">{all ? "All" : count ? `${count} of ${s.subStrands.length}` : `${s.subStrands.length} sub-strand${s.subStrands.length === 1 ? "" : "s"}`}</span>
+                        </summary>
+                        <div className="subs">
+                          {s.subStrands.map((sub) => {
+                            const t = { grade: g, strand: s.strand, subStrand: sub };
+                            return (
+                              <label key={sub} className="check">
+                                <input type="checkbox" checked={hasTopic(t)} onChange={() => toggleTopic(t)} /> {sub}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+              );
+              });
+};
+
   return (
     <>
       <header className="topbar">
@@ -389,60 +445,7 @@ export default function Generator() {
                 <button key={o.id} className={`fmt ${cfg.source === o.id ? "on" : ""}`} onClick={() => set({ source: o.id })}><b>{o.label}</b><small>{o.hint}</small></button>
               ))}
             </div>
-            {cfg.source !== "notes" && cfg.source !== "like" && (() => {
-              // Before the teacher opens one, show the first strand that is only partly ticked.
-              let firstPartial = null;
-              for (const g of cfg.includeGrades) for (const s of strandsFor(cfg.learningArea, g)) {
-                const c = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
-                if (!firstPartial && c > 0 && c < s.subStrands.length) firstPartial = `${g}|${s.strand}`;
-              }
-              const shown = openStrand === undefined ? firstPartial : openStrand;
-              return cfg.includeGrades.map((g) => {
-              const strands = strandsFor(cfg.learningArea, g);
-              return (
-                <div key={g} className="grade-block">
-                  {cfg.includeGrades.length > 1 && <div className="grade-tag">{gradeName(g)}</div>}
-                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
-                  {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} {gradeName(g)} yet — type the sub-strands below.</p>}
-                  {strands.map((s) => {
-                    const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
-                    const all = count === s.subStrands.length;
-                    const key = `${g}|${s.strand}`;
-                    // Ticking the whole strand leaves it closed; open it to pick only some sub-strands.
-                    return (
-                      <details key={s.strand} className="strand" open={shown === key}
-                        onToggle={(e) => {
-                          const el = e.currentTarget;
-                          if (el.open && shown !== key) {
-                            setOpenStrand(key);
-                            // The strand above may close, so keep the one just opened in view.
-                            requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" }));
-                          } else if (!el.open && shown === key) setOpenStrand(null);
-                        }}>
-                        <summary>
-                          <input type="checkbox" className="strand-check" checked={all} aria-label={`All of ${s.strand}`}
-                            ref={(el) => { if (el) el.indeterminate = count > 0 && !all; }}
-                            onChange={() => toggleStrand(g, s)} />
-                          <span>{s.strand}</span>
-                          <span className="count">{all ? "All" : count ? `${count} of ${s.subStrands.length}` : `${s.subStrands.length} sub-strands`}</span>
-                        </summary>
-                        <div className="subs">
-                          {s.subStrands.map((sub) => {
-                            const t = { grade: g, strand: s.strand, subStrand: sub };
-                            return (
-                              <label key={sub} className="check">
-                                <input type="checkbox" checked={hasTopic(t)} onChange={() => toggleTopic(t)} /> {sub}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </details>
-                    );
-                  })}
-                </div>
-              );
-              });
-            })()}
+            {cfg.source !== "notes" && cfg.source !== "like" && strandTree()}
             {cfg.source !== "notes" && cfg.source !== "like" && (
               <Field label="Other sub-strands or topics (optional)">
                 <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
@@ -459,7 +462,7 @@ export default function Generator() {
                     <p>{layout.summary}</p>
                     <ul>
                       {layout.mcqCount > 0 && <li>{layout.mcqCount} multiple-choice questions, {layout.mcqMarks || 1} mark{layout.mcqMarks > 1 ? "s" : ""} each</li>}
-                      {layout.structuredCount > 0 && <li>{layout.structuredCount} other questions{layout.structuredTotal ? `, ${layout.structuredTotal} marks in all` : ""}</li>}
+                      {layout.structuredCount > 0 && <li>{layout.structuredCount} other question{layout.structuredCount === 1 ? "" : "s"}{layout.structuredTotal ? `, ${layout.structuredTotal} marks in all` : ""}</li>}
                       {layout.totalMarks > 0 && <li>Total: {layout.totalMarks} marks</li>}
                       {layout.minutes > 0 && <li>Time: {formatMinutes(layout.minutes)}</li>}
                     </ul>
@@ -469,9 +472,17 @@ export default function Generator() {
                       const otherArea = layout.learningArea && !cfg.learningArea.toLowerCase().includes(layout.learningArea.toLowerCase()) && !layout.learningArea.toLowerCase().includes(cfg.learningArea.toLowerCase());
                       return (otherGrade || otherArea) && <p className="warn">This paper looks like {layout.learningArea || cfg.learningArea}{g ? `, Grade ${g}` : ""}. You chose {cfg.learningArea}, {gradeName(cfg.grade)}. Change it in step 1 if you need to.</p>;
                     })()}
-                    <Field label="Topics in the paper (you can change these)">
-                      <textarea rows={2} value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+                    <Field label="Set the new questions from">
+                      <div className="formats">
+                        <button className={`fmt ${cfg.likeFrom !== "curriculum" ? "on" : ""}`} onClick={() => set({ likeFrom: "paper" })}><b>The paper's topics</b><small>Same topics, new questions</small></button>
+                        <button className={`fmt ${cfg.likeFrom === "curriculum" ? "on" : ""}`} onClick={() => set({ likeFrom: "curriculum" })}><b>The curriculum</b><small>Tick the sub-strands below</small></button>
+                      </div>
                     </Field>
+                    {cfg.likeFrom === "curriculum" ? strandTree() : (
+                      <Field label="Topics in the paper (you can change these)">
+                        <textarea rows={2} value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+                      </Field>
+                    )}
                     {layout.structuredCount > 0 && layout.structuredTotal % layout.structuredCount !== 0 && <p className="muted small">In the new paper, each written question gets the same marks ({cfg.structured.marks}), so the total may differ a little. You can change the marks of each part after the paper is made.</p>}
                     <p className="muted small">We have set the number of questions, marks and time in the form. Check them in step 4, then make the paper. The questions will be new, on the same work.</p>
                   </div>
@@ -724,10 +735,11 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
         <b>{like ? "The paper to copy the layout of" : "My notes, past paper or photos"}</b>
       </div>
       <p className="muted small">{like
-        ? "Add a paper: photos, a PDF or a Word file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions on the same work. We never copy its questions. The paper is not saved."
+        ? "Add a paper: photos, a PDF or a Word file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions. We never copy its questions: any new question too close to it is written again. The paper is not saved."
         : both
         ? "Add what you have taught. Questions will cover the sub-strands you ticked, using your notes where they fit. Your notes are not saved."
         : "Add what you have taught. Every question will come only from your notes. A past paper gives fresh questions on the same work, never copies. Your notes are not saved."}</p>
+      {like && <p className="small permit">Use a paper you are allowed to use, such as your school's own past papers. We take only its layout, never its questions.</p>}
       {indigenous && <p className="small"><b>Best results:</b> add a passage or story in your language (type it or take a photo). The questions will be built from your own words.</p>}
       <textarea rows={4} placeholder={like ? "Or paste the paper's text here…" : "Type or paste your notes here…"} value={notes.text} maxLength={40000}
         onChange={(e) => setNotes({ ...notes, text: e.target.value })} />

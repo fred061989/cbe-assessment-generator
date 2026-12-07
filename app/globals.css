@@ -577,3 +577,4 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .check-note { font-family: system-ui, sans-serif; font-size: 13.5px; padding: 6px 10px; margin: 6px 0 0 30px; border-left: 3px solid; border-radius: 4px; }
 .check-note.flag { background: #fff8e6; border-color: var(--amber, #b45309); }
 .check-note.fixed { background: #eef7f1; border-color: #2e8b57; }
+.notes-box .permit { margin: 4px 0 8px; padding: 6px 10px; border-left: 3px solid #2e8b57; background: #eef7f1; border-radius: 4px; }

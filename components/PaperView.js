@@ -172,6 +172,9 @@ export function CheckSummary({ paper }) {
       <b>{c.complete ? "✓ Checked." : c.note || "Only part of the check finished."}</b>{" "}
       {c.complete && "A second AI read every question, answered it on its own and checked the spelling and the curriculum. "}
       {fixes.length ? `It fixed ${fixes.join(", ")}. ` : c.complete ? "It found nothing to fix. " : ""}
+      {c.rewritten !== undefined && (c.copyCheck === "partial"
+        ? "The comparison with the paper you uploaded did not finish. "
+        : c.rewritten ? `It wrote ${c.rewritten} question${c.rewritten === 1 ? "" : "s"} again because ${c.rewritten === 1 ? "it was" : "they were"} too close to the paper you uploaded. ` : "No question copies the paper you uploaded. ")}
       {flagged ? `${flagged} question${flagged === 1 ? "" : "s"} need${flagged === 1 ? "s" : ""} your eye: look for the yellow notes below.` : ""}
       {!c.complete && " Please read the paper carefully before you use it."}
       <div className="muted small">You are the final judge: always read a paper before you give it.</div>
