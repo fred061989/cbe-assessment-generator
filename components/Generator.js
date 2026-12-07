@@ -300,7 +300,7 @@ export default function Generator() {
 
       <main className="layout">
         <div className="form" ref={formRef}>
-          <p className="lede">Set a CBE-aligned test with its marking scheme in about a minute. No account needed.</p>
+          <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the KICD curriculum. No account needed.</p></div>
 
           <nav className="stepbar" aria-label="Steps">
             {STEPS.map((t, i) => (
