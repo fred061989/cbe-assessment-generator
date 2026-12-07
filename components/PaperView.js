@@ -5,6 +5,7 @@ import { LETTERS, PART_LABELS, defaultInstructions, isWorking, workingLines, mar
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
+import PassageLead from "./PassageLead";
 import Figure, { AnswerSpace } from "./Figure";
 import { gradeName } from "@/lib/grades";
 import { levelKey } from "@/lib/rubric";
@@ -20,6 +21,11 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
       const q = next.sections[si].questions[qi];
       q.marks = q.parts.reduce((t, p) => t + (Number(p.marks) || 0), 0);
     }
+    onChange(next);
+  };
+  const setPassage = (si, id, text) => {
+    const next = structuredClone(paper);
+    next.sections[si].passages[id].text = text;
     onChange(next);
   };
   const remove = (si, qi) => {
@@ -76,6 +82,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
             const key = `${si}-${qi}`;
             return (
               <div key={key} className={`q ${editing ? "q-edit" : ""}`}>
+                <PassageLead lead={q.lead} editing={editing} value={paper.sections[si].passages?.[q.passageId]?.text || ""} onChange={(t) => setPassage(si, q.passageId, t)} />
                 {editing ? (
                   <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
                 ) : q.type === "mcq" ? (

@@ -179,8 +179,12 @@ export default function Generator() {
   async function regenerate(si, qi) {
     setBusyKey(`${si}-${qi}`);
     try {
-      const old = doc.paper.sections[si].questions[qi];
-      const body = { config: doc.config, regenerate: old };
+      const sec = doc.paper.sections[si], old = sec.questions[qi];
+      // A question on a shared passage is remade on the same passage; for a cloze, on the same blank.
+      const ps = old.passageId && sec.passages?.[old.passageId];
+      let blank = 0;
+      if (ps) { let k = qi; while (k > 0 && sec.questions[k - 1].passageId === old.passageId) k--; blank = qi - k + 1; }
+      const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old };
       if (doc.fromNotes && notesFilled(notes)) body.notes = notesPayload(notes);
       const { question } = await api("/api/generate", { method: "POST", body });
       const next = structuredClone(doc.paper);
