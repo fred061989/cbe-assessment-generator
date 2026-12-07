@@ -13,13 +13,18 @@ const CIRCUITS = [
 
 export default function PicturesPage() {
   const [labels, setLabels] = useState("letters");
+  const [color, setColor] = useState(true);
   return (
     <main className="gallery">
       <h1>Picture library</h1>
-      <p>These are the pictures the app can put on papers. They are drawn by the app in black and white, so they print and photocopy well.</p>
+      <p>These are the pictures the app can put on papers. They are drawn by the app in colour, or in black and white for photocopying.</p>
       <div className="seg">
         {[["letters", "Letters"], ["names", "Part names"], ["none", "No labels"]].map(([v, t]) => (
           <button key={v} className={`btn sm ${labels === v ? "primary" : "ghost"}`} onClick={() => setLabels(v)}>{t}</button>
+        ))}
+        <span style={{ width: 16 }} />
+        {[[true, "Colour"], [false, "Black and white"]].map(([v, t]) => (
+          <button key={t} className={`btn sm ${color === v ? "primary" : "ghost"}`} onClick={() => setColor(v)}>{t}</button>
         ))}
       </div>
       {Object.entries(PICTURE_GROUPS).map(([g, title]) => (
@@ -28,7 +33,7 @@ export default function PicturesPage() {
           <div className="gallery-grid">
             {Object.entries(PICTURES).filter(([, p]) => p.group === g).map(([id, p]) => (
               <div key={id} className="gallery-card">
-                <Figure fig={{ type: "picture", id, labels, liquid: true, flame: "non-luminous", ...(id === "thermometer" ? { value: 37 } : id === "measuring_cylinder" ? { value: 46 } : {}) }} maxWidth={360} />
+                <Figure fig={{ type: "picture", id, labels, liquid: true, flame: "non-luminous", ...(id === "thermometer" ? { value: 37 } : id === "measuring_cylinder" ? { value: 46 } : {}) }} maxWidth={360} color={color} />
                 <div className="gallery-name">{p.name}</div>
               </div>
             ))}
@@ -40,7 +45,7 @@ export default function PicturesPage() {
         <div className="gallery-grid">
           {CIRCUITS.map((c) => (
             <div key={c.title} className="gallery-card">
-              <Figure fig={{ ...c.fig, labels }} maxWidth={360} />
+              <Figure fig={{ ...c.fig, labels }} maxWidth={360} color={color} />
               <div className="gallery-name">{c.title}</div>
             </div>
           ))}

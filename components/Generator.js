@@ -16,7 +16,7 @@ const DEFAULT_CFG = {
 };
 const DEFAULT_HEAD = {
   school: "", examTitle: "End of Term Assessment", term: "Term 1", year: String(thisYear), minutes: 90,
-  showName: true, showAdm: true, showClass: true, showDate: false, showRubric: true, instructions: "",
+  showName: true, showAdm: true, showClass: true, showDate: false, showRubric: true, colorPictures: true, instructions: "",
 };
 
 export default function Generator() {
@@ -57,8 +57,8 @@ export default function Generator() {
   }, []);
 
   useEffect(() => {
-    prefs("head", { school: head.school, showName: head.showName, showAdm: head.showAdm, showClass: head.showClass, showDate: head.showDate, showRubric: head.showRubric });
-  }, [head.school, head.showName, head.showAdm, head.showClass, head.showDate, head.showRubric]);
+    prefs("head", { school: head.school, showName: head.showName, showAdm: head.showAdm, showClass: head.showClass, showDate: head.showDate, showRubric: head.showRubric, colorPictures: head.colorPictures });
+  }, [head.school, head.showName, head.showAdm, head.showClass, head.showDate, head.showRubric, head.colorPictures]);
 
   const stage = stageOfGrade(cfg.grade);
   const areas = LEARNING_AREAS[stage.id];
@@ -220,7 +220,7 @@ export default function Generator() {
 
   async function exportDoc() {
     const { prepareImages } = await import("@/lib/rasterize");
-    return { header, paper: doc.paper, images: await prepareImages(doc.paper) };
+    return { header, paper: doc.paper, images: await prepareImages(doc.paper, { color: header.colorPictures !== false }) };
   }
 
   async function doExport(kind) {
@@ -463,6 +463,7 @@ export default function Generator() {
             <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and standard exam style</label>
             <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
             <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
+            {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
           </Card>}
 
           {step === 5 && <Card title="Cover page">

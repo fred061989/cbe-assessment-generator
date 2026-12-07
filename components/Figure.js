@@ -2,7 +2,7 @@
 // Shows a question's figure: a drawn diagram (SVG from data) or a teacher-uploaded image.
 import { answerSpaceSvg, renderFigure, safeImageSrc, svgSize } from "@/lib/figures";
 
-export default function Figure({ fig, maxWidth = 420 }) {
+export default function Figure({ fig, maxWidth = 420, color = true }) {
   if (!fig) return null;
   if (fig.kind === "upload") {
     const src = safeImageSrc(fig.src);
@@ -15,7 +15,7 @@ export default function Figure({ fig, maxWidth = 420 }) {
       </figure>
     );
   }
-  const svg = renderFigure(fig);
+  const svg = renderFigure(fig, { color });
   if (!svg) return <div className="fig-missing">Diagram could not be drawn — edit or remove it.</div>;
   const { width } = svgSize(svg);
   return (

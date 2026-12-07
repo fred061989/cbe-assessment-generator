@@ -81,7 +81,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                 ) : q.type === "mcq" ? (
                   <>
                     <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
-                    <Figure fig={q.figure} />
+                    <Figure fig={q.figure} color={h.colorPictures !== false} />
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     <ol className="opts" type="A">
                       {q.options.map((o, i) => (
@@ -95,13 +95,13 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                 ) : (
                   <>
                     <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
-                    <Figure fig={q.figure} />
+                    <Figure fig={q.figure} color={h.colorPictures !== false} />
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {q.parts.map((p, i) => (
                       <div key={i} className="part">
                         <div className="part-row"><span>({PART_LABELS[i]}) {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
                         {showScheme ? (
-                          <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} />}</div>
+                          <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} color={h.colorPictures !== false} />}</div>
                         ) : isDrawing(p.answerSpace) ? (
                           <AnswerSpace space={p.answerSpace} />
                         ) : isWorking(p.answerSpace) ? (

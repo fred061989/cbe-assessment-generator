@@ -1,7 +1,7 @@
 "use client";
 // Simple controls for a library picture or a circuit: swap the picture, choose how it is labelled,
 // tick the parts to label, and set the few options a picture has (flame, liquid, reading).
-import { PICTURES, PICTURE_GROUPS, pictureParts } from "@/lib/pictures";
+import { LIQUID_COLORS, PICTURES, PICTURE_GROUPS, pictureParts } from "@/lib/pictures";
 
 const LABEL_MODES = [["letters", "Letters A, B, C"], ["names", "Part names"], ["none", "No labels"]];
 const CONTAINERS = ["beaker", "conical_flask", "test_tube"];
@@ -65,6 +65,14 @@ export default function PictureControls({ fig, onChange }) {
         </label>
       )}
       {CONTAINERS.includes(id) && <label className="check"><input type="checkbox" checked={fig.liquid === true} onChange={(e) => set({ liquid: e.target.checked })} /> Show liquid</label>}
+      {CONTAINERS.concat(["measuring_cylinder", "evaporating_dish"]).includes(id) && (
+        <label>Liquid colour
+          <select value={fig.liquidColor || ""} onChange={(e) => set({ liquidColor: e.target.value || undefined })}>
+            <option value="">Water (light blue)</option>
+            {Object.keys(LIQUID_COLORS).map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}
+          </select>
+        </label>
+      )}
       {id === "measuring_cylinder" && (
         <>
           <label>Holds (cm³)
