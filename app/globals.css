@@ -491,3 +491,23 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .stepnav { margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; }
 /* Five grade groups: the last one (Senior School) takes the full row so G10–G12 stay on one line. */
 .card .chips > .chip-group:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ---------- Computers: the form has its own scroll bar, in the gap between the form and the paper.
+   Step bar on top and Back/Next at the bottom stay put; only the step in between scrolls. ---------- */
+@media (min-width: 901px) {
+  .layout { padding-top: 20px; padding-bottom: 0; }
+  .form { position: sticky; top: 85px; height: calc(100vh - 105px); height: calc(100dvh - 105px); gap: 12px; }
+  .stepbar { position: static; margin: 0; padding: 2px 0 4px; background: none; }
+  .form .flip {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    /* push the scroll bar out into the gap, and leave room for card shadows */
+    margin: 0 -20px 0 -6px; padding: 2px 12px 12px 6px; scrollbar-gutter: stable;
+    scrollbar-width: auto; scrollbar-color: #b7c0cd #eceff3;
+  }
+  .form .flip::-webkit-scrollbar { width: 10px; }
+  .form .flip::-webkit-scrollbar-track { background: #eceff3; border-radius: 6px; }
+  .form .flip::-webkit-scrollbar-thumb { background: #b7c0cd; border-radius: 6px; border: 2px solid #eceff3; }
+  .form .flip::-webkit-scrollbar-thumb:hover { background: #8e99aa; }
+  .stepnav { position: static; margin: 0; padding: 12px 0 14px; box-shadow: 0 -1px 0 var(--line); }
+  .preview { top: 85px; max-height: calc(100vh - 105px); max-height: calc(100dvh - 105px); }
+}
