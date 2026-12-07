@@ -4,6 +4,7 @@
 // browsers). The teacher can take several pages, then taps Done. Photos stay on the device until then.
 // If the camera cannot start, the teacher can use the phone's own camera app instead (onFallback).
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export default function Camera({ max = 6, onDone, onClose, onFallback }) {
   const video = useRef(null);
@@ -11,6 +12,12 @@ export default function Camera({ max = 6, onDone, onClose, onFallback }) {
   const [shots, setShots] = useState([]); // { file, url }
   const [state, setState] = useState("starting"); // starting | ready | failed
   const [why, setWhy] = useState("");
+
+  useEffect(() => {
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden"; // the page behind does not scroll
+    return () => { document.body.style.overflow = before; };
+  }, []);
 
   useEffect(() => {
     let stop = false;
@@ -59,8 +66,9 @@ export default function Camera({ max = 6, onDone, onClose, onFallback }) {
   const remove = (i) => setShots((x) => { URL.revokeObjectURL(x[i].url); return x.filter((_, j) => j !== i); });
   const full = shots.length >= max;
 
-  return (
-    <div className="camera" role="dialog" aria-label="Camera">
+  // Drawn straight on the page body, so no header or side panel can sit on top of it.
+  return createPortal(
+    <div className="camera" role="dialog" aria-modal="true" aria-label="Camera">
       <div className="camera-view">
         <video ref={video} playsInline muted />
         {state === "starting" && <p className="camera-msg"><span className="spin" /> Opening the camera…</p>}
@@ -88,6 +96,7 @@ export default function Camera({ max = 6, onDone, onClose, onFallback }) {
         </button>
       </div>
       {state !== "failed" && <p className="camera-tip">{full ? `That is the most for one paper (${max}).` : "Hold the page flat, in good light. Take one photo for each page."}</p>}
-    </div>
+    </div>,
+    document.body
   );
 }
