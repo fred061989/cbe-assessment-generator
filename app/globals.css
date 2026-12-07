@@ -540,3 +540,18 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .lv-be { background: #fde4e1; color: #a1291a; }
 .level-counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .level-counts .lv { font-weight: 500; }
+
+/* Picture library: editor controls and the /pictures gallery */
+.pic-ctl { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.pic-ctl > label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.pic-ctl select, .pic-ctl input[type="number"] { min-width: 0; max-width: 220px; }
+.pic-ctl .check, .pic-parts .check { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; display: flex; }
+.pic-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; width: 100%; font-size: 13px; }
+.pic-parts > span { width: 100%; color: var(--muted, #555); }
+.gallery { max-width: 1200px; margin: 0 auto; padding: 24px 16px 60px; }
+.gallery h2 { margin: 28px 0 12px; }
+.gallery .seg { display: flex; gap: 8px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.gallery-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.gallery-card .fig { margin: 0; }
+.gallery-name { margin-top: 8px; font-weight: 600; font-size: 14px; }

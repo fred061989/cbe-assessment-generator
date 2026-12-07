@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { LETTERS, PART_LABELS, defaultInstructions, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
+import { pictureKey } from "@/lib/pictures";
+import PictureControls from "./PictureControls";
 import Figure, { AnswerSpace } from "./Figure";
 import { gradeName } from "@/lib/grades";
 import { levelKey } from "@/lib/rubric";
@@ -80,6 +82,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   <>
                     <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
                     <Figure fig={q.figure} />
+                    {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     <ol className="opts" type="A">
                       {q.options.map((o, i) => (
                         <li key={i} className={showScheme && q.answer === LETTERS[i] ? "correct" : ""}>{o}</li>
@@ -93,6 +96,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   <>
                     <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
                     <Figure fig={q.figure} />
+                    {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {q.parts.map((p, i) => (
                       <div key={i} className="part">
                         <div className="part-row"><span>({PART_LABELS[i]}) {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
@@ -232,6 +236,7 @@ function FigureEditor({ fig, warning, onChange, onUpload }) {
     <div className="fig-edit">
       {warning && !fig && <div className="fig-missing">The AI described a diagram that could not be drawn. Upload one, add diagram data, or reword the question.</div>}
       {fig && <Figure fig={fig} maxWidth={300} />}
+      {(fig?.type === "picture" || fig?.type === "circuit") && <PictureControls fig={fig} onChange={onChange} />}
       {fig && (
         <label>Caption (optional)<input value={fig.caption || ""} onChange={(e) => onChange({ ...fig, caption: e.target.value })} placeholder="e.g. Figure 1" /></label>
       )}
@@ -242,6 +247,7 @@ function FigureEditor({ fig, warning, onChange, onUpload }) {
             {fig ? "Edit diagram data" : "Add drawn diagram"}
           </button>
         )}
+        {!fig && <button className="btn sm ghost" onClick={() => onChange({ type: "picture", id: "beaker", labels: "none" })}>Add picture</button>}
         {fig && <button className="btn sm danger" onClick={() => onChange(undefined)}>Remove figure</button>}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
       </div>
