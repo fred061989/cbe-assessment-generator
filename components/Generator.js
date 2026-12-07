@@ -478,7 +478,7 @@ export default function Generator() {
                 <label key={k} className="check"><input type="checkbox" checked={head[k] !== false && !!head[k]} onChange={(e) => setHead({ ...head, [k]: e.target.checked })} /> {l}</label>
               ))}
             </div>
-            <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Score and performance level box ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
+            <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Performance level column in the examiner's table ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
             <Field label="Own instructions (optional, one per line)"><textarea rows={2} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
           </Card>}
           </div>

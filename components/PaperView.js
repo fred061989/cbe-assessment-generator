@@ -5,7 +5,7 @@ import { LETTERS, PART_LABELS, defaultInstructions, isWorking, workingLines, mar
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import Figure, { AnswerSpace } from "./Figure";
 import { gradeName } from "@/lib/grades";
-import { levelsFor, rangeText } from "@/lib/rubric";
+import { levelKey } from "@/lib/rubric";
 
 export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload }) {
   const sections = numbered(paper);
@@ -63,7 +63,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
           <b>INSTRUCTIONS TO LEARNERS</b>
           <ol>{defaultInstructions(h, paper).map((t, i) => <li key={i}>{t}</li>)}</ol>
         </div>
-        {h.showRubric !== false && <RubricBox grade={h.grade} total={total} />}
+        <ExaminerTable sections={sections} total={total} grade={h.grade} levels={h.showRubric !== false} />
       </div>
 
       {sections.map((s, si) => (
@@ -256,20 +256,19 @@ function FigureEditor({ fig, warning, onChange, onUpload }) {
   );
 }
 
-// Teacher's box on the cover page: the score, and the performance level to circle.
-function RubricBox({ grade, total }) {
-  const levels = levelsFor(grade);
+// "For Examiner's Use Only": marks per section, and a column for the performance level (rubric).
+function ExaminerTable({ sections, total, grade, levels }) {
   return (
-    <div className="rubric-box">
-      <div className="rubric-head"><b>FOR THE TEACHER</b><span>Score: <span className="blank short" /> / {total}</span><span>Percentage: <span className="blank short" /> %</span></div>
+    <div className="exam-use">
+      <b>For Examiner&apos;s Use Only</b>
       <table className="rubric-tbl">
+        <thead><tr><th>Section</th><th>Maximum score</th><th>Learner&apos;s score</th>{levels && <th>Performance level</th>}</tr></thead>
         <tbody>
-          <tr><th>Level</th>{levels.map((l) => <td key={l.code}><b>{l.code}</b></td>)}</tr>
-          <tr><th>Score %</th>{levels.map((l) => <td key={l.code}>{rangeText(l)}</td>)}</tr>
-          <tr><th>Points</th>{levels.map((l) => <td key={l.code}>{l.points}</td>)}</tr>
+          {sections.map((s, i) => <tr key={i}><td>{s.name || "Paper"}</td><td>{s.total}</td><td />{levels && <td />}</tr>)}
+          <tr><td><b>TOTAL</b></td><td><b>{total}</b></td><td />{levels && <td />}</tr>
         </tbody>
       </table>
-      <div className="rubric-foot">Circle the learner&apos;s level. EE: Exceeding, ME: Meeting, AE: Approaching, BE: Below Expectations.</div>
+      {levels && <div className="rubric-foot">Levels: {levelKey(grade)}</div>}
     </div>
   );
 }

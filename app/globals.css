@@ -521,14 +521,15 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
   .preview::-webkit-scrollbar-thumb:hover { background: #8e99aa; }
 }
 
-/* Cover page: teacher's score and performance level box */
-.rubric-box { text-align: left; border: 1px solid var(--ink); padding: 8px 10px; margin-top: 12px; font-size: 13.5px; }
-.rubric-head { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; margin-bottom: 6px; }
-.blank.short { width: 60px; }
+/* Cover page: For Examiner's Use Only, with a performance level column */
+.exam-use { margin: 12px auto 0; max-width: 560px; text-align: center; font-size: 13.5px; }
+.exam-use > b { display: block; margin-bottom: 4px; }
+.exam-use .rubric-tbl td:first-child { text-align: left; }
+.exam-use .rubric-tbl td { height: 22px; }
 .rubric-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .rubric-tbl th, .rubric-tbl td { border: 1px solid #555; padding: 3px 4px; text-align: center; }
-.rubric-tbl th { text-align: left; white-space: nowrap; }
-.rubric-foot { font-size: 12px; font-style: italic; margin-top: 4px; }
+.rubric-tbl th { white-space: nowrap; }
+.rubric-foot { font-size: 12px; font-style: italic; margin-top: 4px; text-align: center; }
 @media (max-width: 900px) { .rubric-tbl { font-size: 10.5px; } .rubric-tbl th, .rubric-tbl td { padding: 2px; } }
 
 /* Results: performance levels */
