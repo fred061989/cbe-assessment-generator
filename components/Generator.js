@@ -95,8 +95,9 @@ export default function Generator() {
     setDir(next > step ? "next" : "back");
     setStep(next);
     setError("");
+    // The page scrolls as a whole: go back to the top of the form when it has scrolled away.
     const top = formRef.current?.getBoundingClientRect().top;
-    if (top !== undefined && top < 0) formRef.current.scrollIntoView({ behavior: "smooth" });
+    if (top !== undefined && top < 0) window.scrollTo({ top: window.scrollY + top - 72, behavior: "smooth" });
   };
   // Swipe left or right on a phone to flip between steps.
   const onTouchStart = (e) => {
@@ -300,7 +301,7 @@ export default function Generator() {
 
       <main className="layout">
         <div className="form" ref={formRef}>
-          <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p></div>
+          {step === 1 && <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p></div>}
 
           <nav className="stepbar" aria-label="Steps">
             {STEPS.map((t, i) => (
@@ -490,12 +491,12 @@ export default function Generator() {
                 {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Generate assessment"}
               </button>
             )}
+            {step < STEPS.length && (
+              <button className="link center" onClick={generate} disabled={loading}>
+                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Happy with the rest? Generate now"}
+              </button>
+            )}
           </div>
-          {step < STEPS.length && (
-            <button className="link center" onClick={generate} disabled={loading}>
-              {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Happy with the rest? Generate now"}
-            </button>
-          )}
         </div>
 
         <div className={`preview${doc ? "" : " is-empty"}`} ref={previewRef}>

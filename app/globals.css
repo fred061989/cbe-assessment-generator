@@ -463,3 +463,29 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 /* The red margin line: the current step and the line leading to it. */
 .stepdot.on .step { background: var(--margin-red); box-shadow: 0 0 0 4px rgba(210, 65, 47, .2); }
 .stepdot.on::before { background: var(--margin-red); }
+
+/* ---------- Form layout: the whole page scrolls (no small box with its own scroll bar).
+   The step bar sticks under the top bar and Back/Next stick to the bottom of the screen. ---------- */
+.layout { grid-template-columns: minmax(380px, 520px) 1fr; align-items: start; }
+.form { position: static; height: auto; gap: 14px; }
+.form .flip { flex: none; overflow: visible; padding-right: 0; }
+.stepbar { position: sticky; top: 64px; z-index: 6; background: var(--bg); padding: 10px 0 8px; margin: -4px 0 0; }
+.stepnav { position: sticky; bottom: 0; z-index: 6; flex-wrap: wrap; padding: 12px 0 10px; background: var(--bg); box-shadow: 0 -1px 0 var(--line), 0 -10px 16px -12px rgba(16,24,40,.18); }
+.stepnav .link.center { flex-basis: 100%; text-align: center; margin-top: 2px; }
+.preview { top: 80px; max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); scroll-margin-top: 76px; }
+.hero h1 { font-size: 24px; }
+/* Grade groups side by side, two to a row */
+.card .chips:has(> .chip-group) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.chip-group { margin-right: 0; }
+.chip-label { margin-top: 0; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .preview { position: static; max-height: none; overflow: visible; }
+  .form { height: auto; min-height: 0; }
+  .stepbar { top: 60px; padding: 8px 0 6px; }
+  .stepdot small { font-size: 11px; }
+  .preview { scroll-margin-top: 64px; }
+}
+/* The stuck bars reach a little past the cards so card shadows don't peek out at their edges. */
+.stepbar { margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; }
+.stepnav { margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; }
