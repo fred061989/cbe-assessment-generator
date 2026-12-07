@@ -120,7 +120,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     ))}
                   </>
                 )}
-                <CheckNote check={q.check} open={editing || showScheme} onDismiss={() => update(si, qi, { check: undefined })} />
+                <CheckNote check={q.check} open={editing || showScheme} />
                 {(editing || showScheme) && q.meta?.subStrand && (
                   <div className="tags">
                     {[q.meta.subStrand, q.meta.bloom, q.meta.competency, q.meta.difficulty].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
@@ -148,7 +148,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
 
 // What the checker did to a question. Shown on the teacher's screen only, never printed or sent to learners.
 // A question to look at shows always; what was fixed shows with the marking scheme or in Edit.
-function CheckNote({ check, open, onDismiss }) {
+function CheckNote({ check, open }) {
   if (!check?.notes?.length) return null;
   const flag = check.status === "flag";
   if (!flag && !open) return null;
@@ -156,7 +156,6 @@ function CheckNote({ check, open, onDismiss }) {
     <div className={`check-note ${flag ? "flag" : "fixed"}`}>
       <b>{flag ? "Please check this question." : "The checker fixed this question."}</b>{" "}
       {open || !flag ? check.notes.join(" ") : "Open the marking scheme to see why."}
-      <button className="link" onClick={onDismiss}>{flag ? "It's fine, hide this" : "Hide"}</button>
     </div>
   );
 }
