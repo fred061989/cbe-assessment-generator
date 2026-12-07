@@ -676,39 +676,62 @@ function readAsDataUrl(file) {
 }
 
 // Read the text of a Word file (.docx) in the browser: a .docx is a zip holding word/document.xml.
-async function readDocxText(file) {
+// Reads the text of Office files in the browser, with no library: Word (.docx), PowerPoint (.pptx)
+// and LibreOffice (.odt, .odp) files are zip archives of XML.
+async function zipEntries(file, wanted) {
   const buf = new Uint8Array(await file.arrayBuffer());
   const dv = new DataView(buf.buffer);
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error(`${file.name} is not a Word file we can read. Save it as PDF and add that.`);
+  if (eocd < 0) throw new Error(`${file.name} could not be opened. Save it as PDF and add that.`);
   let p = dv.getUint32(eocd + 16, true);
   const n = dv.getUint16(eocd + 10, true);
+  const out = [];
   for (let k = 0; k < n; k++) {
     const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nameLen = dv.getUint16(p + 28, true);
     const extra = dv.getUint16(p + 30, true), comment = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
     const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
-    if (name === "word/document.xml") {
+    if (wanted(name)) {
       const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
       let data = buf.subarray(start, start + size);
       if (method === 8) {
-        if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open Word files. Save it as PDF and add that.");
+        if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open this file. Save it as PDF and add that.");
         data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
       }
-      const xml = new TextDecoder().decode(data);
-      return xml.replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "")
-        .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&")
-        .replace(/\n{3,}/g, "\n\n").trim();
+      out.push({ name, xml: new TextDecoder().decode(data) });
     }
     p += 46 + nameLen + extra + comment;
   }
-  throw new Error(`${file.name} has no text we can read. Save it as PDF and add that.`);
+  return out;
 }
-const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const unxml = (s) => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+// The kinds of file the "Add a file" button takes, and how to read each.
+const FILE_KINDS = [
+  { test: /\.docx$/i, label: "Word", read: async (f) => {
+    const [d] = await zipEntries(f, (n) => n === "word/document.xml");
+    return d ? unxml(d.xml.replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n")) : "";
+  } },
+  { test: /\.pptx$/i, label: "PowerPoint", read: async (f) => {
+    const slides = await zipEntries(f, (n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
+    slides.sort((a, b) => Number(a.name.match(/\d+/)[0]) - Number(b.name.match(/\d+/)[0]));
+    return slides.map((s, i) => `Slide ${i + 1}:\n` + unxml(s.xml.replace(/<a:br[^>]*\/>/g, "\n").replace(/<\/a:p>/g, "\n"))).join("\n\n");
+  } },
+  { test: /\.(odt|odp)$/i, label: "LibreOffice", read: async (f) => {
+    const [d] = await zipEntries(f, (n) => n === "content.xml");
+    return d ? unxml(d.xml.replace(/<text:tab\/>/g, "\t").replace(/<text:line-break\/>/g, "\n").replace(/<\/text:(p|h)>/g, "\n")) : "";
+  } },
+  { test: /\.(txt|md|csv)$/i, label: "text", read: (f) => f.text() },
+];
+const OLD_OFFICE = /\.(doc|ppt|xls|rtf|wps)$/i;
+const FILE_ACCEPT = ".pdf,application/pdf,.docx,.pptx,.odt,.odp,.txt,.doc,.ppt,.rtf,text/plain";
+
 
 function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
   const [adding, setAdding] = useState(false);
-  const inputRef = useRef(null);
+  const cameraRef = useRef(null);
+  const photosRef = useRef(null);
+  const fileRef = useRef(null);
   const used = notes.files.reduce((a, f) => a + f.data.length, 0);
 
   async function addFiles(list) {
@@ -720,12 +743,19 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
       for (const file of list) {
         if (files.length >= MAX_FILES) { onError(`You can add up to ${MAX_FILES} photos or files.`); break; }
         let item;
-        if (file.type === DOCX || /\.docx$/i.test(file.name)) {
-          const t = await readDocxText(file);
+        const kind = FILE_KINDS.find((k) => k.test.test(file.name));
+        if (kind) {
+          // Office and text files: their words go into the text box, where the teacher can see and change them.
+          const t = (await kind.read(file)).trim();
+          if (!t) { onError(`${file.name} has no text we can read. Save it as PDF and add that.`); continue; }
           text = (text.trim() ? text.trim() + "\n\n" : "") + t;
-          if (text.length > 40000) { text = text.slice(0, 40000); onError("That Word file is very long. Only the first part will be used."); }
+          if (text.length > 40000) { text = text.slice(0, 40000); onError(`${file.name} is very long. Only the first part will be used.`); }
+          else onError(`The words from ${file.name} are now in the box above. You can change them.`);
           continue;
-        } else if (file.type === "application/pdf") {
+        } else if (OLD_OFFICE.test(file.name)) {
+          onError(`${file.name} is an old file type we cannot read. Open it and use Save As: choose PDF or Word Document (.docx), then add that.`);
+          continue;
+        } else if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
           if (file.size > MAX_PDF_BYTES) { onError(`${file.name} is too big. Use a PDF under 2.5 MB, or take photos of the pages instead.`); continue; }
           const url = await readAsDataUrl(file);
           item = { name: file.name, mediaType: "application/pdf", data: url.split(",")[1] };
@@ -733,7 +763,7 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
           const url = await compressImage(file, 1600); // big enough to read handwriting, small enough for phone data
           item = { name: file.name, mediaType: "image/jpeg", data: url.split(",")[1], preview: url };
         } else {
-          onError(`${file.name}: please add a photo, a PDF${like ? " or a Word file" : ""}.`);
+          onError(`${file.name}: please add a photo, a PDF, or a Word, PowerPoint or text file.`);
           continue;
         }
         if (total + item.data.length > MAX_TOTAL) { onError("That is too much for one paper. Remove a photo or use a smaller PDF."); break; }
@@ -745,7 +775,7 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
       onError(e.message);
     } finally {
       setAdding(false);
-      if (inputRef.current) inputRef.current.value = "";
+      for (const r of [cameraRef, photosRef, fileRef]) if (r.current) r.current.value = "";
     }
   }
 
@@ -757,7 +787,7 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
         <b>{like ? "The paper whose format to follow" : "My notes, past paper or photos"}</b>
       </div>
       <p className="muted small">{like
-        ? "Add a paper: photos, a PDF or a Word file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions. We never copy its questions: any new question too close to it is written again. The paper is not saved."
+        ? "Add a paper: photos, a PDF, or a Word or text file. We read its layout: sections, number of questions, marks, time and topics. Then we write new questions. We never copy its questions: any new question too close to it is written again. The paper is not saved."
         : both
         ? "Add what you have taught. Questions will cover the sub-strands you ticked, using your notes where they fit. Your notes are not saved."
         : "Add what you have taught. Every question will come only from your notes. A past paper gives fresh questions on the same work, never copies. Your notes are not saved."}</p>
@@ -774,11 +804,17 @@ function NotesBox({ notes, setNotes, onError, indigenous, both, like }) {
           </div>
         ))}
       </div>
-      <input ref={inputRef} type="file" accept={like ? `image/*,application/pdf,.docx,${DOCX}` : "image/*,application/pdf"} multiple hidden onChange={(e) => addFiles([...e.target.files])} />
-      <button className="btn" onClick={() => inputRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>
-        {adding ? <><span className="spin" /> Adding…</> : like ? "📷 Add photos, a PDF or a Word file" : "📷 Add photos or a PDF"}
-      </button>
-      <p className="muted small">{like ? `Up to ${MAX_FILES} photos of the paper's pages, one PDF under 2.5 MB, or a Word file.` : `Up to ${MAX_FILES} photos of your notes, the board or a textbook page, or one PDF under 2.5 MB.`}</p>
+      {/* Separate buttons: on phones, a button that also takes PDFs opens the file browser instead of the camera. */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addFiles([...e.target.files])} />
+      <input ref={photosRef} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles([...e.target.files])} />
+      <input ref={fileRef} type="file" accept={FILE_ACCEPT} multiple hidden onChange={(e) => addFiles([...e.target.files])} />
+      <div className="upload-row">
+        <button className="btn" onClick={() => cameraRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>📷 Take a photo</button>
+        <button className="btn" onClick={() => photosRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>🖼️ Choose photos</button>
+        <button className="btn" onClick={() => fileRef.current?.click()} disabled={adding}>📄 Add a file</button>
+        {adding && <span className="muted small"><span className="spin" /> Adding…</span>}
+      </div>
+      <p className="muted small">{like ? "Photos" : "Photos of your notes, the board or a textbook page"}: up to {MAX_FILES}. Files: one PDF under 2.5 MB, or Word, PowerPoint or text files.</p>
       {notesFilled(notes) && (
         <div className="notes-on">
           ✓ {like ? "Paper added. Now tap \"Read the paper\"." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
