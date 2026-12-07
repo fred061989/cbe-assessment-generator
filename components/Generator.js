@@ -300,7 +300,7 @@ export default function Generator() {
 
       <main className="layout">
         <div className="form" ref={formRef}>
-          <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the KICD curriculum. No account needed.</p></div>
+          <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p></div>
 
           <nav className="stepbar" aria-label="Steps">
             {STEPS.map((t, i) => (
@@ -371,7 +371,7 @@ export default function Generator() {
               return (
                 <div key={g} className="grade-block">
                   {cfg.includeGrades.length > 1 && <div className="grade-tag">Grade {g}</div>}
-                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the KICD curriculum design. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
+                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
                   {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} Grade {g} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
@@ -458,7 +458,7 @@ export default function Generator() {
               </div>
             )}
             <div className="total">Total: <b>{plannedTotal} marks</b></div>
-            <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to KICD curriculum designs and KNEC item style</label>
+            <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and KNEC item style</label>
             <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
             <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
           </Card>}
