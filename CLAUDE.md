@@ -62,7 +62,7 @@ Submission marks keys: `"3"` for MCQ 3, `"6.1"` for question 6 part (b).
 - All DB access goes through API routes with the service-role key; RLS on, no public policies. Learners never receive answers (`stripAnswers`).
 - British English in UI text. Kenyan contexts (Ksh, Kenyan names/places) in generated content.
 - Don't show the words "KICD" or "KNEC" to teachers or learners: say "the curriculum" and "standard exam style". (File names, code and the AI prompts can still use it.)
-- Brand colour is "Murram" terracotta (#B4532A) on cream; right answers and the marking scheme stay green, WhatsApp stays WhatsApp green, errors stay red. Font: Inter.
+- Brand colour is "Exercise book" ink blue (#1D3354) on a light grey, with the red margin line (#D2412F) only on the current step; right answers and the marking scheme stay green, WhatsApp stays WhatsApp green, errors stay red. Font: Inter.
 - Keep it one page and mobile-first: most teachers use phones on limited data.
 - Demo mode must keep working with no keys (used for local testing).
 - Test UI changes with `npm run build && npm start`, then check the page on a phone-sized viewport.

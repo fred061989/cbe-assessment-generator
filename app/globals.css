@@ -298,18 +298,20 @@ textarea { resize: vertical; }
 
 /* ---------- Design refresh: one type scale, soft shadows, clear focus ---------- */
 :root {
-  /* Brand colour "Murram": the red soil of Kenya. The --green names are kept so older rules still work. */
-  --green: #b4532a;
-  --green-2: #b4532a;
-  --green-dark: #8f3f1e;
-  --green-soft: #f6e7df;
-  --green-ring: rgba(180, 83, 42, .22);
+  /* Brand colour "Exercise book": the ink blue of a Kenyan exercise book cover, with the red
+     margin line as a small accent (current step only). The --green names are kept so older rules still work. */
+  --green: #1d3354;
+  --green-2: #2c4a78;
+  --green-dark: #14243d;
+  --green-soft: #e6ecf5;
+  --green-ring: rgba(44, 74, 120, .22);
+  --margin-red: #d2412f;
   --ok: #127a4a;
-  --ink: #1f1a17;
-  --muted: #6b625c;
-  --line: #ebe4dd;
-  --line-2: #d8cfc6;
-  --bg: #faf6f1;
+  --ink: #141b26;
+  --muted: #5d6879;
+  --line: #e3e7ee;
+  --line-2: #cfd6e0;
+  --bg: #f6f7f9;
   --radius: 16px;
   --r-sm: 10px;
   --shadow-xs: 0 1px 2px rgba(16, 24, 40, .05);
@@ -322,15 +324,15 @@ body {
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   letter-spacing: -0.005em;
 }
-::selection { background: #f1d3c4; }
+::selection { background: #cfdcf0; }
 
 /* inputs */
 input, select, textarea { border-color: var(--line-2); border-radius: var(--r-sm); padding: 10px 12px; box-shadow: var(--shadow-xs); transition: border-color .15s, box-shadow .15s; }
 input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; }
-input:hover, select:hover, textarea:hover { border-color: #b8aca1; }
+input:hover, select:hover, textarea:hover { border-color: #9aa6b8; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--green-2); box-shadow: 0 0 0 4px var(--green-ring); }
 select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%236b625c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center; }
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%235d6879' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center; }
 input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-shadow: none; accent-color: var(--green); }
 :focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; }
 
@@ -338,7 +340,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .topbar { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); padding: 12px 24px; box-shadow: var(--shadow-xs); }
 .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; gap: 10px; }
 .brand small { color: var(--muted); opacity: 1; font-weight: 500; font-size: 13px; padding-left: 10px; border-left: 1px solid var(--line); }
-.logo { width: 32px; height: 32px; border-radius: 9px; color: #fff; background: linear-gradient(145deg, #c9663a, #8f3f1e); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 6px rgba(180,83,42,.35); }
+.logo { width: 32px; height: 32px; border-radius: 9px; color: #fff; background: linear-gradient(145deg, #2c4a78, #14243d); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(29,51,84,.35); }
 .topbar .btn.ghost { color: var(--ink); border-color: var(--line-2); background: #fff; }
 
 /* layout */
@@ -353,7 +355,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .card h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; margin-bottom: 16px; }
 .flabel { font-size: 13.5px; font-weight: 600; margin-bottom: 8px; }
 .field { margin-bottom: 18px; }
-.chip-label { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: #998e86; margin-top: 4px; }
+.chip-label { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: #8a94a5; margin-top: 4px; }
 .chips { gap: 8px; }
 .chip-group { gap: 8px; }
 
@@ -370,9 +372,9 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 
 /* buttons */
 .btn { min-height: 40px; padding: 9px 16px; border-radius: var(--r-sm); border-color: var(--line-2); box-shadow: var(--shadow-xs); font-size: 14px; transition: background .15s, border-color .15s, box-shadow .15s, transform .05s; }
-.btn:hover { border-color: #b8aca1; background: #fdfbf9; }
+.btn:hover { border-color: #9aa6b8; background: #f9fafc; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
-.btn.primary { background: var(--green); border-color: var(--green); box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 2px rgba(143,63,30,.4); }
+.btn.primary { background: var(--green); border-color: var(--green); box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 2px rgba(20,36,61,.4); }
 .btn.primary:hover { background: var(--green-dark); border-color: var(--green-dark); }
 .btn.wa { box-shadow: inset 0 1px 0 rgba(255,255,255,.15), var(--shadow-xs); }
 .btn.wa:hover { background: #0f7a40; }
@@ -384,18 +386,18 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 /* chips */
 .chip { min-height: 34px; padding: 6px 14px; font-weight: 500; border-color: var(--line-2); box-shadow: var(--shadow-xs); transition: all .15s; }
 .chip:hover { border-color: var(--green-2); color: var(--green); }
-.chip.on { box-shadow: 0 1px 2px rgba(143,63,30,.35); color: #fff; }
+.chip.on { box-shadow: 0 1px 2px rgba(20,36,61,.35); color: #fff; }
 
 /* option cards */
 .diff, .fmt { border-color: var(--line-2); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow-xs); transition: all .15s; }
-.diff:hover, .fmt:hover { border-color: #b8aca1; }
+.diff:hover, .fmt:hover { border-color: #9aa6b8; }
 .diff b, .fmt b { font-weight: 600; }
 .diff.on, .fmt.on { border-color: var(--green-2); background: var(--green-soft); box-shadow: 0 0 0 3px var(--green-ring); }
 .total { border-radius: var(--r-sm); padding: 10px 14px; }
 .num { border-color: var(--line-2); border-radius: var(--r-sm); box-shadow: var(--shadow-xs); }
 .num input { box-shadow: none; min-height: 42px; }
 .num input:focus { box-shadow: none; }
-.num button { background: #fbf8f5; width: 40px; color: var(--muted); }
+.num button { background: #f7f8fa; width: 40px; color: var(--muted); }
 .num button:hover { background: var(--green-soft); color: var(--green); }
 
 /* strands */
@@ -411,7 +413,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .check input { margin-top: 2px; }
 
 /* step nav */
-.stepnav { background: linear-gradient(to bottom, rgba(250,246,241,0), var(--bg) 14px); box-shadow: none; padding: 16px 0 10px; }
+.stepnav { background: linear-gradient(to bottom, rgba(246,247,249,0), var(--bg) 14px); box-shadow: none; padding: 16px 0 10px; }
 .stepnav .btn { min-height: 46px; font-size: 15px; }
 
 /* preview */
@@ -421,7 +423,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .empty-paper { width: 120px; height: 152px; border-radius: 8px; border: 1px solid var(--line); box-shadow: var(--shadow-md); transform: rotate(-3deg);
   background: linear-gradient(var(--green-soft), var(--green-soft)) 18px 22px / 60px 8px no-repeat, repeating-linear-gradient(#fff 0 16px, #e4e7ec 16px 17px) 18px 46px / 84px 90px no-repeat, #fff; }
 .toolbar { background: var(--bg); padding-bottom: 14px; gap: 10px; }
-.seg { background: #f1ebe5; border: 0; border-radius: 12px; padding: 4px; }
+.seg { background: #eceff4; border: 0; border-radius: 12px; padding: 4px; }
 .seg button { border-radius: 9px; padding: 7px 16px; transition: all .15s; }
 .seg button:hover { color: var(--ink); }
 .seg button.on { background: #fff; color: var(--ink); box-shadow: var(--shadow-sm); }
@@ -435,7 +437,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .toast { border-radius: 12px; box-shadow: var(--shadow-md); padding: 12px 18px; }
 .notice { border-radius: var(--r-sm); }
 .error { border-radius: var(--r-sm); }
-.notes-box { border-radius: 12px; border-color: #e3b9a3; background: #fdf8f4; }
+.notes-box { border-radius: 12px; border-color: #a9bbd6; background: #f7f9fc; }
 
 /* take test & results */
 .radio-opts label { border-radius: var(--r-sm); border-color: var(--line-2); padding: 11px 14px; transition: all .15s; }
@@ -457,3 +459,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .opts li.correct { color: var(--ok); }
 .feedback .good { background: #e8f5ee; }
 .scheme { background: #eef7f1; border-left-color: var(--ok); }
+
+/* The red margin line: the current step and the line leading to it. */
+.stepdot.on .step { background: var(--margin-red); box-shadow: 0 0 0 4px rgba(210, 65, 47, .2); }
+.stepdot.on::before { background: var(--margin-red); }
