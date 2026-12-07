@@ -619,7 +619,8 @@ export default function Generator() {
                   <button className="btn" onClick={() => doExport("pdf")} disabled={!!busy}>{busy === "pdf" ? "…" : "PDF"}</button>
                   <button className="btn" onClick={() => doExport("docx")} disabled={!!busy}>{busy === "docx" ? "…" : "Word"}</button>
                   <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
-                  <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark printed scripts"}</button>
+                  {SCAN_ON ? <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark printed scripts"}</button>
+                    : <button className="btn" disabled title="Coming soon">📷 Mark printed scripts <small className="soon">Coming soon</small></button>}
                   <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
                 </div>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
@@ -643,6 +644,10 @@ export default function Generator() {
 
 // ---------- The form's steps ----------
 const STEPS = ["Class", "Questions from", "Measure", "Format", "Cover page"];
+// Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
+// set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.
+const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
+
 const SOURCES = [
   { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands" },
   { id: "notes", label: "My notes", hint: "Notes, a past paper or photos" },
@@ -829,7 +834,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
         <span>{d.header?.examTitle} {d.header?.term} {d.header?.year}</span>
         <small>{new Date(d.savedAt || d.created_at || d.createdAt).toLocaleString()}{(d.isOnline || d.is_online) ? " · online test" : ""}</small>
       </button>
-      {d.id && (d.ownerKey || d.owner_key) && (
+      {d.id && (d.ownerKey || d.owner_key) && (SCAN_ON || d.isOnline || d.is_online) && (
         <a className="link" href={`/?results=${d.id}&key=${d.ownerKey || d.owner_key}`}>{(d.isOnline || d.is_online) ? "Results" : "Results / mark scripts"}</a>
       )}
       {isLocal && <button className="link danger" onClick={() => { removeLocal(d.localId); setLocal(loadLocal()); }}>Remove</button>}

@@ -89,13 +89,13 @@ export default function Results({ id, ownerKey, startScan }) {
           <button className="btn" onClick={csv} disabled={!subs.length}>Download CSV</button>
           {toAccept(subs) > 0 && <button className="btn primary" onClick={acceptAll} disabled={saving === "all"}>{saving === "all" ? "Saving…" : `Accept the AI's drawing marks (${toAccept(subs)})`}</button>}
         </div>
-        <div className="scan-slot"><ScanScripts id={id} ownerKey={ownerKey} open={startScan} onSaved={load} /></div>
+        {process.env.NEXT_PUBLIC_SCAN === "1" && <div className="scan-slot"><ScanScripts id={id} ownerKey={ownerKey} open={startScan} onSaved={load} /></div>}
         {toAccept(subs) > 0 && <p className="muted small">The AI gave a first mark to each drawing. Open a learner to see the drawing and accept or change the mark, or accept them all. Drawings are kept for 60 days.</p>}
       </div>
 
       <div className="card">
         <h3>Learners</h3>
-        {subs.length === 0 ? <p className="muted">{a.is_online ? "No submissions yet. Share the test link with learners, or mark printed scripts." : "No scripts marked yet. Tap \"Mark printed scripts\" above."}</p> : (
+        {subs.length === 0 ? <p className="muted">{a.is_online ? "No submissions yet. Share the test link with learners, or mark printed scripts." : process.env.NEXT_PUBLIC_SCAN === "1" ? "No scripts marked yet. Tap \"Mark printed scripts\" above." : "No results yet."}</p> : (
           <table className="tbl">
             <thead><tr><th>#</th><th>Name</th><th>Adm</th><th>Score</th><th>%</th><th>Level</th></tr></thead>
             <tbody>

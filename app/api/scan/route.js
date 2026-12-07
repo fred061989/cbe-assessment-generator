@@ -10,6 +10,8 @@ const MAX_DATA = 4_000_000; // base64 characters in all photos (Vercel's request
 const DATA_URL = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/;
 
 export async function POST(req) {
+  // Switched off until Fredrick turns it on (SCAN_ENABLED=1 in Vercel).
+  if (process.env.SCAN_ENABLED !== "1") return json({ error: "Marking printed scripts is coming soon." }, 403);
   const supa = db();
   if (!supa) return json({ error: "Online features are not set up yet." }, 503);
   const { id, key, pages, save } = await req.json();
