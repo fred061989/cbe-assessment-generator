@@ -4,5 +4,11 @@
       "main": true,
       "**": false
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cleanup",
+      "schedule": "17 2 * * *"
+    }
+  ]
 }

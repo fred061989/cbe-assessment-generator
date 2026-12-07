@@ -6,6 +6,8 @@ import { LETTERS, PART_LABELS, marksLabel, numbered, totalMarks } from "@/lib/pa
 import PassageLead from "./PassageLead";
 import { isDrawing } from "@/lib/figures";
 import Figure from "./Figure";
+import DrawPad from "./DrawPad";
+import { compressImage } from "@/lib/rasterize";
 import { gradeName } from "@/lib/grades";
 import { levelFor } from "@/lib/rubric";
 
@@ -37,8 +39,17 @@ export default function TakeTest({ id }) {
     return () => clearTimeout(t);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Saved on the device so a reload keeps the answers. Pictures can be too big for the browser's
+  // storage; then the text answers are still saved.
   const persist = (patch) => {
-    try { const s = JSON.parse(localStorage.getItem(store) || "{}"); localStorage.setItem(store, JSON.stringify({ ...s, ...patch })); } catch {}
+    try { const s = JSON.parse(localStorage.getItem(store) || "{}"); localStorage.setItem(store, JSON.stringify({ ...s, ...patch })); }
+    catch {
+      try {
+        const s = JSON.parse(localStorage.getItem(store) || "{}");
+        const lite = patch.answers ? { ...patch, answers: Object.fromEntries(Object.entries(patch.answers).filter(([, v]) => typeof v === "string")) } : patch;
+        localStorage.setItem(store, JSON.stringify({ ...s, ...lite }));
+      } catch {}
+    }
   };
   const setAnswer = (k, v) => { const next = { ...answers, [k]: v }; setAnswers(next); persist({ answers: next }); };
 
@@ -82,7 +93,7 @@ export default function TakeTest({ id }) {
             <>
               <div className="score">{result.score} / {result.total}</div>
               <p className="muted">{Math.round((result.score / Math.max(1, result.total)) * 100)}% · {(() => { const l = levelFor(result.score, result.total, h.grade); return `${l.code}: ${l.name}`; })()}</p>
-              {result.pending > 0 && <p className="notice">{result.pending} more marks for drawings will be added by your teacher.</p>}
+              {result.pending > 0 && <p className="notice">Your teacher will check your drawings and add up to {result.pending} more marks.</p>}
               <div className="feedback">
                 {Object.entries(result.marks).map(([k, m]) => (
                   <div key={k} className={m.pending ? "wait" : m.awarded === m.max ? "good" : m.awarded ? "part" : "bad"}>
@@ -140,7 +151,7 @@ export default function TakeTest({ id }) {
                         <div key={i} className="part">
                           <div className="part-row"><span>({PART_LABELS[i]}) {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
                           {isDrawing(p.answerSpace) ? (
-                            <div className="draw-note">✏️ Do this drawing on paper and hand it to your teacher. Your teacher will mark it.</div>
+                            <DrawAnswer space={p.answerSpace} value={answers[`${q.no}.${i}`]} onChange={(v) => setAnswer(`${q.no}.${i}`, v)} />
                           ) : (
                             <textarea rows={Math.min(8, Math.max(2, p.marks))} placeholder={p.answerSpace?.type === "work" ? "Show your working and your answer" : ""} value={answers[`${q.no}.${i}`] || ""} onChange={(e) => setAnswer(`${q.no}.${i}`, e.target.value)} />
                           )}
@@ -155,6 +166,47 @@ export default function TakeTest({ id }) {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+// A drawing part: draw on the screen, or draw on paper and send a photo. value: { image, how } or empty.
+function DrawAnswer({ space, value, onChange }) {
+  const v = value && typeof value === "object" ? value : null;
+  const [how, setHow] = useState(v?.how || "");
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+  async function photo(file) {
+    if (!file) return;
+    setBusy(true);
+    try { onChange({ image: await compressImage(file, 1200), how: "photo" }); }
+    catch { alert("That photo could not be opened. Try another one."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="draw-answer">
+      <div className="draw-choose">
+        <button type="button" className={how === "draw" ? "on" : ""} onClick={() => setHow("draw")}>✏️ Draw here</button>
+        <button type="button" className={how === "photo" ? "on" : ""} onClick={() => setHow("photo")}>📷 Send a photo</button>
+      </div>
+      {how === "draw" && (
+        <DrawPad space={space} value={v?.how === "draw" ? v.image : ""} onChange={(img) => onChange(img ? { image: img, how: "draw" } : "")} />
+      )}
+      {how === "photo" && (
+        <div className="draw-photo">
+          <p className="muted small">Draw on paper, then take a clear photo of the drawing only, in good light.</p>
+          {v?.how === "photo" && v.image ? (
+            <>
+              <img src={v.image} alt="Your drawing" />
+              <button type="button" className="link" onClick={() => onChange("")}>Remove the photo</button>
+            </>
+          ) : (
+            <button type="button" className="btn" disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? "Adding…" : "📷 Take or choose a photo"}</button>
+          )}
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { photo(e.target.files[0]); e.target.value = ""; }} />
+        </div>
+      )}
+      {!how && <p className="muted small">Draw your answer on the screen, or draw it on paper and send a photo. Your teacher will check it.</p>}
     </div>
   );
 }

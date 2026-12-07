@@ -578,3 +578,19 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .check-note.flag { background: #fff8e6; border-color: var(--amber, #b45309); }
 .check-note.fixed { background: #eef7f1; border-color: #2e8b57; }
 .notes-box .permit { margin: 4px 0 8px; padding: 6px 10px; border-left: 3px solid #2e8b57; background: #eef7f1; border-radius: 4px; }
+/* Drawing answers in online tests */
+.draw-answer { margin: 6px 0 0 20px; font-family: system-ui, sans-serif; }
+.draw-choose { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.draw-choose button, .drawpad-tools button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 7px 12px; font-size: 14px; cursor: pointer; }
+.draw-choose button.on, .drawpad-tools button.on { background: #1e3a5f; color: #fff; border-color: #1e3a5f; }
+.drawpad-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.drawpad-tools button:disabled { opacity: .5; cursor: default; }
+.drawpad canvas { display: block; width: 100%; max-width: 620px; height: auto; touch-action: none; border-radius: 4px; background: #fff; cursor: crosshair; }
+.draw-photo img { display: block; max-width: 100%; max-height: 360px; border: 1px solid #cbd5e1; border-radius: 6px; margin: 6px 0; }
+.drawing-mark { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-top: 4px; }
+.drawing-mark img { width: 220px; max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+.drawing-mark .ai { font-size: 13.5px; }
+.feedback select { width: auto; min-width: 76px; padding: 4px 28px 4px 8px; font-size: 13.5px; display: inline-block; }
+.feedback .btn.small { padding: 4px 10px; margin-left: 8px; font-size: 13px; }
+.feedback .drawing-mark, .feedback .drawing-mark div { padding: 0; }
+.feedback .drawing-mark { margin-top: 8px; }

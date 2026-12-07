@@ -47,3 +47,10 @@ alter table public.generation_log enable row level security;
 insert into storage.buckets (id, name, public)
 values ('figures', 'figures', true)
 on conflict (id) do nothing;
+
+-- Private bucket for learners' drawing answers in online tests (drawn on screen or a photo).
+-- Only the server reads it; teachers get links that expire. Pictures are deleted after 60 days
+-- by /api/cleanup. The app also creates this bucket itself the first time it is needed.
+insert into storage.buckets (id, name, public)
+values ('answers', 'answers', false)
+on conflict (id) do nothing;

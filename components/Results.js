@@ -24,6 +24,14 @@ export default function Results({ id, ownerKey }) {
     }
   }
   const pendingOf = (s) => Object.values(s.marks || {}).filter((m) => m.pending).length;
+  const toAccept = (subs) => subs.reduce((n, s) => n + Object.values(s.marks || {}).filter((m) => m.pending && m.suggested !== undefined).length, 0);
+  async function acceptAll() {
+    if (!confirm("Accept the AI's first mark for every drawing you have not marked yet? You can still change any mark afterwards.")) return;
+    setSaving("all");
+    try { await api("/api/results", { method: "POST", body: { id, key: ownerKey, acceptAll: true } }); await load(); }
+    catch (e) { alert(e.message); }
+    finally { setSaving(""); }
+  }
 
   const load = () => api(`/api/results?id=${encodeURIComponent(id)}&key=${encodeURIComponent(ownerKey || "")}`).then(setData).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -40,8 +48,10 @@ export default function Results({ id, ownerKey }) {
   }));
   const pValue = (k) => {
     if (!subs.length) return null;
-    const got = subs.reduce((t, s) => t + (s.marks?.[k]?.awarded || 0), 0);
-    const max = subs.reduce((t, s) => t + (s.marks?.[k]?.max || 0), 0);
+    // Drawings still waiting for the teacher are left out, so they do not look like wrong answers.
+    const done = subs.filter((s) => s.marks?.[k] && !s.marks[k].pending);
+    const got = done.reduce((t, s) => t + (s.marks[k].awarded || 0), 0);
+    const max = done.reduce((t, s) => t + (s.marks[k].max || 0), 0);
     return max ? got / max : null;
   };
   const mean = subs.length ? subs.reduce((t, s) => t + Number(s.score), 0) / subs.length : 0;
@@ -76,7 +86,9 @@ export default function Results({ id, ownerKey }) {
         <div className="tool-row">
           <button className="btn" onClick={load}>Refresh</button>
           <button className="btn" onClick={csv} disabled={!subs.length}>Download CSV</button>
+          {toAccept(subs) > 0 && <button className="btn primary" onClick={acceptAll} disabled={saving === "all"}>{saving === "all" ? "Saving…" : `Accept the AI's drawing marks (${toAccept(subs)})`}</button>}
         </div>
+        {toAccept(subs) > 0 && <p className="muted small">The AI gave a first mark to each drawing. Open a learner to see the drawing and accept or change the mark, or accept them all. Drawings are kept for 60 days.</p>}
       </div>
 
       <div className="card">
@@ -105,7 +117,11 @@ export default function Results({ id, ownerKey }) {
                                   {Array.from({ length: m.max + 1 }, (_, v) => <option key={v} value={v}>{v}</option>)}
                                 </select>
                               ) : m.awarded}
-                              /{m.max}{ans ? ` · “${String(ans).slice(0, 160)}”` : ""}{m.feedback ? ` — ${m.feedback}` : ""}
+                              /{m.max}{typeof ans === "string" && ans ? ` · “${ans.slice(0, 160)}”` : ""}{m.suggested === undefined && m.feedback ? ` — ${m.feedback}` : ""}
+                              {m.pending && m.suggested !== undefined && (
+                                <button className="btn small" disabled={saving === s.id + it.key} onClick={(e) => { e.stopPropagation(); setMark(s, it.key, m.suggested); }}>Accept {m.suggested}/{m.max}</button>
+                              )}
+                              {(m.suggested !== undefined || (ans && typeof ans === "object")) && <Drawing ans={ans} m={m} />}
                             </div>
                           );
                         })}
@@ -146,4 +162,22 @@ export default function Results({ id, ownerKey }) {
 // Performance level, coloured by band (EE, ME, AE, BE).
 function LevelTag({ l }) {
   return <span className={`lv lv-${l.code.slice(0, 2).toLowerCase()}`} title={`${l.name} · ${l.points} points`}>{l.code}</span>;
+}
+
+// A learner's drawing with the AI's first mark, for the teacher to check.
+function Drawing({ ans, m }) {
+  const a = ans && typeof ans === "object" ? ans : null;
+  return (
+    <div className="drawing-mark" onClick={(e) => e.stopPropagation()}>
+      {a?.url ? <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt="Learner's drawing" /></a>
+        : <span className="muted small">{a?.lost ? "The picture did not upload." : a?.image ? "The picture was deleted after 60 days." : "No picture."}</span>}
+      {m.suggested !== undefined && (
+        <div className="ai">
+          <b>AI's first mark: {m.suggested}/{m.max}</b>{a?.how === "photo" ? " (photo of paper)" : a?.how === "draw" ? " (drawn on screen)" : ""}
+          {m.feedback && <div>{m.feedback}</div>}
+          {!m.pending && <div className="muted small">Checked by you.</div>}
+        </div>
+      )}
+    </div>
+  );
 }
