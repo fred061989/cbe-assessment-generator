@@ -5,8 +5,9 @@ import { api, downloadBlob } from "@/lib/client";
 import { PART_LABELS, numbered } from "@/lib/paper";
 import { gradeName } from "@/lib/grades";
 import { levelFor, levelsFor } from "@/lib/rubric";
+import ScanScripts from "./ScanScripts";
 
-export default function Results({ id, ownerKey }) {
+export default function Results({ id, ownerKey, startScan }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
@@ -88,19 +89,20 @@ export default function Results({ id, ownerKey }) {
           <button className="btn" onClick={csv} disabled={!subs.length}>Download CSV</button>
           {toAccept(subs) > 0 && <button className="btn primary" onClick={acceptAll} disabled={saving === "all"}>{saving === "all" ? "Saving…" : `Accept the AI's drawing marks (${toAccept(subs)})`}</button>}
         </div>
+        <div className="scan-slot"><ScanScripts id={id} ownerKey={ownerKey} open={startScan} onSaved={load} /></div>
         {toAccept(subs) > 0 && <p className="muted small">The AI gave a first mark to each drawing. Open a learner to see the drawing and accept or change the mark, or accept them all. Drawings are kept for 60 days.</p>}
       </div>
 
       <div className="card">
         <h3>Learners</h3>
-        {subs.length === 0 ? <p className="muted">No submissions yet. Share the test link with learners.</p> : (
+        {subs.length === 0 ? <p className="muted">{a.is_online ? "No submissions yet. Share the test link with learners, or mark printed scripts." : "No scripts marked yet. Tap \"Mark printed scripts\" above."}</p> : (
           <table className="tbl">
             <thead><tr><th>#</th><th>Name</th><th>Adm</th><th>Score</th><th>%</th><th>Level</th></tr></thead>
             <tbody>
               {[...subs].sort((x, y) => y.score - x.score).map((s, i) => (
                 <Fragment key={s.id}>
                   <tr onClick={() => setOpen(open === s.id ? null : s.id)} className="clickable">
-                    <td>{i + 1}</td><td>{s.learner_name}</td><td>{s.adm_no}</td><td>{s.score}/{s.total}{pendingOf(s) > 0 && <span className="pending-tag">{pendingOf(s)} to mark</span>}</td><td>{Math.round((s.score / Math.max(1, s.total)) * 100)}%</td><td><LevelTag l={levelFor(s.score, s.total, h.grade)} /></td>
+                    <td>{i + 1}</td><td>{s.learner_name}{s.answers?._scan && <span className="muted small" title="Marked from a printed script"> 📷</span>}</td><td>{s.adm_no}</td><td>{s.score}/{s.total}{pendingOf(s) > 0 && <span className="pending-tag">{pendingOf(s)} to mark</span>}</td><td>{Math.round((s.score / Math.max(1, s.total)) * 100)}%</td><td><LevelTag l={levelFor(s.score, s.total, h.grade)} /></td>
                   </tr>
                   {open === s.id && (
                     <tr><td colSpan={6}>

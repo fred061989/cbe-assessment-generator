@@ -249,10 +249,11 @@ export default function Generator() {
 
   async function exportDoc() {
     const { prepareImages } = await import("@/lib/rasterize");
-    return { header, paper: doc.paper, images: await prepareImages(doc.paper, { color: header.colorPictures !== false }) };
+    return { header, id: doc.id, paper: doc.paper, images: await prepareImages(doc.paper, { color: header.colorPictures !== false }) };
   }
 
   async function doExport(kind) {
+    if (kind === "docx" && exportMode === "sheet") return flash("The answer sheet comes as a PDF. Tap PDF.");
     setBusy(kind);
     try {
       const d = await exportDoc();
@@ -281,6 +282,20 @@ export default function Generator() {
     } catch (e) {
       if (e.name !== "AbortError") flash(e.message);
     } finally {
+      setBusy("");
+    }
+  }
+
+  // Scan-and-mark: the paper and its marking scheme are saved online (not as an online test),
+  // then the results page opens, where the teacher photographs each learner's script.
+  async function markScripts() {
+    if (!online) return flash("Marking printed scripts needs Supabase keys — see the README.");
+    setBusy("scan");
+    try {
+      const d = await saveRemote(doc);
+      window.location.href = `/?results=${d.id}&key=${d.ownerKey}&scan=1`;
+    } catch (e) {
+      flash(e.message);
       setBusy("");
     }
   }
@@ -599,10 +614,12 @@ export default function Generator() {
                     <option value="both">Paper + marking scheme</option>
                     <option value="paper">Paper only</option>
                     <option value="scheme">Marking scheme only</option>
+                    {doc.paper.sections.some((x) => x.questions.some((q) => q.type === "mcq")) && <option value="sheet">Answer sheet (multiple choice)</option>}
                   </select>
                   <button className="btn" onClick={() => doExport("pdf")} disabled={!!busy}>{busy === "pdf" ? "…" : "PDF"}</button>
                   <button className="btn" onClick={() => doExport("docx")} disabled={!!busy}>{busy === "docx" ? "…" : "Word"}</button>
                   <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
+                  <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark printed scripts"}</button>
                   <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
                 </div>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
@@ -812,8 +829,8 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
         <span>{d.header?.examTitle} {d.header?.term} {d.header?.year}</span>
         <small>{new Date(d.savedAt || d.created_at || d.createdAt).toLocaleString()}{(d.isOnline || d.is_online) ? " · online test" : ""}</small>
       </button>
-      {(d.isOnline || d.is_online) && (d.ownerKey || d.owner_key) && (
-        <a className="link" href={`/?results=${d.id}&key=${d.ownerKey || d.owner_key}`}>Results</a>
+      {d.id && (d.ownerKey || d.owner_key) && (
+        <a className="link" href={`/?results=${d.id}&key=${d.ownerKey || d.owner_key}`}>{(d.isOnline || d.is_online) ? "Results" : "Results / mark scripts"}</a>
       )}
       {isLocal && <button className="link danger" onClick={() => { removeLocal(d.localId); setLocal(loadLocal()); }}>Remove</button>}
     </li>

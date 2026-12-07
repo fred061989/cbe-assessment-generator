@@ -594,3 +594,18 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .feedback .btn.small { padding: 4px 10px; margin-left: 8px; font-size: 13px; }
 .feedback .drawing-mark, .feedback .drawing-mark div { padding: 0; }
 .feedback .drawing-mark { margin-top: 8px; }
+/* Scan-and-mark */
+.scan-slot { margin-top: 12px; }
+.scan.card { margin: 0; padding: 14px; border: 1px solid #cbd5e1; box-shadow: none; }
+.scan-head { display: flex; justify-content: space-between; align-items: center; }
+.scan-head h3 { margin: 0; }
+.scan-steps { margin: 8px 0 12px 18px; padding: 0; }
+.scan-pages { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.scan-page { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+.scan-page img { width: 90px; height: 120px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; }
+.scan-who { display: flex; gap: 12px; flex-wrap: wrap; }
+.scan-who .flabel { flex: 1 1 200px; }
+.scan-tbl td { vertical-align: top; }
+.scan-tbl tr.needs td { background: #fff8e6; }
+.scan-tbl select { width: auto; min-width: 76px; padding: 4px 28px 4px 8px; }
+.scan-tbl .link { margin-left: 8px; }
