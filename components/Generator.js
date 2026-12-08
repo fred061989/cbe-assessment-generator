@@ -6,6 +6,7 @@ import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLo
 import { totalMarks } from "@/lib/paper";
 import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
+import Icon from "./Icon";
 
 const thisYear = new Date().getFullYear();
 
@@ -406,11 +407,11 @@ export default function Generator() {
       <header className="topbar">
         <div className="brand"><span className="logo">✎</span> {process.env.NEXT_PUBLIC_APP_NAME || "Elimu AI"} <small>CBE Assessment Generator</small></div>
         <div className="top-actions">
-          <button className="btn ghost" onClick={() => setDrawer(true)}>My papers</button>
+          <button className="btn ghost" onClick={() => setDrawer(true)}><Icon name="folder" size={18} /> My papers</button>
           {online && (user ? (
             <button className="btn ghost" onClick={() => supabase().auth.signOut()} title={user.email}>Sign out</button>
           ) : (
-            <button className="btn" onClick={() => setLoginOpen(true)}>Sign in</button>
+            <button className="btn" onClick={() => setLoginOpen(true)}><Icon name="user" size={18} /> Sign in</button>
           ))}
         </div>
       </header>
@@ -422,13 +423,13 @@ export default function Generator() {
           <nav className="stepbar" aria-label="Steps">
             {STEPS.map((t, i) => (
               <button key={t} className={`stepdot ${step === i + 1 ? "on" : ""} ${step > i + 1 ? "done" : ""}`} onClick={() => goStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined}>
-                <span className="step">{i + 1}</span><small>{t}</small>
+                <span className="step"><span>{i + 1}</span></span><small>{t}</small>
               </button>
             ))}
           </nav>
 
           <div className={`flip ${dir}`} key={step} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          {step === 1 && <Card title="Class and learning area">
+          {step === 1 && <Card step={1} title="Class and learning area" sub="Pick the grade and the learning area.">
             <Field label="Grade">
               <div className="chips">
                 {STAGES.map((s) => (
@@ -469,16 +470,17 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 2 && <Card title="Set questions from">
-            <p className="muted small">Choose one, two or all three.</p>
-            <div className="formats">
+          {step === 2 && <Card step={2} title="Set questions from" sub="Choose one, two or all three.">
+            <div className="src-list">
               {SOURCES.map((o) => (
-                <button key={o.id} className={`fmt ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
-                  <b>{src.on[o.id] ? "✓ " : ""}{o.label}</b><small>{o.hint}</small>
+                <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
+                  <span className="src-icon"><Icon name={o.icon} size={22} /></span>
+                  <span className="src-text"><b>{o.label}</b><small>{o.hint}</small></span>
+                  <span className="tick" aria-hidden="true" />
                 </button>
               ))}
             </div>
-            <p className="src-summary">{src.summary}</p>
+            <p className="src-summary"><Icon name="info" size={18} /><span>{src.summary}</span></p>
             {src.on.curriculum && strandTree()}
             {src.on.curriculum && (
               <Field label="Other sub-strands or topics (optional)">
@@ -520,7 +522,7 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 3 && <Card title="What the test should measure">
+          {step === 3 && <Card step={3} title="What the test should measure" sub="How hard the test is, and the skills and values it covers.">
             <Field label="Difficulty index">
               <div className="diffs">
                 {DIFFICULTY.map((d) => (
@@ -542,7 +544,7 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 4 && <Card title="Paper format and marks">
+          {step === 4 && <Card step={4} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
             <div className="formats three">
               <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
               <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + Section B</b><small>Multiple choice + structured</small></button>
@@ -560,14 +562,14 @@ export default function Generator() {
                 <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
               </div>
             )}
-            <div className="total">Total: <b>{plannedTotal} marks</b></div>
+            <div className="total"><span>Total</span><b>{plannedTotal} marks</b></div>
             <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and standard exam style</label>
             <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
             <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
             {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
           </Card>}
 
-          {step === 5 && <Card title="Cover page">
+          {step === 5 && <Card step={5} title="Cover page" sub="What goes at the top of the paper.">
             <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
             <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
             <div className="row3">
@@ -587,17 +589,17 @@ export default function Generator() {
 
           {error && <div className="error">{error}</div>}
           <div className="stepnav">
-            <button className="btn" onClick={() => goStep(step - 1)} disabled={step === 1}>← Back</button>
+            <button className="btn" onClick={() => goStep(step - 1)} disabled={step === 1}><Icon name="left" size={18} /> Back</button>
             {step < STEPS.length ? (
-              <button className="btn primary" onClick={() => goStep(step + 1)}>Next: {STEPS[step]} →</button>
+              <button className="btn primary" onClick={() => goStep(step + 1)}>Next: {STEPS[step]} <Icon name="right" size={18} /></button>
             ) : (
               <button className="btn primary big" onClick={generate} disabled={loading}>
-                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Generate assessment"}
+                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Generate assessment</>}
               </button>
             )}
             {step < STEPS.length && (
-              <button className="link center" onClick={generate} disabled={loading}>
-                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : "Happy with the rest? Generate now"}
+              <button className="gen-now" onClick={generate} disabled={loading}>
+                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><span className="muted">Happy with the rest?</span> <b><Icon name="sparkle" size={16} /> Generate now</b></>}
               </button>
             )}
           </div>
@@ -663,9 +665,9 @@ const STEPS = ["Class", "Questions from", "Measure", "Format", "Cover page"];
 const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
 
 const SOURCES = [
-  { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands" },
-  { id: "notes", label: "My notes", hint: "Notes, the board or a textbook" },
-  { id: "paper", label: "Past paper", hint: "Same layout, new questions" },
+  { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands", icon: "book" },
+  { id: "notes", label: "My notes", hint: "Notes, the board or a textbook", icon: "notes" },
+  { id: "paper", label: "Past paper", hint: "Same layout, new questions", icon: "paper" },
 ];
 // Which sources are on. Papers from before the three buttons only have "source".
 function sourcesOf(cfg) {
@@ -850,11 +852,11 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
           onFallback={() => { setCamera(false); cameraRef.current?.click(); }} />
       )}
       <div className="upload-row">
-        <button className="btn" onClick={() => setCamera(true)} disabled={adding || notes.files.length >= MAX_FILES}>📷 Take a photo</button>
-        <button className="btn" onClick={() => photosRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}>🖼️ Choose photos</button>
-        <button className="btn" onClick={() => fileRef.current?.click()} disabled={adding}>📄 Add a file</button>
-        {adding && <span className="muted small"><span className="spin" /> Adding…</span>}
+        <button className="btn" onClick={() => setCamera(true)} disabled={adding || notes.files.length >= MAX_FILES}><Icon name="camera" size={22} /><span>Take a photo</span></button>
+        <button className="btn" onClick={() => photosRef.current?.click()} disabled={adding || notes.files.length >= MAX_FILES}><Icon name="image" size={22} /><span>Choose photos</span></button>
+        <button className="btn" onClick={() => fileRef.current?.click()} disabled={adding}><Icon name="file" size={22} /><span>Add a file</span></button>
       </div>
+      {adding && <p className="muted small adding"><span className="spin dark" /> Adding…</p>}
       <p className="muted small">{like ? "Photos" : "Photos of your notes, the board or a textbook page"}: up to {MAX_FILES}. Files: one PDF under 2.5 MB, or Word, PowerPoint or text files.</p>
       {notesFilled(notes) && (
         <div className="notes-on">
@@ -866,10 +868,14 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
   );
 }
 
-function Card({ title, children }) {
+function Card({ step, title, sub, children }) {
   return (
     <section className="card">
-      <h2>{title}</h2>
+      <div className="card-head">
+        {step && <span className="eyebrow">Step {step} of {STEPS.length}</span>}
+        <h2>{title}</h2>
+        {sub && <p className="card-sub">{sub}</p>}
+      </div>
       {children}
     </section>
   );
