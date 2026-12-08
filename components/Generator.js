@@ -132,6 +132,9 @@ export default function Generator() {
 
   // "Past paper": read its layout and fill in the form with it.
   const [layout, setLayout] = useState(null);
+  // Step 3: core competencies and values stay hidden until the teacher ticks them.
+  const [showComp, setShowComp] = useState(false);
+  const [showVals, setShowVals] = useState(false);
   const [reading, setReading] = useState(false);
   async function readLayout() {
     setError("");
@@ -522,7 +525,7 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 3 && <Card step={3} title="What the test should measure" sub="How hard the test is, and the skills and values it covers.">
+          {step === 3 && <Card step={3} title="What the test should measure" sub="How hard the test is. You can also add skills and values.">
             <Field label="Difficulty index">
               <div className="diffs">
                 {DIFFICULTY.map((d) => (
@@ -532,16 +535,24 @@ export default function Generator() {
                 ))}
               </div>
             </Field>
-            <Field label="Core competencies">
-              <div className="chips">{CORE_COMPETENCIES.map((c) => <button key={c} className={`chip ${cfg.competencies.includes(c) ? "on" : ""}`} onClick={() => set({ competencies: toggle(cfg.competencies, c) })}>{c}</button>)}</div>
-            </Field>
-            <Field label="Core values">
-              <div className="chips">{CORE_VALUES.map((c) => <button key={c} className={`chip ${cfg.values.includes(c) ? "on" : ""}`} onClick={() => set({ values: toggle(cfg.values, c) })}>{c}</button>)}</div>
-            </Field>
-            <label className="check strong"><input type="checkbox" checked={cfg.useBlooms} onChange={(e) => set({ useBlooms: e.target.checked, blooms: e.target.checked ? cfg.blooms : [] })} /> Target specific Bloom&apos;s taxonomy levels (optional)</label>
-            {cfg.useBlooms && (
-              <div className="chips">{BLOOMS.map((b) => <button key={b.id} title={b.hint} className={`chip ${cfg.blooms.includes(b.id) ? "on" : ""}`} onClick={() => set({ blooms: toggle(cfg.blooms, b.id) })}>{b.id}</button>)}</div>
-            )}
+            <div className="extras">
+              <span className="extras-label">Optional</span>
+              <Extra label="Core competencies" hint="Tag each question with the skill it measures"
+                open={showComp || cfg.competencies.length > 0} count={cfg.competencies.length}
+                onToggle={(on) => { setShowComp(on); if (!on) set({ competencies: [] }); }}>
+                <div className="chips">{CORE_COMPETENCIES.map((c) => <button key={c} className={`chip ${cfg.competencies.includes(c) ? "on" : ""}`} onClick={() => set({ competencies: toggle(cfg.competencies, c) })}>{c}</button>)}</div>
+              </Extra>
+              <Extra label="Core values" hint="Bring values into the questions through everyday Kenyan settings"
+                open={showVals || cfg.values.length > 0} count={cfg.values.length}
+                onToggle={(on) => { setShowVals(on); if (!on) set({ values: [] }); }}>
+                <div className="chips">{CORE_VALUES.map((c) => <button key={c} className={`chip ${cfg.values.includes(c) ? "on" : ""}`} onClick={() => set({ values: toggle(cfg.values, c) })}>{c}</button>)}</div>
+              </Extra>
+              <Extra label="Bloom's taxonomy levels" hint="Aim the questions at chosen thinking levels"
+                open={cfg.useBlooms} count={cfg.blooms.length}
+                onToggle={(on) => set({ useBlooms: on, blooms: on ? cfg.blooms : [] })}>
+                <div className="chips">{BLOOMS.map((b) => <button key={b.id} title={b.hint} className={`chip ${cfg.blooms.includes(b.id) ? "on" : ""}`} onClick={() => set({ blooms: toggle(cfg.blooms, b.id) })}>{b.id}</button>)}</div>
+              </Extra>
+            </div>
           </Card>}
 
           {step === 4 && <Card step={4} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
@@ -878,6 +889,19 @@ function Card({ step, title, sub, children }) {
       </div>
       {children}
     </section>
+  );
+}
+// An optional setting: hidden until the teacher ticks it. Unticking hides it and clears the choices.
+function Extra({ label, hint, open, count, onToggle, children }) {
+  return (
+    <div className={`extra${open ? " open" : ""}`}>
+      <label className="extra-row">
+        <input type="checkbox" checked={open} onChange={(e) => onToggle(e.target.checked)} />
+        <span className="extra-text"><b>{label}</b><small>{hint}</small></span>
+        {open && count > 0 && <span className="extra-count">{count} picked</span>}
+      </label>
+      {open && <div className="extra-body">{children}</div>}
+    </div>
   );
 }
 function Field({ label, hint, children }) {

@@ -736,3 +736,16 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 /* Picked chips show a small tick */
 .chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .chip.on::before { content: ""; width: 12px; height: 12px; flex: none; background: var(--check) center / 12px no-repeat; }
+
+/* Step 3: optional settings, hidden until ticked */
+.extras { display: grid; gap: 8px; margin-top: 4px; }
+.extras-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a94a5; }
+.extra { border: 1px solid var(--line); border-radius: 14px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.extra:hover { border-color: var(--line-2); }
+.extra.open { border-color: var(--green-2); box-shadow: 0 0 0 1px var(--green-2); }
+.extra-row { display: flex; align-items: center; gap: 12px; padding: 14px; cursor: pointer; }
+.extra-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.extra-text b { font-size: 15px; font-weight: 600; }
+.extra-text small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.extra-count { flex: none; font-size: 12px; font-weight: 600; color: var(--green); background: var(--green-soft); border-radius: 999px; padding: 3px 9px; }
+.extra-body { padding: 2px 14px 14px; border-top: 1px solid var(--line); padding-top: 12px; margin: 0 14px; padding-left: 0; padding-right: 0; }
