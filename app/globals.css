@@ -749,3 +749,25 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 .extra-text small { font-size: 13px; color: var(--muted); line-height: 1.35; }
 .extra-count { flex: none; font-size: 12px; font-weight: 600; color: var(--green); background: var(--green-soft); border-radius: 999px; padding: 3px 9px; }
 .extra-body { padding: 2px 14px 14px; border-top: 1px solid var(--line); padding-top: 12px; margin: 0 14px; padding-left: 0; padding-right: 0; }
+
+/* Step 3: difficulty cards with a small meter */
+:root { --easy: #2f9e64; --moderate: #e09a2b; --hard: #d2412f; }
+.diffs { align-items: stretch; gap: 10px; }
+.diff { gap: 3px; padding: 14px 40px 14px 14px; }
+.diff b { margin-top: 10px; font-size: 15.5px; }
+.diff small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.diff-p { margin-top: auto; padding-top: 6px; font-size: 12px; font-weight: 500; color: #8a94a5; font-variant-numeric: tabular-nums; }
+.diff-meter { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+.diff-meter i { width: 6px; border-radius: 2px; background: #e3e7ee; }
+.diff-meter i:nth-child(1) { height: 8px; }
+.diff-meter i:nth-child(2) { height: 13px; }
+.diff-meter i:nth-child(3) { height: 18px; }
+.diff-easy .diff-meter i.on { background: var(--easy); }
+.diff-moderate .diff-meter i.on { background: var(--moderate); }
+.diff-difficult .diff-meter i.on { background: var(--hard); }
+.diff-mix { display: flex; gap: 2px; width: 60px; height: 8px; margin-top: 10px; border-radius: 4px; overflow: hidden; }
+.diff-mix i:nth-child(1) { background: var(--easy); }
+.diff-mix i:nth-child(2) { background: var(--moderate); }
+.diff-mix i:nth-child(3) { background: var(--hard); }
+.diffs { grid-auto-rows: 1fr; }
+.diff { padding-right: 14px; }

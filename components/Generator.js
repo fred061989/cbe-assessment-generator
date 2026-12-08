@@ -526,13 +526,21 @@ export default function Generator() {
           </Card>}
 
           {step === 3 && <Card step={3} title="What the test should measure" sub="How hard the test is. You can also add skills and values.">
-            <Field label="Difficulty index">
+            <Field label="How hard should the test be?">
               <div className="diffs">
-                {DIFFICULTY.map((d) => (
-                  <button key={d.id} className={`diff ${cfg.difficulty === d.id ? "on" : ""}`} onClick={() => set({ difficulty: d.id })}>
-                    <b>{d.label}</b><small>p = {d.p}</small>
-                  </button>
-                ))}
+                {DIFFICULTY.map((d) => {
+                  const ui = DIFF_UI[d.id] || {};
+                  return (
+                    <button key={d.id} className={`diff diff-${d.id} ${cfg.difficulty === d.id ? "on" : ""}`} aria-pressed={cfg.difficulty === d.id} onClick={() => set({ difficulty: d.id })}>
+                      {d.id === "balanced"
+                        ? <span className="diff-mix" aria-hidden="true"><i style={{ flex: 3 }} /><i style={{ flex: 5 }} /><i style={{ flex: 2 }} /></span>
+                        : <span className="diff-meter" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className={n <= ui.level ? "on" : ""} />)}</span>}
+                      <b>{d.label}</b>
+                      <small>{ui.say}</small>
+                      <span className="diff-p">{ui.p}</span>
+                    </button>
+                  );
+                })}
               </div>
             </Field>
             <div className="extras">
@@ -674,6 +682,14 @@ const STEPS = ["Class", "Questions from", "Measure", "Format", "Cover page"];
 // Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
 // set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.
 const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
+
+// Step 3: how each difficulty is shown. The p-values the AI gets are in DIFFICULTY (lib/curriculum.js).
+const DIFF_UI = {
+  easy: { level: 1, say: "Most learners get it right", p: "p 0.70 – 0.90" },
+  moderate: { level: 2, say: "About half get it right", p: "p 0.40 – 0.70" },
+  difficult: { level: 3, say: "Few learners get it right", p: "p 0.20 – 0.40" },
+  balanced: { say: "Some easy, most moderate, a few hard", p: "30% · 50% · 20%" },
+};
 
 const SOURCES = [
   { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands", icon: "book" },
