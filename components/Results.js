@@ -6,6 +6,7 @@ import { PART_LABELS, numbered } from "@/lib/paper";
 import { gradeName } from "@/lib/grades";
 import { levelFor, levelsFor } from "@/lib/rubric";
 import ScanScripts from "./ScanScripts";
+import { BASE } from "@/lib/base";
 
 export default function Results({ id, ownerKey, startScan }) {
   const [data, setData] = useState(null);
@@ -68,7 +69,7 @@ export default function Results({ id, ownerKey, startScan }) {
   return (
     <div className="results">
       <div className="card">
-        <a className="link" href="/">← Back to generator</a>
+        <a className="link" href={`${BASE}/`}>← Back to generator</a>
         <h2>{h.learningArea} {gradeName(h.grade)} — {h.examTitle}</h2>
         <div className="stats">
           <div><b>{subs.length}</b><span>learners</span></div>

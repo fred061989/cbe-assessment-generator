@@ -7,6 +7,7 @@ import { totalMarks } from "@/lib/paper";
 import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
+import { BASE } from "@/lib/base";
 
 const thisYear = new Date().getFullYear();
 
@@ -312,7 +313,7 @@ export default function Generator() {
     setBusy("scan");
     try {
       const d = await saveRemote(doc);
-      window.location.href = `/?results=${d.id}&key=${d.ownerKey}&scan=1`;
+      window.location.href = `${BASE}/?results=${d.id}&key=${d.ownerKey}&scan=1`;
     } catch (e) {
       flash(e.message);
       setBusy("");
@@ -324,7 +325,7 @@ export default function Generator() {
     setBusy("publish");
     try {
       const d = await saveRemote(doc, true);
-      const base = window.location.origin;
+      const base = window.location.origin + BASE;
       setPublish({ take: `${base}/?take=${d.id}`, results: `${base}/?results=${d.id}&key=${d.ownerKey}` });
     } catch (e) {
       flash(e.message);
@@ -958,7 +959,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
         <small>{new Date(d.savedAt || d.created_at || d.createdAt).toLocaleString()}{(d.isOnline || d.is_online) ? " · online test" : ""}</small>
       </button>
       {d.id && (d.ownerKey || d.owner_key) && (SCAN_ON || d.isOnline || d.is_online) && (
-        <a className="link" href={`/?results=${d.id}&key=${d.ownerKey || d.owner_key}`}>{(d.isOnline || d.is_online) ? "Results" : "Results / mark scripts"}</a>
+        <a className="link" href={`${BASE}/?results=${d.id}&key=${d.ownerKey || d.owner_key}`}>{(d.isOnline || d.is_online) ? "Results" : "Results / mark scripts"}</a>
       )}
       {isLocal && <button className="link danger" onClick={() => { removeLocal(d.localId); setLocal(loadLocal()); }}>Remove</button>}
     </li>
@@ -991,7 +992,7 @@ function Login({ onClose }) {
   const [err, setErr] = useState("");
   async function send() {
     setErr("");
-    const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+    const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + BASE } });
     if (error) setErr(error.message); else setSent(true);
   }
   return (

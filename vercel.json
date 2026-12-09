@@ -7,7 +7,7 @@
   },
   "crons": [
     {
-      "path": "/api/cleanup",
+      "path": "/elimu/api/cleanup",
       "schedule": "17 2 * * *"
     }
   ]
