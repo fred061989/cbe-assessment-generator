@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { levelsFor } from "@/lib/rubric";
-import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS, INDIGENOUS_LANGUAGES, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
+import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS_LANGUAGES, isIndigenous, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
 import PaperView, { CheckSummary } from "./PaperView";
@@ -159,7 +159,7 @@ export default function Generator() {
   async function generate() {
     setError("");
     const fail = (n, m) => { goStep(n); setTimeout(() => setError(m), 0); };
-    if (cfg.learningArea === INDIGENOUS && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
+    if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
     const src = sourcesOf(cfg);
     if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
     if (src.notes && !notesFilled(notes)) return fail(2, "Add your notes first.");
@@ -363,7 +363,7 @@ export default function Generator() {
               return (
                 <div key={g} className="grade-block">
                   {cfg.includeGrades.length > 1 && <div className="grade-tag">{gradeName(g)}</div>}
-                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.{/^PP[12]$/i.test(String(g)) && ` These come from the 2017 ${String(g).toUpperCase()} curriculum. We will update them to the 2024 one soon.`}</p>}
+                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.{/^PP[12]$/i.test(String(g)) && ` These come from the 2017 ${String(g).toUpperCase()} curriculum. We will update them to the 2024 one soon.`}{String(g) === "1" && ["English Activities", "Indigenous Language Activities"].includes(cfg.learningArea) && " These come from the 2021 Grade 1 curriculum. We will update them to the 2024 one soon."}</p>}
                   {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} {gradeName(g)} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
@@ -450,7 +450,7 @@ export default function Generator() {
                 {areas.map((a) => <option key={a}>{a}</option>)}
               </select>
             </Field>
-            {cfg.learningArea === INDIGENOUS && (
+            {isIndigenous(cfg.learningArea) && (
               <Field label="Language" hint="Pick your language or type it. The whole paper will be written in it.">
                 <input list="indigenous-languages" value={cfg.language || ""} placeholder="e.g. Ekegusii"
                   onChange={(e) => { set({ language: e.target.value }); prefs("language", e.target.value); }} />
@@ -490,7 +490,7 @@ export default function Generator() {
                 <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
               </Field>
             )}
-            {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={cfg.learningArea === INDIGENOUS} both={src.on.curriculum} />}
+            {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
             {src.on.paper && <NotesBox notes={model} setNotes={(n) => { setModel(n); setLayout(null); }} other={notes} onError={flash} like />}
             {src.on.paper && notesFilled(model) && (
               <div className="layout-box">
@@ -635,7 +635,7 @@ export default function Generator() {
             </div>
           ) : (
             <>
-              {doc.config?.learningArea === INDIGENOUS && (
+              {isIndigenous(doc.config?.learningArea) && (
                 <div className="notice">Check the language before printing. The AI is still learning {cleanLanguage(doc.config.language) || "this language"} and may make spelling or grammar mistakes. Tap Edit to fix any question.</div>
               )}
               <div className="toolbar">
