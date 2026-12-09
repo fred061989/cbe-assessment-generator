@@ -363,7 +363,7 @@ export default function Generator() {
               return (
                 <div key={g} className="grade-block">
                   {cfg.includeGrades.length > 1 && <div className="grade-tag">{gradeName(g)}</div>}
-                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.</p>}
+                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.{String(g).toUpperCase() === "PP1" && " These come from the 2017 PP1 curriculum. We will update them to the 2024 one soon."}</p>}
                   {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} {gradeName(g)} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
