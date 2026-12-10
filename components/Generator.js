@@ -229,6 +229,27 @@ export default function Generator() {
   // Notes, photos and past papers are never kept.
   const [back, setBack] = useState(""); // "", "unfinished" or "again"
   const [ready, setReady] = useState(false);
+  // A ready-made sample paper for first-time visitors. Shown on its own: it never changes the form or saves anything.
+  const [sample, setSample] = useState(null);
+  const [sampleBusy, setSampleBusy] = useState(false);
+  async function openSample() {
+    setSampleBusy(true);
+    try {
+      const r = await fetch(`${BASE}/sample/english-grade9-paper1.json`);
+      if (!r.ok) throw new Error();
+      setSample(await r.json());
+      setShowScheme(false);
+      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+    } catch {
+      flash("Could not open the sample paper. Check your internet and try again.");
+    } finally {
+      setSampleBusy(false);
+    }
+  }
+  function closeSample() {
+    setSample(null);
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+  }
   const made = useRef(false);
   useEffect(() => {
     const d = prefs("draft");
@@ -558,7 +579,15 @@ export default function Generator() {
 
       <main className="layout">
         <div className="form" ref={formRef}>
-          {step === 1 && <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p></div>}
+          {step === 1 && <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p>
+            {ready && !back && !lastPaper && !doc && <div className="first">
+              <ul className="first-points">
+                <li><Icon name="check" size={16} />Follows the strands you have taught</li>
+                <li><Icon name="check" size={16} />Download in Word or PDF</li>
+                <li><Icon name="check" size={16} />Learners can do it online, and it marks for you</li>
+              </ul>
+              <button className="sample-btn" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /><span>{sampleBusy ? "Opening…" : "See a sample paper"}</span><Icon name="right" size={16} /></button>
+            </div>}</div>}
 
 
           <div className="progress" aria-label={`Step ${step} of ${STEPS.length}`}>
@@ -804,8 +833,23 @@ export default function Generator() {
 
         </div>
 
-        <div className={`preview${doc ? "" : " is-empty"}`} ref={previewRef}>
-          {!doc ? (
+        <div className={`preview${doc || sample ? "" : " is-empty"}`} ref={previewRef}>
+          {!doc && sample ? (
+            <div className="sample-view">
+              <div className="sample-bar">
+                <p><b>This is a sample paper:</b> Grade 9 English, Paper 1. Your paper will follow the class and the strands you choose.</p>
+                <button className="btn" onClick={closeSample}>Close</button>
+              </div>
+              <div className="toolbar">
+                <div className="seg">
+                  <button className={!showScheme ? "on" : ""} onClick={() => setShowScheme(false)}>Paper</button>
+                  <button className={showScheme ? "on" : ""} onClick={() => setShowScheme(true)}>Marking scheme</button>
+                </div>
+              </div>
+              <PaperView header={{ ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }} paper={sample.paper} editing={false} showScheme={showScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />
+              <div className="regen-bottom"><button className="btn primary" onClick={closeSample}>Make your own paper</button></div>
+            </div>
+          ) : !doc ? (
             <div className="empty">
               <div className="empty-paper" />
               <p>Your paper and marking scheme will appear here.</p>

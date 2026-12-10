@@ -976,3 +976,21 @@ details.more[open] { padding-bottom: 8px; }
 .opts.opts-row li::marker { font-weight: 700; }
 .q::after { content: ""; display: block; clear: both; }
 @media (max-width: 600px) { .opts.opts-row { grid-template-columns: 1fr 1fr; } .d-row { grid-template-columns: 5.5em 1fr; } }
+
+/* First visit: three short points and a sample paper, under the title on step 1. */
+.first { margin-top: 12px; }
+.first-points { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.first-points li { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
+.first-points svg { color: var(--green); flex: none; }
+.sample-btn { margin-top: 12px; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 360px; padding: 10px 14px; border: 1px solid var(--green); border-radius: 12px; background: var(--green-soft); color: var(--green-dark); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.sample-btn span { flex: 1; }
+.sample-btn:hover { background: #d9eee1; }
+.sample-btn:disabled { opacity: .7; cursor: wait; }
+.sample-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; background: var(--green-soft); border: 1px solid #cfe7d8; }
+.sample-bar p { margin: 0; flex: 1; font-size: 14px; }
+.sample-bar .btn { flex: none; }
+@media (max-width: 560px) {
+  .first-points { flex-direction: column; gap: 4px; }
+  .first-points li { font-size: 13px; }
+  .sample-btn { max-width: none; }
+}
