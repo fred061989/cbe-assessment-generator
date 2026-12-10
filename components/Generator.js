@@ -539,14 +539,12 @@ export default function Generator() {
   return (
     <>
       <header className="topbar">
-        <div className="brand"><span className="logo">✎</span> {process.env.NEXT_PUBLIC_APP_NAME || "Elimu AI"} <small>CBE Assessment Generator</small></div>
+        <div className="brand"><span className="logo">✎</span><span className="brand-name">{process.env.NEXT_PUBLIC_APP_NAME || "Elimu AI"}</span><small>CBE Assessment Generator</small></div>
+        {/* One button at a time: "Sign in" before, "My papers" after (Sign out is inside My papers). */}
         <div className="top-actions">
-          <button className="btn ghost" onClick={() => setDrawer(true)}><Icon name="folder" size={18} /> My papers</button>
-          {online && (user ? (
-            <button className="btn ghost" onClick={() => supabase().auth.signOut()} title={user.email}>Sign out</button>
-          ) : (
-            <button className="btn" onClick={() => setLoginOpen(true)}><Icon name="user" size={18} /> Sign in</button>
-          ))}
+          {online && !user
+            ? <button className="btn top-btn" onClick={() => setLoginOpen(true)}><Icon name="user" size={18} /> Sign in</button>
+            : <button className="btn top-btn" onClick={() => setDrawer(true)}><Icon name="folder" size={18} /> My papers</button>}
         </div>
       </header>
 
@@ -840,7 +838,7 @@ export default function Generator() {
         </div>
       </main>
 
-      {drawer && <PapersDrawer user={user} online={online} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
+      {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {toast && <div className="toast">{toast}</div>}
@@ -1130,7 +1128,7 @@ function Num({ label, value, onChange, min = 0, max = 100, step = 1 }) {
   );
 }
 
-function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
+function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
   const [local, setLocal] = useState([]);
   const [remote, setRemote] = useState(null);
   const [err, setErr] = useState("");
@@ -1169,6 +1167,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn }) {
         )}
         <h3>On this device</h3>
         {local.length === 0 ? <p className="muted">No papers yet.</p> : <ul className="paper-list">{local.map((d) => row(d, d.localId, true))}</ul>}
+        {user && <div className="drawer-foot"><span>Signed in as <b>{user.email}</b></span><button className="btn ghost" onClick={onSignOut}>Sign out</button></div>}
       </aside>
     </div>
   );

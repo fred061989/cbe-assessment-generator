@@ -937,3 +937,17 @@ details.more[open] { padding-bottom: 8px; }
 .slide-say { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .slide-say b { color: var(--ink); }
 .went { display: block; font-size: 12px; font-weight: 600; }
+
+/* Top bar (Dec 2026): name on one line, one button at a time */
+.topbar { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .96); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.brand { white-space: nowrap; min-width: 0; gap: 10px; }
+.brand-name { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); }
+.brand small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logo { flex: none; display: grid; place-items: center; font-size: 17px; }
+.top-actions { flex: none; }
+.topbar .top-btn { min-height: 40px; padding: 8px 16px; border-radius: 999px; background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; box-shadow: 0 2px 8px rgba(18, 122, 74, .25); }
+.topbar .top-btn:hover { background: var(--green-dark); border-color: var(--green-dark); }
+.drawer-foot { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.drawer-foot b { color: var(--ink); font-weight: 600; word-break: break-all; }
+@media (max-width: 900px) { .brand small { display: none; } }
+@media (max-width: 360px) { .brand-name { font-size: 18px; } .topbar .top-btn { padding: 8px 13px; } }
