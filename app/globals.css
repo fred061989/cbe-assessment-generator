@@ -960,3 +960,19 @@ details.more[open] { padding-bottom: 8px; }
 .last-paper b { display: block; font-size: 15px; color: var(--green-dark); }
 .last-paper small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .signin-nudge { margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; background: var(--green-soft); font-size: 14px; color: var(--ink); }
+
+/* Shared texts and blanks laid out as on the national papers (Dec 2026): no frame, italic lead line,
+   indented justified paragraphs, a conversation in two columns, blanks as long numbered lines. */
+.passage-intro { font-weight: 400; font-style: italic; margin: 0 0 4px; }
+.passage-text { border: 0; border-radius: 0; padding: 0; line-height: 1.5; }
+.passage-text p { margin: 0 0 4px; text-indent: 2em; text-align: justify; }
+.passage-text.poem { padding-left: 2em; }
+.dialogue { display: grid; gap: 2px; }
+.d-row { display: grid; grid-template-columns: 6.5em 1fr; column-gap: 8px; }
+.blank-line { display: inline-block; min-width: 7em; border-bottom: 1px solid currentColor; text-align: center; line-height: 1.2; margin: 0 2px; }
+.q-no-inline { float: left; width: 30px; margin-top: 4px; }
+.opts.opts-list { grid-template-columns: 1fr; margin-left: 30px; }
+.opts.opts-row { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-left: 30px; }
+.opts.opts-row li::marker { font-weight: 700; }
+.q::after { content: ""; display: block; clear: both; }
+@media (max-width: 600px) { .opts.opts-row { grid-template-columns: 1fr 1fr; } .d-row { grid-template-columns: 5.5em 1fr; } }

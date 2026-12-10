@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -88,10 +88,11 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
                 ) : q.type === "mcq" ? (
                   <div className={mcqWorkingSpace(h) ? "q-work" : undefined}><div>
-                    <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
+                    {optionLayout(q) === "normal" && <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>}
                     <Figure fig={q.figure} color={h.colorPictures !== false} />
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
-                    <ol className="opts" type="A">
+                    {optionLayout(q) !== "normal" && <b className="q-no-inline">{q.no}.</b>}
+                    <ol className={`opts${optionLayout(q) !== "normal" ? ` opts-${optionLayout(q)}` : ""}`} type="A">
                       {q.options.map((o, i) => (
                         <li key={i} className={showScheme && q.answer === LETTERS[i] ? "correct" : ""}>{o}</li>
                       ))}
