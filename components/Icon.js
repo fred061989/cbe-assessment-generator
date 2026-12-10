@@ -11,6 +11,7 @@ const PATHS = {
   info: "C12 12 9|M12 11v5|M12 8h.01",
   left: "M19 12H5|M11 6l-6 6 6 6",
   right: "M5 12h14|M13 6l6 6-6 6",
+  check: "M5 12.5l4.5 4.5L19 7.5",
   user: "C12 8 4|M4 21a8 8 0 0 1 16 0",
 };
 

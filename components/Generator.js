@@ -45,9 +45,7 @@ export default function Generator() {
   // Only one strand list is open at a time. undefined = the teacher has not opened or closed one yet.
   const [openStrand, setOpenStrand] = useState(undefined);
   const [step, setStep] = useState(1); // the form shows one step at a time
-  const [dir, setDir] = useState("next");
   const formRef = useRef(null);
-  const touch = useRef(null);
   const previewRef = useRef(null);
   const online = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
@@ -133,27 +131,62 @@ export default function Generator() {
 
   const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
 
+  // One step is open at a time; the others show their choice on one line (tap to open).
+  const moved = useRef(false);
   const goStep = (n) => {
     const next = Math.min(STEPS.length, Math.max(1, n));
     if (next === step) return;
-    setDir(next > step ? "next" : "back");
+    moved.current = true;
     setStep(next);
     setError("");
-    // The page scrolls as a whole: go back to the top of the form when it has scrolled away.
-    const top = formRef.current?.getBoundingClientRect().top;
-    if (top !== undefined && top < 0) window.scrollTo({ top: window.scrollY + top - 72, behavior: "smooth" });
   };
-  // Swipe left or right on a phone to flip between steps.
-  const onTouchStart = (e) => {
-    if (e.target.closest("input, textarea, select")) return (touch.current = null);
-    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  // Bring the open step into view (not on the first load).
+  useEffect(() => {
+    if (!moved.current) return;
+    const el = document.getElementById(`step-${step}`);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 70 || r.top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [step]);
+  // What each step is set to, in a few words, for its closed row.
+  const stepSummary = (n) => {
+    if (n === 1) return `${gradeName(cfg.grade)} · ${cfg.learningArea}${isIndigenous(cfg.learningArea) && cleanLanguage(cfg.language) ? ` (${cleanLanguage(cfg.language)})` : ""}`;
+    if (n === 2) {
+      if (kind === "full" && papers?.[cfg.paper]) return `Full paper: ${papers[cfg.paper].title} (${papers[cfg.paper].code})`;
+      if (kind === "like") return notesFilled(model) ? "A paper like my past paper" : "A paper like my past paper (not added yet)";
+      return "My own test";
+    }
+    if (n === 3) {
+      const parts = [];
+      if (src.on.curriculum) {
+        const k = cfg.topics.length;
+        parts.push(k ? `Curriculum: ${k} sub-strand${k === 1 ? "" : "s"}` : cfg.customTopics.trim() ? "Curriculum: your topics" : "Curriculum: none ticked yet");
+      }
+      if (src.on.notes) parts.push(notesFilled(notes) ? "My notes" : "My notes (not added yet)");
+      return parts.join(" + ") || "The past paper's topics";
+    }
+    if (n === 4) {
+      const extra = cfg.competencies.length + cfg.values.length + (cfg.useBlooms ? cfg.blooms.length : 0);
+      return `${DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix"}${extra ? ` · ${extra} extra${extra === 1 ? "" : "s"}` : ""}`;
+    }
+    if (n === 5) {
+      const what = cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : cfg.format === "structured" ? `${cfg.structured.count} written questions` : `Section A ${cfg.mcq.count} + Section B ${cfg.structured.count}`;
+      return `${what} · ${plannedTotal} marks`;
+    }
+    return [head.examTitle, head.term].filter(Boolean).join(", ") || "Cover page";
   };
-  const onTouchEnd = (e) => {
-    if (!touch.current) return;
-    const dx = e.changedTouches[0].clientX - touch.current.x;
-    const dy = e.changedTouches[0].clientY - touch.current.y;
-    touch.current = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) goStep(step + (dx < 0 ? 1 : -1));
+  const notYet = (n) => (n === 3 && /not added yet|none ticked/.test(stepSummary(3))) || (n === 2 && /not added yet/.test(stepSummary(2)));
+  const stepRow = (n) => {
+    const done = n < step;
+    return (
+      <button className={`acc-row${done ? " done" : ""}${notYet(n) ? " todo" : ""}`} onClick={() => goStep(n)} aria-label={`${STEPS[n - 1]}: ${stepSummary(n)}. Open`}>
+        <span className="acc-n">{done ? <Icon name="check" size={15} /> : n}</span>
+        <span className="acc-t">
+          {done ? <><b>{stepSummary(n)}</b><small>{STEPS[n - 1]}</small></> : <><b>{STEPS[n - 1]}</b><small>{stepSummary(n)}</small></>}
+        </span>
+        <span className="acc-change">{done ? "Change" : "Open"}</span>
+      </button>
+    );
   };
 
   // Indigenous Language: remember the teacher's language on this device.
@@ -455,16 +488,10 @@ export default function Generator() {
         <div className="form" ref={formRef}>
           {step === 1 && <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p></div>}
 
-          <nav className="stepbar" aria-label="Steps">
-            {STEPS.map((t, i) => (
-              <button key={t} className={`stepdot ${step === i + 1 ? "on" : ""} ${step > i + 1 ? "done" : ""}`} onClick={() => goStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined}>
-                <span className="step"><span>{i + 1}</span></span><small>{t}</small>
-              </button>
-            ))}
-          </nav>
 
-          <div className={`flip ${dir}`} key={step} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          {step === 1 && <Card step={1} title="Class and learning area" sub="Pick the grade and the learning area.">
+          <div className="flip acc">
+          {step !== 1 && stepRow(1)}
+          {step === 1 && <Card step={1} error={error} onNext={1 < STEPS.length ? () => goStep(2) : null} title="Class and learning area" sub="Pick the grade and the learning area.">
             <Field label="Grade">
               <div className="chips">
                 {STAGES.map((s) => (
@@ -505,7 +532,8 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 2 && <Card step={2} title="What do you want to set?" sub="Pick one. You can change everything later.">
+          {step !== 2 && stepRow(2)}
+          {step === 2 && <Card step={2} error={error} onNext={2 < STEPS.length ? () => goStep(3) : null} title="What do you want to set?" sub="Pick one. You can change everything later.">
             <div className="src-list">
               {KINDS.filter((o) => o.id !== "full" || isJuniorGrade(cfg.grade)).map((o) => {
                 const off = o.id === "full" && !papers;
@@ -563,7 +591,8 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 3 && <Card step={3} title="Set questions from" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+          {step !== 3 && stepRow(3)}
+          {step === 3 && <Card step={3} error={error} onNext={3 < STEPS.length ? () => goStep(4) : null} title="Where should the questions come from?" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
             <div className="src-list">
               {SOURCES.filter((o) => o.id !== "paper").map((o) => (
                 <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
@@ -583,8 +612,9 @@ export default function Generator() {
             {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
           </Card>}
 
-          {step === 4 && <Card step={4} title="What the test should measure" sub="How hard the test is. You can also add skills and values.">
-            <Field label="How hard should the test be?">
+          {step !== 4 && stepRow(4)}
+          {step === 4 && <Card step={4} error={error} onNext={4 < STEPS.length ? () => goStep(5) : null} title="How hard should the test be?" sub="You can also add skills and values.">
+            <div className="field">
               <div className="diffs">
                 {DIFFICULTY.map((d) => {
                   const ui = DIFF_UI[d.id] || {};
@@ -600,7 +630,7 @@ export default function Generator() {
                   );
                 })}
               </div>
-            </Field>
+            </div>
             <div className="extras">
               <span className="extras-label">Optional</span>
               <Extra label="Core competencies" hint="Tag each question with the skill it measures"
@@ -621,7 +651,8 @@ export default function Generator() {
             </div>
           </Card>}
 
-          {step === 5 && <Card step={5} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
+          {step !== 5 && stepRow(5)}
+          {step === 5 && <Card step={5} error={error} onNext={5 < STEPS.length ? () => goStep(6) : null} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
             {kind === "full" && papers?.[cfg.paper] && (
               <p className="src-summary"><Icon name="info" size={18} /><span>Set like the national {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the full-paper layout</button></span></p>
             )}
@@ -652,7 +683,8 @@ export default function Generator() {
             {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
           </Card>}
 
-          {step === 6 && <Card step={6} title="Cover page" sub="What goes at the top of the paper.">
+          {step !== 6 && stepRow(6)}
+          {step === 6 && <Card step={6} error={error} onNext={6 < STEPS.length ? () => goStep(7) : null} title="Cover page" sub="What goes at the top of the paper.">
             {kind === "full" && head.paperCode && (
               <Field label="Cover style">
                 <div className="formats">
@@ -680,21 +712,11 @@ export default function Generator() {
           </Card>}
           </div>
 
-          {error && <div className="error">{error}</div>}
           <div className="stepnav">
-            <button className="btn" onClick={() => goStep(step - 1)} disabled={step === 1}><Icon name="left" size={18} /> Back</button>
-            {step < STEPS.length ? (
-              <button className="btn primary" onClick={() => goStep(step + 1)}>Next: {STEPS[step]} <Icon name="right" size={18} /></button>
-            ) : (
-              <button className="btn primary big" onClick={generate} disabled={loading}>
-                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Generate assessment</>}
-              </button>
-            )}
-            {step < STEPS.length && (
-              <button className="gen-now" onClick={generate} disabled={loading}>
-                {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><span className="muted">Happy with the rest?</span> <b><Icon name="sparkle" size={16} /> Generate now</b></>}
-              </button>
-            )}
+            <button className="btn primary big" onClick={generate} disabled={loading}>
+              {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make the paper</>}
+            </button>
+            {!loading && <p className="stepnav-note">{step < STEPS.length ? "Steps you don't open keep the settings shown." : "All set. Check the steps above, then make the paper."}</p>}
           </div>
         </div>
 
@@ -752,7 +774,7 @@ export default function Generator() {
 }
 
 // ---------- The form's steps ----------
-const STEPS = ["Class", "Paper type", "Questions from", "Measure", "Format", "Cover page"];
+const STEPS = ["Class", "Paper type", "Questions from", "How hard", "Format", "Cover page"];
 // Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
 // set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.
 const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
@@ -978,15 +1000,17 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
   );
 }
 
-function Card({ step, title, sub, children }) {
+// The open step: its number, a plain question as the title, the choices and a Next button.
+function Card({ step, title, sub, children, onNext, error }) {
   return (
-    <section className="card">
-      <div className="card-head">
-        {step && <span className="eyebrow">Step {step} of {STEPS.length}</span>}
-        <h2>{title}</h2>
-        {sub && <p className="card-sub">{sub}</p>}
+    <section className="card acc-open" id={`step-${step}`}>
+      <div className="card-head acc-head">
+        <span className="acc-n">{step}</span>
+        <div><h2>{title}</h2>{sub && <p className="card-sub">{sub}</p>}</div>
       </div>
+      {error && <div className="error" role="alert">{error}</div>}
       {children}
+      {onNext && <div className="acc-foot"><button className="btn primary" onClick={onNext}>Next <Icon name="right" size={18} /></button></div>}
     </section>
   );
 }

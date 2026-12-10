@@ -796,3 +796,28 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
   .p-section.two-col > h3, .p-section.two-col > .p-sinstr { column-span: all; }
   .p-section.two-col .q { break-inside: avoid; }
 }
+
+/* ---------- Steps as one list (Dec 2026): one step open at a time; the others are one line
+   showing their choice, with "Change". The Make the paper button stays at the bottom. ---------- */
+.acc { display: flex; flex-direction: column; gap: 8px; }
+.acc > * { scroll-margin-top: 76px; }
+.acc-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 14px; cursor: pointer; font: inherit; color: var(--ink); box-shadow: var(--shadow-xs); }
+.acc-row:hover { border-color: var(--line-2); background: var(--sel-bg); }
+.acc-n { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: var(--green-soft); color: var(--green); }
+.acc-row.done .acc-n { background: var(--ok); color: #fff; }
+.acc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.acc-t b { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-t small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-row:not(.done) .acc-t b { color: var(--muted); font-weight: 600; }
+.acc-row.todo .acc-t small, .acc-row.todo.done .acc-t b { color: var(--amber); }
+.acc-change { flex: none; font-size: 14px; font-weight: 600; color: var(--green-2); }
+.acc-row:not(.done) .acc-change { color: var(--muted); font-weight: 500; }
+.card.acc-open { border: 1.5px solid var(--green); box-shadow: var(--shadow-md); }
+.card .acc-head { display: flex; gap: 12px; align-items: flex-start; }
+.acc-head .acc-n { background: var(--green); color: #fff; margin-top: 1px; }
+.acc-foot { display: flex; justify-content: flex-end; margin-top: 16px; }
+.acc-foot .btn { min-width: 130px; min-height: 44px; }
+.acc-open .error { margin: 0 0 14px; }
+.stepnav { flex-direction: column; align-items: stretch; gap: 4px; }
+.stepnav .btn.primary.big { width: 100%; min-height: 50px; font-size: 16px; }
+.stepnav-note { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
