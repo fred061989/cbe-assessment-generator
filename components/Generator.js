@@ -87,7 +87,7 @@ export default function Generator() {
     const on = sourcesOf(base);
     setCfg({ ...base, kind: "full", paper: key, format: p.format, mcq: { ...p.mcq }, structured: { ...p.structured },
       sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
-    setHead((h) => ({ ...h, minutes: p.minutes, examTitle: `KJSEA ${p.code}${/^Paper \d|^Karatasi/.test(p.title) ? " " + p.title.split(":")[0] : ""}` }));
+    setHead((h) => ({ ...h, minutes: p.minutes, examTitle: /^Paper \d|^Karatasi/.test(p.title) ? `${p.title.split(":")[0]} (${p.code})` : `Paper ${p.code}` }));
   }
   function chooseKind(k) {
     const on = sourcesOf(cfg);
@@ -619,7 +619,7 @@ export default function Generator() {
 
           {step === 5 && <Card step={5} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
             {kind === "full" && papers?.[cfg.paper] && (
-              <p className="src-summary"><Icon name="info" size={18} /><span>Set like the KJSEA {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the KJSEA layout</button></span></p>
+              <p className="src-summary"><Icon name="info" size={18} /><span>Set like the national {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the full-paper layout</button></span></p>
             )}
             <div className="formats three">
               <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
@@ -750,12 +750,12 @@ const DIFF_UI = {
 
 const SOURCES = [
   { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands", icon: "book" },
-  { id: "notes", label: "My notes", hint: "Notes, the board or a textbook", icon: "notes" },
+  { id: "notes", label: "My notes or photos", hint: "Type notes, or take photos or screenshots of the board, a textbook or a scheme", icon: "notes" },
   { id: "paper", label: "Past paper", hint: "Same layout, new questions", icon: "paper" },
 ];
 const KINDS = [
-  { id: "full", label: "Full KJSEA paper", hint: "Paper 1 or Paper 2, set out like the national assessment", icon: "paper" },
-  { id: "strands", label: "A test on some strands", hint: "Pick the strands; you choose the questions and marks", icon: "book" },
+  { id: "full", label: "Full paper", hint: "Paper 1 or Paper 2, set out like the national assessment", icon: "paper" },
+  { id: "strands", label: "My own test", hint: "From strands you pick, or from your notes or photos. You choose the questions and marks", icon: "book" },
   { id: "like", label: "A paper like my past paper", hint: "Upload or snap a past paper: same layout, new questions", icon: "notes" },
 ];
 // Papers saved before step 2 existed have no "kind".
