@@ -175,6 +175,12 @@ export default function Generator() {
     }
     return [head.examTitle, head.term].filter(Boolean).join(", ") || "Cover page";
   };
+  // The last step ends with the button that makes the paper; the steps before it end with Next.
+  const makeButton = (
+    <button className="btn primary big make" onClick={generate} disabled={loading}>
+      {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make the paper</>}
+    </button>
+  );
   const notYet = (n) => (n === 3 && /not added yet|none ticked/.test(stepSummary(3))) || (n === 2 && /not added yet/.test(stepSummary(2)));
   const stepRow = (n) => {
     const done = n < step;
@@ -684,7 +690,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 6 && stepRow(6)}
-          {step === 6 && <Card step={6} error={error} onNext={6 < STEPS.length ? () => goStep(7) : null} title="Cover page" sub="What goes at the top of the paper.">
+          {step === 6 && <Card step={6} error={error} onNext={null} foot={makeButton} title="Cover page" sub="What goes at the top of the paper.">
             {kind === "full" && head.paperCode && (
               <Field label="Cover style">
                 <div className="formats">
@@ -712,12 +718,6 @@ export default function Generator() {
           </Card>}
           </div>
 
-          <div className="stepnav">
-            <button className="btn primary big" onClick={generate} disabled={loading}>
-              {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make the paper</>}
-            </button>
-            {!loading && <p className="stepnav-note">{step < STEPS.length ? "Steps you don't open keep the settings shown." : "All set. Check the steps above, then make the paper."}</p>}
-          </div>
         </div>
 
         <div className={`preview${doc ? "" : " is-empty"}`} ref={previewRef}>
@@ -1001,7 +1001,7 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
 }
 
 // The open step: its number, a plain question as the title, the choices and a Next button.
-function Card({ step, title, sub, children, onNext, error }) {
+function Card({ step, title, sub, children, onNext, foot, error }) {
   return (
     <section className="card acc-open" id={`step-${step}`}>
       <div className="card-head acc-head">
@@ -1010,6 +1010,7 @@ function Card({ step, title, sub, children, onNext, error }) {
       </div>
       {error && <div className="error" role="alert">{error}</div>}
       {children}
+      {foot && <div className="acc-foot last">{foot}</div>}
       {onNext && <div className="acc-foot"><button className="btn primary" onClick={onNext}>Next <Icon name="right" size={18} /></button></div>}
     </section>
   );

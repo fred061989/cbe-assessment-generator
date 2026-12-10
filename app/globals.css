@@ -818,6 +818,15 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 .acc-foot { display: flex; justify-content: flex-end; margin-top: 16px; }
 .acc-foot .btn { min-width: 130px; min-height: 44px; }
 .acc-open .error { margin: 0 0 14px; }
-.stepnav { flex-direction: column; align-items: stretch; gap: 4px; }
-.stepnav .btn.primary.big { width: 100%; min-height: 50px; font-size: 16px; }
-.stepnav-note { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+.acc-foot.last .make { width: 100%; min-height: 52px; font-size: 16px; }
+/* Phones: the form must never be wider than the screen (long words, the grade grid). */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .form, .acc, .acc > *, .card { min-width: 0; max-width: 100%; }
+  .card .chips:has(> .chip-group) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+/* Narrow phones: Term and Year side by side, the time on its own line. */
+@media (max-width: 400px) {
+  .acc-open .row3 { grid-template-columns: 1fr 1fr; }
+  .acc-open .row3 > :last-child { grid-column: 1 / -1; }
+}
