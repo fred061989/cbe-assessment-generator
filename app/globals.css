@@ -994,3 +994,8 @@ details.more[open] { padding-bottom: 8px; }
   .first-points li { font-size: 13px; }
   .sample-btn { max-width: none; }
 }
+/* Laptop: the first-visit points and sample button sit in the empty paper space. Phone: under the title. */
+.first.first-paper { display: inline-flex; flex-direction: column; align-items: center; margin-top: 6px; }
+.first.first-paper .first-points { flex-direction: column; gap: 6px; text-align: left; }
+.first.first-paper .sample-btn { min-width: 300px; }
+@media (min-width: 901px) { .first.first-side { display: none; } }

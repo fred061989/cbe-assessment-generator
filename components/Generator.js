@@ -246,6 +246,18 @@ export default function Generator() {
       setSampleBusy(false);
     }
   }
+  const firstVisit = ready && !back && !lastPaper && !doc;
+  // Phone: under the title. Laptop: in the empty space where the paper will appear.
+  const firstStrip = (where) => (
+    <div className={`first ${where}`}>
+              <ul className="first-points">
+                <li><Icon name="check" size={16} />Follows the strands you have taught</li>
+                <li><Icon name="check" size={16} />Download in Word or PDF</li>
+                <li><Icon name="check" size={16} />Learners can do it online, and it marks for you</li>
+              </ul>
+              <button className="sample-btn" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /><span>{sampleBusy ? "Opening…" : "See a sample paper"}</span><Icon name="right" size={16} /></button>
+            </div>
+  );
   function closeSample() {
     setSample(null);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -580,14 +592,7 @@ export default function Generator() {
       <main className="layout">
         <div className="form" ref={formRef}>
           {step === 1 && <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p>
-            {ready && !back && !lastPaper && !doc && <div className="first">
-              <ul className="first-points">
-                <li><Icon name="check" size={16} />Follows the strands you have taught</li>
-                <li><Icon name="check" size={16} />Download in Word or PDF</li>
-                <li><Icon name="check" size={16} />Learners can do it online, and it marks for you</li>
-              </ul>
-              <button className="sample-btn" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /><span>{sampleBusy ? "Opening…" : "See a sample paper"}</span><Icon name="right" size={16} /></button>
-            </div>}</div>}
+            {firstVisit && firstStrip("first-side")}</div>}
 
 
           <div className="progress" aria-label={`Step ${step} of ${STEPS.length}`}>
@@ -853,9 +858,9 @@ export default function Generator() {
             <div className="empty">
               <div className="empty-paper" />
               <p>Your paper and marking scheme will appear here.</p>
-              <ul>
+              {firstVisit ? firstStrip("first-paper") : <ul>
                 <li>Download as PDF or Word</li><li>Edit any question</li><li>Share on WhatsApp</li><li>Let learners take it online — auto-marked</li>
-              </ul>
+              </ul>}
             </div>
           ) : (
             <>
