@@ -26,6 +26,8 @@ sub-strand and what the picture must show.
 |---|---|---|
 | 4 | 1.3 Human Digestive System | The human digestive system from mouth to anus, with parts to label |
 | 4 | 1.2 Animals | Some invertebrates (earthworm, snail, spider, butterfly) to sort from vertebrates |
+| 5 | 1.1 Classification of Plants | A non-flowering plant (fern, moss); a section of a flower with its parts |
+| 5 | 1.2 Vertebrates | A reptile (lizard, snake), an amphibian (frog) and more birds, to sort into the five groups |
 
 ## Agriculture
 
