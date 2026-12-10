@@ -1,5 +1,5 @@
 "use client";
-// Teacher view of online submissions, with item analysis (actual difficulty index per question).
+// Teacher view of online submissions, with how each question went (share of marks learners got).
 import { Fragment, useEffect, useState } from "react";
 import { api, downloadBlob } from "@/lib/client";
 import { PART_LABELS, numbered } from "@/lib/paper";
@@ -140,17 +140,18 @@ export default function Results({ id, ownerKey, startScan }) {
 
       {subs.length > 0 && (
         <div className="card">
-          <h3>Item analysis</h3>
-          <p className="muted">Open a learner to mark drawings or change any written-answer mark. Difficulty index p = share of marks learners earned. Below 0.30 is hard (re-teach); above 0.80 is easy.</p>
+          <h3>How each question went</h3>
+          <p className="muted">The bar shows how much of the marks the learners got. Open a learner to mark drawings or change a mark.</p>
           <table className="tbl">
-            <thead><tr><th>Item</th><th>Sub-strand</th><th>p</th><th></th></tr></thead>
+            <thead><tr><th>Question</th><th>Sub-strand</th><th>Learners got</th><th></th></tr></thead>
             <tbody>
               {items.map((it) => {
                 const p = pValue(it.key);
+                const w = howWent(p);
                 return (
                   <tr key={it.key}>
-                    <td>{it.label}</td><td>{it.sub}</td><td>{p === null ? "—" : p.toFixed(2)}</td>
-                    <td><div className="bar"><span style={{ width: `${(p || 0) * 100}%`, background: p < 0.3 ? "#c2410c" : p > 0.8 ? "#15803d" : "#0f766e" }} /></div></td>
+                    <td>{it.label}</td><td>{it.sub}</td><td>{p === null ? "—" : <><b>{Math.round(p * 100)}%</b> <span className="went" style={{ color: w.color }}>{w.say}</span></>}</td>
+                    <td><div className="bar"><span style={{ width: `${(p || 0) * 100}%`, background: w.color }} /></div></td>
                   </tr>
                 );
               })}
@@ -160,6 +161,15 @@ export default function Results({ id, ownerKey, startScan }) {
       )}
     </div>
   );
+}
+
+// How a question went, in plain words, from the share of marks the learners got (0 to 1).
+function howWent(p) {
+  if (p === null) return { say: "", color: "#94a3b8" };
+  if (p >= 0.8) return { say: "Most got it right", color: "#15803d" };
+  if (p >= 0.5) return { say: "More than half got it right", color: "#0f766e" };
+  if (p >= 0.3) return { say: "Less than half got it right", color: "#b45309" };
+  return { say: "Few got it right: teach it again", color: "#c2410c" };
 }
 
 // Performance level, coloured by band (EE, ME, AE, BE).

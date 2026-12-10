@@ -934,3 +934,4 @@ details.more[open] { padding-bottom: 8px; }
 .slide-ends button.on { color: var(--ink); font-weight: 700; }
 .slide-say { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .slide-say b { color: var(--ink); }
+.went { display: block; font-size: 12px; font-weight: 600; }
