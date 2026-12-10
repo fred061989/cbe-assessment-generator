@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { levelsFor } from "@/lib/rubric";
 import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS_LANGUAGES, isIndigenous, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
@@ -44,6 +44,18 @@ export default function Generator() {
   const [loginOpen, setLoginOpen] = useState(false);
   // Only one strand list is open at a time. undefined = the teacher has not opened or closed one yet.
   const [openStrand, setOpenStrand] = useState(undefined);
+  // When a strand opens, the one above it may close. Keep the tapped strand where the finger was: no jump.
+  const strandAnchor = useRef(null);
+  useLayoutEffect(() => {
+    const a = strandAnchor.current;
+    strandAnchor.current = null;
+    if (!a || !a.el.isConnected) return;
+    const moved = a.el.getBoundingClientRect().top - a.top;
+    if (Math.abs(moved) < 1) return;
+    const box = a.el.closest(".flip");
+    const boxScrolls = box && /(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight;
+    if (boxScrolls) box.scrollTop += moved; else window.scrollBy(0, moved);
+  }, [openStrand]);
   const [step, setStep] = useState(1); // the form shows one step at a time
   const formRef = useRef(null);
   const previewRef = useRef(null);
@@ -446,9 +458,8 @@ export default function Generator() {
                         onToggle={(e) => {
                           const el = e.currentTarget;
                           if (el.open && shown !== key) {
+                            strandAnchor.current = { el, top: el.getBoundingClientRect().top };
                             setOpenStrand(key);
-                            // The strand above may close, so keep the one just opened in view.
-                            requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" }));
                           } else if (!el.open && shown === key) setOpenStrand(null);
                         }}>
                         <summary>
