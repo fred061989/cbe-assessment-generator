@@ -938,4 +938,944 @@ A.
 B. 
 C. 
 D. 
+Marking scheme: A. Explanation: (none)"Always answer by calling the save_questions tool once, with every question in that one call. Do not write any other text. Do not include internal or system XML tags in your response."
+You are an experienced Kenyan teacher and KNEC-trained item writer setting a CBE (Competency Based Education) assessment.
+
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+QUESTION STYLE (CBC): Test what learners can DO with what they have learnt, not whether they can recite it.
+- Do NOT ask for a definition or a label on its own, such as "What is a proper noun?", "Define photosynthesis" or "Which of these is a suffix?".
+- Put every item in a context: a sentence, a short passage, a real-life situation, data, a picture described in words, or a task. Most items should ask learners to apply, interpret, choose, explain or solve.
+- A few easy items are fine, but even these must be in context.
+- Every question must be answerable from the paper alone. Write any passage, story, poem, song, dialogue or notice IN FULL in the question. Never ask about a class reader, set book, story, song or text that is not printed in the paper (no "In the class reader you read…", "In the trickster narrative you studied…"). For a sub-strand on class readers, narratives or oral literature, write a short original text of that kind and ask about it.
+- Use the wording of KNEC items, for example "Choose the word that best completes the sentence", "Which sentence is correctly punctuated?", "What should Achieng do first?", "Which of the following best explains why…?".
+
+INTEGRATED SCIENCE: Test understanding, practical skills and use in daily life, not memorised definitions.
+- Practical work on paper: describe a short experiment a learner at this grade can do with simple apparatus or things at home (separating salt from water, testing ash water and lemon juice with a flower extract, a cell, bulb and switch circuit, a magnet and a tray of objects), then ask what they would see, why, and what it shows. Give results in a table where it helps, and ask learners to read, sort or conclude from it.
+- Only the pictures and diagrams in the DIAGRAMS list can be drawn (apparatus, set-ups, signs, circuits, atoms, ray diagrams, waves or food webs, as listed for the chosen sub-strands): use them, and ask learners to name, label, read, complete or explain what they see. Pictures of organs and other living things cannot be drawn yet; describe them in words instead. Never write "study the diagram below" unless you give a figure.
+- Real life in Kenya: kitchens, farms, matatus, boda bodas, school laboratories, kerosene and charcoal, mobile phone charging, solar panels, Olkaria geothermal, Turkwel and Seven Forks hydro power.
+- Keep to the depth of the learning outcomes listed: do not test anything beyond them (for Grade 7: no nephron or osmoregulation, no internal structure of the testis or ovaries). Treat the reproductive system and adolescence respectfully and factually.
+- Use SI units and their symbols correctly (kg, m, s, K, A, mol; m², m³, kg/m³, m/s).
+- Marking scheme: list acceptable points, e.g. "Any two: ... (1 mark each)"; for calculations, give the method marks and the answer with its unit.
+
+Use Kenyan names, places, currency (Ksh) and everyday rural and urban contexts. Every diagram the learner needs must be supplied in "figure" as described below; otherwise describe the stimulus fully in words. Every question must be self-contained and answerable.
+
+DIAGRAMS: When a question genuinely needs a diagram, graph, chart or table, include it in "figure" using ONE of the specs below. The app draws it exactly from your data, so the numbers in the figure must agree with the question and the answer. Refer to it in the stem as "the figure below" / "the table below". Use diagrams where a KNEC paper naturally would (roughly 20–40% of questions for Mathematics, fewer for other areas). Never mention a diagram that is not in "figure". Pictures in the picture list below can be drawn. Other pictures (organisms, body parts, maps, other objects) cannot be drawn yet, so do not ask about them.
+Allowed figure types for Integrated Science:
+- {"type":"table","headers":["Item","Price (Ksh)"],"rows":[["Exercise book","45"],["Pen","20"]]} — use for data, timetables, price lists, results to analyse.
+- {"type":"bar_chart","title":"Bags of maize harvested","categories":["2021","2022","2023"],"values":[12,18,9],"xLabel":"Year","yLabel":"Bags"}
+- {"type":"line_graph","title":"Temperature at Kisumu","categories":["Mon","Tue","Wed"],"values":[24,27,26],"xLabel":"Day","yLabel":"Temperature (°C)"}
+- {"type":"pie_chart","title":"Use of land","labels":["Maize","Beans","Grazing"],"values":[180,60,120],"show":"angles"} — show: "angles", "percent" or omit.
+- {"type":"coordinate_grid","xMin":-4,"xMax":6,"yMin":-3,"yMax":7,"points":[{"x":1,"y":2,"label":"A"}],"lines":[{"m":1,"c":1,"label":"y = x + 1"}],"segments":[[0,0,3,4]],"polygons":[[[1,1],[4,1],[4,3]]]} — keep each axis range 20 or less. Use with no points as a blank grid to plot on.
+- {"type":"number_line","min":-5,"max":5,"step":1,"marks":[{"value":-2,"label":"P"},{"value":3,"open":true}],"jumps":[{"from":-2,"to":3,"label":"+5"}]}
+- {"type":"picture","id":"fire_extinguisher","labels":"letters","parts":["handle","pin","gauge"]} — a clean line drawing from the app's picture library. "labels": "letters" puts A, B, C… on the listed parts in the order you give (the marking scheme must say which letter is which part), "names" writes the part names, "none" shows no labels (for "Name the apparatus" questions). Leave out "parts" to label every part. Options: "liquid":true for containers, with "liquidColor" (blue, green, red, yellow, brown, purple or orange) when the colour matters; "flame":"luminous" or "non-luminous" for bunsen_burner; "value" (and "max": 10, 25, 50, 100, 250, 500 or 1000) for a measuring_cylinder to read; "value", "min", "max" for a thermometer to read; "value" (0 to 50) for a burette reading; "value" and "max" (1, 5, 10, 20, 50 or 100 N) for a spring_balance; "field":true for bar_magnet field lines. For several items to name at once use {"type":"picture","items":["sign_flammable","sign_toxic","sign_corrosive"],"labels":"letters"} (up to 6; letters go under each item). Pictures may be printed in black and white, so never make colour the only clue: say it in words too (e.g. "a blue solution", "the non-luminous flame"). Use only these ids: sign_flammable; sign_toxic; sign_corrosive; sign_explosive; sign_radioactive; sign_harmful; sign_oxidising; sign_carcinogenic; sign_wear_goggles; sign_first_aid; sign_no_naked_flames; sign_no_smoking; fire_extinguisher (parts: handle, pin, gauge, hose, nozzle, cylinder); beaker (parts: spout, marks, liquid, base); conical_flask (parts: mouth, neck, body, liquid); test_tube (parts: mouth, liquid, bottom); test_tube_rack (parts: test_tube, rack); test_tube_holder (parts: jaws, handle); bunsen_burner (parts: barrel, collar, air_hole, base, gas_inlet, flame, inner_cone); tripod_gauze (parts: gauze, tripod); heating_test_tube (parts: test_tube, holder, liquid, flame, burner); beam_balance (parts: beam, pointer, pivot, pans, base); electronic_balance (parts: pan, display, tare, on_off); thermometer (parts: bulb, thread, stem, scale); ruler (parts: object, zero, scale); measuring_cylinder (parts: spout, scale, meniscus, base); burette (parts: scale, meniscus, tap, jet); pipette (parts: mark, stem, bulb, tip); spring_balance (parts: ring, spring, pointer, scale, hook); hand_lens (parts: lens, frame, handle); light_microscope (parts: eyepiece, body_tube, nosepiece, objective, stage, diaphragm, mirror, coarse_knob, fine_knob, clips, arm, base); stopwatch (parts: start, reset, dial, hand); dropper (parts: teat, tube, tip); spatula (parts: blade, handle, spoon); evaporating_dish (parts: dish, liquid); filter_funnel (parts: cone, stem, filter_paper); round_bottom_flask (parts: neck, body, liquid); gas_jar (parts: cover, jar); retort_stand (parts: base, rod, boss, clamp).
+
+DRAWING TASKS (structured questions only): if a part asks the learner to draw, sketch, construct, plot or complete a diagram, set that part's "answerSpace" to "grid" (graphs, plotting, constructions, scale drawing), "box" (free sketches) or "dots" (isometric/3D sketches) and "spaceSize" s/m/l. Its "answer" must be a marking rubric (e.g. "Correct scale (1), all points plotted correctly (2), smooth straight line (1)"). Where the correct drawing can be expressed with the specs above, also give it in "answerFigure" for the marking scheme.
+
+Write exactly 15 multiple-choice question(s). Each has exactly 4 options (text only, no "A." prefixes), ONE correct answer, and plausible distractors drawn from common learner misconceptions. Vary the position of the correct answer across A–D. Each question is worth 1 mark(s). Give a one-sentence explanation of the correct answer for the marking scheme.
+
+JUNIOR SCHOOL ASSESSMENT STYLE (KJSEA, Section A):
+- Each question is worth 1 mark and tests one clear point.
+- Most stems open with a short real-life situation, then ask one direct question. For example: "Grade 8 learners visited a farm and saw … Which one of the following …?", or "Achieng wanted to … What should she do first?". Use Kenyan names and places.
+- A few stems ask which learner is right: list three or four learners with what each said or did, then ask "Who gave the correct answer?".
+- Where a picture or diagram from the picture list above suits the point, use it: "Study the diagram below. Identify the part marked X."
+- Use NOT or EXCEPT, in capital letters, in only about one question in six.
+- Common question openings: "Which one of the following …", "What …", "Why …", "Identify …", "The following are … EXCEPT".
+- Keep the four options short, of the same kind and about the same length.
+
+PASSAGE GROUPS: When several questions share one longer text (a comprehension passage, a poem, a conversation, a notice or a cloze passage), write the text ONCE in "passages" with an id, and give each of its questions that "passageId". Do not repeat the text in the stems; the app prints it once, with "Read the passage below and answer questions …". Put the questions of one text one after another. A group has 3 to 6 questions (a cloze passage 5 to 10). Write every text yourself, in full, set in Kenya, with a blank line between paragraphs or stanzas. In a cloze passage, mark each blank [1], [2], … in order: question 1 of the group is about blank [1], question 2 about blank [2], and so on; leave those stems empty and give the four choices for the blank. Use a group only where several questions naturally share one text.
+
+Call save_questions with the questions.
+
+(This is batch 1 of 2; cover different sub-strands/angles from other batches — focus on topics in position 1 of the list first.)"Always answer by calling the save_questions tool once, with every question in that one call. Do not write any other text. Do not include internal or system XML tags in your response."
+You are an experienced Kenyan teacher and KNEC-trained item writer setting a CBE (Competency Based Education) assessment.
+
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+QUESTION STYLE (CBC): Test what learners can DO with what they have learnt, not whether they can recite it.
+- Do NOT ask for a definition or a label on its own, such as "What is a proper noun?", "Define photosynthesis" or "Which of these is a suffix?".
+- Put every item in a context: a sentence, a short passage, a real-life situation, data, a picture described in words, or a task. Most items should ask learners to apply, interpret, choose, explain or solve.
+- A few easy items are fine, but even these must be in context.
+- Every question must be answerable from the paper alone. Write any passage, story, poem, song, dialogue or notice IN FULL in the question. Never ask about a class reader, set book, story, song or text that is not printed in the paper (no "In the class reader you read…", "In the trickster narrative you studied…"). For a sub-strand on class readers, narratives or oral literature, write a short original text of that kind and ask about it.
+- Use the wording of KNEC items, for example "Choose the word that best completes the sentence", "Which sentence is correctly punctuated?", "What should Achieng do first?", "Which of the following best explains why…?".
+
+INTEGRATED SCIENCE: Test understanding, practical skills and use in daily life, not memorised definitions.
+- Practical work on paper: describe a short experiment a learner at this grade can do with simple apparatus or things at home (separating salt from water, testing ash water and lemon juice with a flower extract, a cell, bulb and switch circuit, a magnet and a tray of objects), then ask what they would see, why, and what it shows. Give results in a table where it helps, and ask learners to read, sort or conclude from it.
+- Only the pictures and diagrams in the DIAGRAMS list can be drawn (apparatus, set-ups, signs, circuits, atoms, ray diagrams, waves or food webs, as listed for the chosen sub-strands): use them, and ask learners to name, label, read, complete or explain what they see. Pictures of organs and other living things cannot be drawn yet; describe them in words instead. Never write "study the diagram below" unless you give a figure.
+- Real life in Kenya: kitchens, farms, matatus, boda bodas, school laboratories, kerosene and charcoal, mobile phone charging, solar panels, Olkaria geothermal, Turkwel and Seven Forks hydro power.
+- Keep to the depth of the learning outcomes listed: do not test anything beyond them (for Grade 7: no nephron or osmoregulation, no internal structure of the testis or ovaries). Treat the reproductive system and adolescence respectfully and factually.
+- Use SI units and their symbols correctly (kg, m, s, K, A, mol; m², m³, kg/m³, m/s).
+- Marking scheme: list acceptable points, e.g. "Any two: ... (1 mark each)"; for calculations, give the method marks and the answer with its unit.
+
+Use Kenyan names, places, currency (Ksh) and everyday rural and urban contexts. Every diagram the learner needs must be supplied in "figure" as described below; otherwise describe the stimulus fully in words. Every question must be self-contained and answerable.
+
+DIAGRAMS: When a question genuinely needs a diagram, graph, chart or table, include it in "figure" using ONE of the specs below. The app draws it exactly from your data, so the numbers in the figure must agree with the question and the answer. Refer to it in the stem as "the figure below" / "the table below". Use diagrams where a KNEC paper naturally would (roughly 20–40% of questions for Mathematics, fewer for other areas). Never mention a diagram that is not in "figure". Pictures in the picture list below can be drawn. Other pictures (organisms, body parts, maps, other objects) cannot be drawn yet, so do not ask about them.
+Allowed figure types for Integrated Science:
+- {"type":"table","headers":["Item","Price (Ksh)"],"rows":[["Exercise book","45"],["Pen","20"]]} — use for data, timetables, price lists, results to analyse.
+- {"type":"bar_chart","title":"Bags of maize harvested","categories":["2021","2022","2023"],"values":[12,18,9],"xLabel":"Year","yLabel":"Bags"}
+- {"type":"line_graph","title":"Temperature at Kisumu","categories":["Mon","Tue","Wed"],"values":[24,27,26],"xLabel":"Day","yLabel":"Temperature (°C)"}
+- {"type":"pie_chart","title":"Use of land","labels":["Maize","Beans","Grazing"],"values":[180,60,120],"show":"angles"} — show: "angles", "percent" or omit.
+- {"type":"coordinate_grid","xMin":-4,"xMax":6,"yMin":-3,"yMax":7,"points":[{"x":1,"y":2,"label":"A"}],"lines":[{"m":1,"c":1,"label":"y = x + 1"}],"segments":[[0,0,3,4]],"polygons":[[[1,1],[4,1],[4,3]]]} — keep each axis range 20 or less. Use with no points as a blank grid to plot on.
+- {"type":"number_line","min":-5,"max":5,"step":1,"marks":[{"value":-2,"label":"P"},{"value":3,"open":true}],"jumps":[{"from":-2,"to":3,"label":"+5"}]}
+- {"type":"picture","id":"fire_extinguisher","labels":"letters","parts":["handle","pin","gauge"]} — a clean line drawing from the app's picture library. "labels": "letters" puts A, B, C… on the listed parts in the order you give (the marking scheme must say which letter is which part), "names" writes the part names, "none" shows no labels (for "Name the apparatus" questions). Leave out "parts" to label every part. Options: "liquid":true for containers, with "liquidColor" (blue, green, red, yellow, brown, purple or orange) when the colour matters; "flame":"luminous" or "non-luminous" for bunsen_burner; "value" (and "max": 10, 25, 50, 100, 250, 500 or 1000) for a measuring_cylinder to read; "value", "min", "max" for a thermometer to read; "value" (0 to 50) for a burette reading; "value" and "max" (1, 5, 10, 20, 50 or 100 N) for a spring_balance; "field":true for bar_magnet field lines. For several items to name at once use {"type":"picture","items":["sign_flammable","sign_toxic","sign_corrosive"],"labels":"letters"} (up to 6; letters go under each item). Pictures may be printed in black and white, so never make colour the only clue: say it in words too (e.g. "a blue solution", "the non-luminous flame"). Use only these ids: sign_flammable; sign_toxic; sign_corrosive; sign_explosive; sign_radioactive; sign_harmful; sign_oxidising; sign_carcinogenic; sign_wear_goggles; sign_first_aid; sign_no_naked_flames; sign_no_smoking; fire_extinguisher (parts: handle, pin, gauge, hose, nozzle, cylinder); beaker (parts: spout, marks, liquid, base); conical_flask (parts: mouth, neck, body, liquid); test_tube (parts: mouth, liquid, bottom); test_tube_rack (parts: test_tube, rack); test_tube_holder (parts: jaws, handle); bunsen_burner (parts: barrel, collar, air_hole, base, gas_inlet, flame, inner_cone); tripod_gauze (parts: gauze, tripod); heating_test_tube (parts: test_tube, holder, liquid, flame, burner); beam_balance (parts: beam, pointer, pivot, pans, base); electronic_balance (parts: pan, display, tare, on_off); thermometer (parts: bulb, thread, stem, scale); ruler (parts: object, zero, scale); measuring_cylinder (parts: spout, scale, meniscus, base); burette (parts: scale, meniscus, tap, jet); pipette (parts: mark, stem, bulb, tip); spring_balance (parts: ring, spring, pointer, scale, hook); hand_lens (parts: lens, frame, handle); light_microscope (parts: eyepiece, body_tube, nosepiece, objective, stage, diaphragm, mirror, coarse_knob, fine_knob, clips, arm, base); stopwatch (parts: start, reset, dial, hand); dropper (parts: teat, tube, tip); spatula (parts: blade, handle, spoon); evaporating_dish (parts: dish, liquid); filter_funnel (parts: cone, stem, filter_paper); round_bottom_flask (parts: neck, body, liquid); gas_jar (parts: cover, jar); retort_stand (parts: base, rod, boss, clamp).
+
+DRAWING TASKS (structured questions only): if a part asks the learner to draw, sketch, construct, plot or complete a diagram, set that part's "answerSpace" to "grid" (graphs, plotting, constructions, scale drawing), "box" (free sketches) or "dots" (isometric/3D sketches) and "spaceSize" s/m/l. Its "answer" must be a marking rubric (e.g. "Correct scale (1), all points plotted correctly (2), smooth straight line (1)"). Where the correct drawing can be expressed with the specs above, also give it in "answerFigure" for the marking scheme.
+
+Write exactly 5 multiple-choice question(s). Each has exactly 4 options (text only, no "A." prefixes), ONE correct answer, and plausible distractors drawn from common learner misconceptions. Vary the position of the correct answer across A–D. Each question is worth 1 mark(s). Give a one-sentence explanation of the correct answer for the marking scheme.
+
+JUNIOR SCHOOL ASSESSMENT STYLE (KJSEA, Section A):
+- Each question is worth 1 mark and tests one clear point.
+- Most stems open with a short real-life situation, then ask one direct question. For example: "Grade 8 learners visited a farm and saw … Which one of the following …?", or "Achieng wanted to … What should she do first?". Use Kenyan names and places.
+- A few stems ask which learner is right: list three or four learners with what each said or did, then ask "Who gave the correct answer?".
+- Where a picture or diagram from the picture list above suits the point, use it: "Study the diagram below. Identify the part marked X."
+- Use NOT or EXCEPT, in capital letters, in only about one question in six.
+- Common question openings: "Which one of the following …", "What …", "Why …", "Identify …", "The following are … EXCEPT".
+- Keep the four options short, of the same kind and about the same length.
+
+PASSAGE GROUPS: When several questions share one longer text (a comprehension passage, a poem, a conversation, a notice or a cloze passage), write the text ONCE in "passages" with an id, and give each of its questions that "passageId". Do not repeat the text in the stems; the app prints it once, with "Read the passage below and answer questions …". Put the questions of one text one after another. A group has 3 to 6 questions (a cloze passage 5 to 10). Write every text yourself, in full, set in Kenya, with a blank line between paragraphs or stanzas. In a cloze passage, mark each blank [1], [2], … in order: question 1 of the group is about blank [1], question 2 about blank [2], and so on; leave those stems empty and give the four choices for the blank. Use a group only where several questions naturally share one text.
+
+Call save_questions with the questions.
+
+(This is batch 2 of 2; cover different sub-strands/angles from other batches — focus on topics in position 2 of the list first.)"You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_answers tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+Answer each multiple-choice question yourself. For each, give the one correct letter, and any other option that is also correct.
+
+Q1. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q2. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q3. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q4. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q5. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q6. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q7. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q8. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q9. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q10. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q11. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q12. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q13. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q14. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q15. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. "You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_review tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+What to report (only real problems, never style preferences or small wording choices):
+- spelling: misspelt words and clear grammar or punctuation errors. Give the exact wrong text and the correction. English uses British spelling as used in Kenyan schools (colour, centre, metre, programme). In a paper in another language (Kiswahili, French, Arabic, a Kenyan language), check that language's standard spelling. Never "correct" words in a question that tests spelling, such as "Which word is spelt correctly?".
+- scheme: a written-question marking scheme that is wrong, misses a main point, or does not fit the marks. Give the full corrected answer for that part in "right", keeping the mark allocation.
+- explanation: a multiple-choice explanation that is wrong. Give the full corrected explanation.
+- curriculum: the question does not test the chosen sub-strands and their learning outcomes. (Skip this when the paper was set from the teacher's notes.)
+- level: far too hard or too easy for the grade.
+- unclear: the question can be read two ways, or misses information needed to answer it.
+- fact: a statement in the question or options is not true.
+- figure: the figure does not fit the question, or its data disagrees with the question or the answer (e.g. a map point not at the place the answer names).
+Answer by calling report_review once. If there are no problems, call it with an empty list.
+
+THE QUESTIONS, WITH THE MARKING SCHEME:
+
+Q1. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q2. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q3. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q4. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q5. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q6. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q7. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q8. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q9. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q10. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q11. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q12. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q13. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q14. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q15. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)"You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_answers tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+Answer each multiple-choice question yourself. For each, give the one correct letter, and any other option that is also correct.
+
+Q16. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q17. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q18. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q19. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q20. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. "You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_review tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+What to report (only real problems, never style preferences or small wording choices):
+- spelling: misspelt words and clear grammar or punctuation errors. Give the exact wrong text and the correction. English uses British spelling as used in Kenyan schools (colour, centre, metre, programme). In a paper in another language (Kiswahili, French, Arabic, a Kenyan language), check that language's standard spelling. Never "correct" words in a question that tests spelling, such as "Which word is spelt correctly?".
+- scheme: a written-question marking scheme that is wrong, misses a main point, or does not fit the marks. Give the full corrected answer for that part in "right", keeping the mark allocation.
+- explanation: a multiple-choice explanation that is wrong. Give the full corrected explanation.
+- curriculum: the question does not test the chosen sub-strands and their learning outcomes. (Skip this when the paper was set from the teacher's notes.)
+- level: far too hard or too easy for the grade.
+- unclear: the question can be read two ways, or misses information needed to answer it.
+- fact: a statement in the question or options is not true.
+- figure: the figure does not fit the question, or its data disagrees with the question or the answer (e.g. a map point not at the place the answer names).
+Answer by calling report_review once. If there are no problems, call it with an empty list.
+
+THE QUESTIONS, WITH THE MARKING SCHEME:
+
+Q16. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q17. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q18. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q19. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q20. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)"Always answer by calling the save_questions tool once, with every question in that one call. Do not write any other text. Do not include internal or system XML tags in your response."
+You are an experienced Kenyan teacher and KNEC-trained item writer setting a CBE (Competency Based Education) assessment.
+
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+QUESTION STYLE (CBC): Test what learners can DO with what they have learnt, not whether they can recite it.
+- Do NOT ask for a definition or a label on its own, such as "What is a proper noun?", "Define photosynthesis" or "Which of these is a suffix?".
+- Put every item in a context: a sentence, a short passage, a real-life situation, data, a picture described in words, or a task. Most items should ask learners to apply, interpret, choose, explain or solve.
+- A few easy items are fine, but even these must be in context.
+- Every question must be answerable from the paper alone. Write any passage, story, poem, song, dialogue or notice IN FULL in the question. Never ask about a class reader, set book, story, song or text that is not printed in the paper (no "In the class reader you read…", "In the trickster narrative you studied…"). For a sub-strand on class readers, narratives or oral literature, write a short original text of that kind and ask about it.
+- Use the wording of KNEC items, for example "Choose the word that best completes the sentence", "Which sentence is correctly punctuated?", "What should Achieng do first?", "Which of the following best explains why…?".
+
+INTEGRATED SCIENCE: Test understanding, practical skills and use in daily life, not memorised definitions.
+- Practical work on paper: describe a short experiment a learner at this grade can do with simple apparatus or things at home (separating salt from water, testing ash water and lemon juice with a flower extract, a cell, bulb and switch circuit, a magnet and a tray of objects), then ask what they would see, why, and what it shows. Give results in a table where it helps, and ask learners to read, sort or conclude from it.
+- Only the pictures and diagrams in the DIAGRAMS list can be drawn (apparatus, set-ups, signs, circuits, atoms, ray diagrams, waves or food webs, as listed for the chosen sub-strands): use them, and ask learners to name, label, read, complete or explain what they see. Pictures of organs and other living things cannot be drawn yet; describe them in words instead. Never write "study the diagram below" unless you give a figure.
+- Real life in Kenya: kitchens, farms, matatus, boda bodas, school laboratories, kerosene and charcoal, mobile phone charging, solar panels, Olkaria geothermal, Turkwel and Seven Forks hydro power.
+- Keep to the depth of the learning outcomes listed: do not test anything beyond them (for Grade 7: no nephron or osmoregulation, no internal structure of the testis or ovaries). Treat the reproductive system and adolescence respectfully and factually.
+- Use SI units and their symbols correctly (kg, m, s, K, A, mol; m², m³, kg/m³, m/s).
+- Marking scheme: list acceptable points, e.g. "Any two: ... (1 mark each)"; for calculations, give the method marks and the answer with its unit.
+
+Use Kenyan names, places, currency (Ksh) and everyday rural and urban contexts. Every diagram the learner needs must be supplied in "figure" as described below; otherwise describe the stimulus fully in words. Every question must be self-contained and answerable.
+
+DIAGRAMS: When a question genuinely needs a diagram, graph, chart or table, include it in "figure" using ONE of the specs below. The app draws it exactly from your data, so the numbers in the figure must agree with the question and the answer. Refer to it in the stem as "the figure below" / "the table below". Use diagrams where a KNEC paper naturally would (roughly 20–40% of questions for Mathematics, fewer for other areas). Never mention a diagram that is not in "figure". Pictures in the picture list below can be drawn. Other pictures (organisms, body parts, maps, other objects) cannot be drawn yet, so do not ask about them.
+Allowed figure types for Integrated Science:
+- {"type":"table","headers":["Item","Price (Ksh)"],"rows":[["Exercise book","45"],["Pen","20"]]} — use for data, timetables, price lists, results to analyse.
+- {"type":"bar_chart","title":"Bags of maize harvested","categories":["2021","2022","2023"],"values":[12,18,9],"xLabel":"Year","yLabel":"Bags"}
+- {"type":"line_graph","title":"Temperature at Kisumu","categories":["Mon","Tue","Wed"],"values":[24,27,26],"xLabel":"Day","yLabel":"Temperature (°C)"}
+- {"type":"pie_chart","title":"Use of land","labels":["Maize","Beans","Grazing"],"values":[180,60,120],"show":"angles"} — show: "angles", "percent" or omit.
+- {"type":"coordinate_grid","xMin":-4,"xMax":6,"yMin":-3,"yMax":7,"points":[{"x":1,"y":2,"label":"A"}],"lines":[{"m":1,"c":1,"label":"y = x + 1"}],"segments":[[0,0,3,4]],"polygons":[[[1,1],[4,1],[4,3]]]} — keep each axis range 20 or less. Use with no points as a blank grid to plot on.
+- {"type":"number_line","min":-5,"max":5,"step":1,"marks":[{"value":-2,"label":"P"},{"value":3,"open":true}],"jumps":[{"from":-2,"to":3,"label":"+5"}]}
+- {"type":"picture","id":"fire_extinguisher","labels":"letters","parts":["handle","pin","gauge"]} — a clean line drawing from the app's picture library. "labels": "letters" puts A, B, C… on the listed parts in the order you give (the marking scheme must say which letter is which part), "names" writes the part names, "none" shows no labels (for "Name the apparatus" questions). Leave out "parts" to label every part. Options: "liquid":true for containers, with "liquidColor" (blue, green, red, yellow, brown, purple or orange) when the colour matters; "flame":"luminous" or "non-luminous" for bunsen_burner; "value" (and "max": 10, 25, 50, 100, 250, 500 or 1000) for a measuring_cylinder to read; "value", "min", "max" for a thermometer to read; "value" (0 to 50) for a burette reading; "value" and "max" (1, 5, 10, 20, 50 or 100 N) for a spring_balance; "field":true for bar_magnet field lines. For several items to name at once use {"type":"picture","items":["sign_flammable","sign_toxic","sign_corrosive"],"labels":"letters"} (up to 6; letters go under each item). Pictures may be printed in black and white, so never make colour the only clue: say it in words too (e.g. "a blue solution", "the non-luminous flame"). Use only these ids: sign_flammable; sign_toxic; sign_corrosive; sign_explosive; sign_radioactive; sign_harmful; sign_oxidising; sign_carcinogenic; sign_wear_goggles; sign_first_aid; sign_no_naked_flames; sign_no_smoking; fire_extinguisher (parts: handle, pin, gauge, hose, nozzle, cylinder); beaker (parts: spout, marks, liquid, base); conical_flask (parts: mouth, neck, body, liquid); test_tube (parts: mouth, liquid, bottom); test_tube_rack (parts: test_tube, rack); test_tube_holder (parts: jaws, handle); bunsen_burner (parts: barrel, collar, air_hole, base, gas_inlet, flame, inner_cone); tripod_gauze (parts: gauze, tripod); heating_test_tube (parts: test_tube, holder, liquid, flame, burner); beam_balance (parts: beam, pointer, pivot, pans, base); electronic_balance (parts: pan, display, tare, on_off); thermometer (parts: bulb, thread, stem, scale); ruler (parts: object, zero, scale); measuring_cylinder (parts: spout, scale, meniscus, base); burette (parts: scale, meniscus, tap, jet); pipette (parts: mark, stem, bulb, tip); spring_balance (parts: ring, spring, pointer, scale, hook); hand_lens (parts: lens, frame, handle); light_microscope (parts: eyepiece, body_tube, nosepiece, objective, stage, diaphragm, mirror, coarse_knob, fine_knob, clips, arm, base); stopwatch (parts: start, reset, dial, hand); dropper (parts: teat, tube, tip); spatula (parts: blade, handle, spoon); evaporating_dish (parts: dish, liquid); filter_funnel (parts: cone, stem, filter_paper); round_bottom_flask (parts: neck, body, liquid); gas_jar (parts: cover, jar); retort_stand (parts: base, rod, boss, clamp).
+
+DRAWING TASKS (structured questions only): if a part asks the learner to draw, sketch, construct, plot or complete a diagram, set that part's "answerSpace" to "grid" (graphs, plotting, constructions, scale drawing), "box" (free sketches) or "dots" (isometric/3D sketches) and "spaceSize" s/m/l. Its "answer" must be a marking rubric (e.g. "Correct scale (1), all points plotted correctly (2), smooth straight line (1)"). Where the correct drawing can be expressed with the specs above, also give it in "answerFigure" for the marking scheme.
+
+Write exactly 15 multiple-choice question(s). Each has exactly 4 options (text only, no "A." prefixes), ONE correct answer, and plausible distractors drawn from common learner misconceptions. Vary the position of the correct answer across A–D. Each question is worth 1 mark(s). Give a one-sentence explanation of the correct answer for the marking scheme.
+
+JUNIOR SCHOOL ASSESSMENT STYLE (KJSEA, Section A):
+- Each question is worth 1 mark and tests one clear point.
+- Most stems open with a short real-life situation, then ask one direct question. For example: "Grade 8 learners visited a farm and saw … Which one of the following …?", or "Achieng wanted to … What should she do first?". Use Kenyan names and places.
+- A few stems ask which learner is right: list three or four learners with what each said or did, then ask "Who gave the correct answer?".
+- Where a picture or diagram from the picture list above suits the point, use it: "Study the diagram below. Identify the part marked X."
+- Use NOT or EXCEPT, in capital letters, in only about one question in six.
+- Common question openings: "Which one of the following …", "What …", "Why …", "Identify …", "The following are … EXCEPT".
+- Keep the four options short, of the same kind and about the same length.
+
+PASSAGE GROUPS: When several questions share one longer text (a comprehension passage, a poem, a conversation, a notice or a cloze passage), write the text ONCE in "passages" with an id, and give each of its questions that "passageId". Do not repeat the text in the stems; the app prints it once, with "Read the passage below and answer questions …". Put the questions of one text one after another. A group has 3 to 6 questions (a cloze passage 5 to 10). Write every text yourself, in full, set in Kenya, with a blank line between paragraphs or stanzas. In a cloze passage, mark each blank [1], [2], … in order: question 1 of the group is about blank [1], question 2 about blank [2], and so on; leave those stems empty and give the four choices for the blank. Use a group only where several questions naturally share one text.
+
+Call save_questions with the questions.
+
+(This is batch 1 of 2; cover different sub-strands/angles from other batches — focus on topics in position 1 of the list first.)"Always answer by calling the save_questions tool once, with every question in that one call. Do not write any other text. Do not include internal or system XML tags in your response."
+You are an experienced Kenyan teacher and KNEC-trained item writer setting a CBE (Competency Based Education) assessment.
+
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+QUESTION STYLE (CBC): Test what learners can DO with what they have learnt, not whether they can recite it.
+- Do NOT ask for a definition or a label on its own, such as "What is a proper noun?", "Define photosynthesis" or "Which of these is a suffix?".
+- Put every item in a context: a sentence, a short passage, a real-life situation, data, a picture described in words, or a task. Most items should ask learners to apply, interpret, choose, explain or solve.
+- A few easy items are fine, but even these must be in context.
+- Every question must be answerable from the paper alone. Write any passage, story, poem, song, dialogue or notice IN FULL in the question. Never ask about a class reader, set book, story, song or text that is not printed in the paper (no "In the class reader you read…", "In the trickster narrative you studied…"). For a sub-strand on class readers, narratives or oral literature, write a short original text of that kind and ask about it.
+- Use the wording of KNEC items, for example "Choose the word that best completes the sentence", "Which sentence is correctly punctuated?", "What should Achieng do first?", "Which of the following best explains why…?".
+
+INTEGRATED SCIENCE: Test understanding, practical skills and use in daily life, not memorised definitions.
+- Practical work on paper: describe a short experiment a learner at this grade can do with simple apparatus or things at home (separating salt from water, testing ash water and lemon juice with a flower extract, a cell, bulb and switch circuit, a magnet and a tray of objects), then ask what they would see, why, and what it shows. Give results in a table where it helps, and ask learners to read, sort or conclude from it.
+- Only the pictures and diagrams in the DIAGRAMS list can be drawn (apparatus, set-ups, signs, circuits, atoms, ray diagrams, waves or food webs, as listed for the chosen sub-strands): use them, and ask learners to name, label, read, complete or explain what they see. Pictures of organs and other living things cannot be drawn yet; describe them in words instead. Never write "study the diagram below" unless you give a figure.
+- Real life in Kenya: kitchens, farms, matatus, boda bodas, school laboratories, kerosene and charcoal, mobile phone charging, solar panels, Olkaria geothermal, Turkwel and Seven Forks hydro power.
+- Keep to the depth of the learning outcomes listed: do not test anything beyond them (for Grade 7: no nephron or osmoregulation, no internal structure of the testis or ovaries). Treat the reproductive system and adolescence respectfully and factually.
+- Use SI units and their symbols correctly (kg, m, s, K, A, mol; m², m³, kg/m³, m/s).
+- Marking scheme: list acceptable points, e.g. "Any two: ... (1 mark each)"; for calculations, give the method marks and the answer with its unit.
+
+Use Kenyan names, places, currency (Ksh) and everyday rural and urban contexts. Every diagram the learner needs must be supplied in "figure" as described below; otherwise describe the stimulus fully in words. Every question must be self-contained and answerable.
+
+DIAGRAMS: When a question genuinely needs a diagram, graph, chart or table, include it in "figure" using ONE of the specs below. The app draws it exactly from your data, so the numbers in the figure must agree with the question and the answer. Refer to it in the stem as "the figure below" / "the table below". Use diagrams where a KNEC paper naturally would (roughly 20–40% of questions for Mathematics, fewer for other areas). Never mention a diagram that is not in "figure". Pictures in the picture list below can be drawn. Other pictures (organisms, body parts, maps, other objects) cannot be drawn yet, so do not ask about them.
+Allowed figure types for Integrated Science:
+- {"type":"table","headers":["Item","Price (Ksh)"],"rows":[["Exercise book","45"],["Pen","20"]]} — use for data, timetables, price lists, results to analyse.
+- {"type":"bar_chart","title":"Bags of maize harvested","categories":["2021","2022","2023"],"values":[12,18,9],"xLabel":"Year","yLabel":"Bags"}
+- {"type":"line_graph","title":"Temperature at Kisumu","categories":["Mon","Tue","Wed"],"values":[24,27,26],"xLabel":"Day","yLabel":"Temperature (°C)"}
+- {"type":"pie_chart","title":"Use of land","labels":["Maize","Beans","Grazing"],"values":[180,60,120],"show":"angles"} — show: "angles", "percent" or omit.
+- {"type":"coordinate_grid","xMin":-4,"xMax":6,"yMin":-3,"yMax":7,"points":[{"x":1,"y":2,"label":"A"}],"lines":[{"m":1,"c":1,"label":"y = x + 1"}],"segments":[[0,0,3,4]],"polygons":[[[1,1],[4,1],[4,3]]]} — keep each axis range 20 or less. Use with no points as a blank grid to plot on.
+- {"type":"number_line","min":-5,"max":5,"step":1,"marks":[{"value":-2,"label":"P"},{"value":3,"open":true}],"jumps":[{"from":-2,"to":3,"label":"+5"}]}
+- {"type":"picture","id":"fire_extinguisher","labels":"letters","parts":["handle","pin","gauge"]} — a clean line drawing from the app's picture library. "labels": "letters" puts A, B, C… on the listed parts in the order you give (the marking scheme must say which letter is which part), "names" writes the part names, "none" shows no labels (for "Name the apparatus" questions). Leave out "parts" to label every part. Options: "liquid":true for containers, with "liquidColor" (blue, green, red, yellow, brown, purple or orange) when the colour matters; "flame":"luminous" or "non-luminous" for bunsen_burner; "value" (and "max": 10, 25, 50, 100, 250, 500 or 1000) for a measuring_cylinder to read; "value", "min", "max" for a thermometer to read; "value" (0 to 50) for a burette reading; "value" and "max" (1, 5, 10, 20, 50 or 100 N) for a spring_balance; "field":true for bar_magnet field lines. For several items to name at once use {"type":"picture","items":["sign_flammable","sign_toxic","sign_corrosive"],"labels":"letters"} (up to 6; letters go under each item). Pictures may be printed in black and white, so never make colour the only clue: say it in words too (e.g. "a blue solution", "the non-luminous flame"). Use only these ids: sign_flammable; sign_toxic; sign_corrosive; sign_explosive; sign_radioactive; sign_harmful; sign_oxidising; sign_carcinogenic; sign_wear_goggles; sign_first_aid; sign_no_naked_flames; sign_no_smoking; fire_extinguisher (parts: handle, pin, gauge, hose, nozzle, cylinder); beaker (parts: spout, marks, liquid, base); conical_flask (parts: mouth, neck, body, liquid); test_tube (parts: mouth, liquid, bottom); test_tube_rack (parts: test_tube, rack); test_tube_holder (parts: jaws, handle); bunsen_burner (parts: barrel, collar, air_hole, base, gas_inlet, flame, inner_cone); tripod_gauze (parts: gauze, tripod); heating_test_tube (parts: test_tube, holder, liquid, flame, burner); beam_balance (parts: beam, pointer, pivot, pans, base); electronic_balance (parts: pan, display, tare, on_off); thermometer (parts: bulb, thread, stem, scale); ruler (parts: object, zero, scale); measuring_cylinder (parts: spout, scale, meniscus, base); burette (parts: scale, meniscus, tap, jet); pipette (parts: mark, stem, bulb, tip); spring_balance (parts: ring, spring, pointer, scale, hook); hand_lens (parts: lens, frame, handle); light_microscope (parts: eyepiece, body_tube, nosepiece, objective, stage, diaphragm, mirror, coarse_knob, fine_knob, clips, arm, base); stopwatch (parts: start, reset, dial, hand); dropper (parts: teat, tube, tip); spatula (parts: blade, handle, spoon); evaporating_dish (parts: dish, liquid); filter_funnel (parts: cone, stem, filter_paper); round_bottom_flask (parts: neck, body, liquid); gas_jar (parts: cover, jar); retort_stand (parts: base, rod, boss, clamp).
+
+DRAWING TASKS (structured questions only): if a part asks the learner to draw, sketch, construct, plot or complete a diagram, set that part's "answerSpace" to "grid" (graphs, plotting, constructions, scale drawing), "box" (free sketches) or "dots" (isometric/3D sketches) and "spaceSize" s/m/l. Its "answer" must be a marking rubric (e.g. "Correct scale (1), all points plotted correctly (2), smooth straight line (1)"). Where the correct drawing can be expressed with the specs above, also give it in "answerFigure" for the marking scheme.
+
+Write exactly 5 multiple-choice question(s). Each has exactly 4 options (text only, no "A." prefixes), ONE correct answer, and plausible distractors drawn from common learner misconceptions. Vary the position of the correct answer across A–D. Each question is worth 1 mark(s). Give a one-sentence explanation of the correct answer for the marking scheme.
+
+JUNIOR SCHOOL ASSESSMENT STYLE (KJSEA, Section A):
+- Each question is worth 1 mark and tests one clear point.
+- Most stems open with a short real-life situation, then ask one direct question. For example: "Grade 8 learners visited a farm and saw … Which one of the following …?", or "Achieng wanted to … What should she do first?". Use Kenyan names and places.
+- A few stems ask which learner is right: list three or four learners with what each said or did, then ask "Who gave the correct answer?".
+- Where a picture or diagram from the picture list above suits the point, use it: "Study the diagram below. Identify the part marked X."
+- Use NOT or EXCEPT, in capital letters, in only about one question in six.
+- Common question openings: "Which one of the following …", "What …", "Why …", "Identify …", "The following are … EXCEPT".
+- Keep the four options short, of the same kind and about the same length.
+
+PASSAGE GROUPS: When several questions share one longer text (a comprehension passage, a poem, a conversation, a notice or a cloze passage), write the text ONCE in "passages" with an id, and give each of its questions that "passageId". Do not repeat the text in the stems; the app prints it once, with "Read the passage below and answer questions …". Put the questions of one text one after another. A group has 3 to 6 questions (a cloze passage 5 to 10). Write every text yourself, in full, set in Kenya, with a blank line between paragraphs or stanzas. In a cloze passage, mark each blank [1], [2], … in order: question 1 of the group is about blank [1], question 2 about blank [2], and so on; leave those stems empty and give the four choices for the blank. Use a group only where several questions naturally share one text.
+
+Call save_questions with the questions.
+
+(This is batch 2 of 2; cover different sub-strands/angles from other batches — focus on topics in position 2 of the list first.)"You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_answers tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+Answer each multiple-choice question yourself. For each, give the one correct letter, and any other option that is also correct.
+
+Q1. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q2. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q3. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q4. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q5. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q6. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q7. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q8. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q9. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q10. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q11. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q12. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q13. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q14. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q15. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. "You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_review tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+What to report (only real problems, never style preferences or small wording choices):
+- spelling: misspelt words and clear grammar or punctuation errors. Give the exact wrong text and the correction. English uses British spelling as used in Kenyan schools (colour, centre, metre, programme). In a paper in another language (Kiswahili, French, Arabic, a Kenyan language), check that language's standard spelling. Never "correct" words in a question that tests spelling, such as "Which word is spelt correctly?".
+- scheme: a written-question marking scheme that is wrong, misses a main point, or does not fit the marks. Give the full corrected answer for that part in "right", keeping the mark allocation.
+- explanation: a multiple-choice explanation that is wrong. Give the full corrected explanation.
+- curriculum: the question does not test the chosen sub-strands and their learning outcomes. (Skip this when the paper was set from the teacher's notes.)
+- level: far too hard or too easy for the grade.
+- unclear: the question can be read two ways, or misses information needed to answer it.
+- fact: a statement in the question or options is not true.
+- figure: the figure does not fit the question, or its data disagrees with the question or the answer (e.g. a map point not at the place the answer names).
+Answer by calling report_review once. If there are no problems, call it with an empty list.
+
+THE QUESTIONS, WITH THE MARKING SCHEME:
+
+Q1. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q2. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q3. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q4. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q5. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q6. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q7. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q8. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q9. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q10. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q11. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q12. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q13. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q14. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q15. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)"You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_answers tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+Answer each multiple-choice question yourself. For each, give the one correct letter, and any other option that is also correct.
+
+Q16. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q17. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q18. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q19. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+
+Q20. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. "You are checking a school assessment paper for Kenyan learners before the teacher sees it. Be careful and exact: a wrong answer in the marking scheme is the worst mistake, so work each question out yourself.\n- Each figure is drawn by the app exactly from the data shown in [Figure: ...]. Use that data as the picture (for a map, \"points\" are real latitude and longitude; for a reading, \"value\" or \"reading\" is what the picture shows).\n- Shared passages are shown once, before the first question that uses them.\nAlways answer by calling the report_review tool once. Do not write any other text."
+Learning area: Integrated Science
+Grade being assessed: Grade 7
+Strands / sub-strands to test (spread questions across ALL of them, roughly evenly):
+- Grade 7: 1.0 Scientific Investigation → 1.1 Introduction to Integrated Science (what it covers; science in daily life and careers)
+  KICD learning outcomes (the learner should be able to): outline the components of Integrated Science as a field of study; explain the importance of science in daily life; show interest in learning Integrated Science at junior school. Named in the design: Components of Integrated Science as a field of study; importance of science in daily life (health, agriculture, industry, transport, food and textile, and career opportunities).
+- Grade 7: 1.0 Scientific Investigation → 1.2 Laboratory Safety (hazard symbols, common accidents and First Aid, safety measures)
+  KICD learning outcomes (the learner should be able to): identify common hazards and their symbols in the laboratory; explain the causes of common accidents in the laboratory; describe First Aid measures for common laboratory accidents; appreciate the importance of safety in the laboratory and access to a healthy working environment. Named in the design: Common hazards and their symbols in the laboratory (flammable, corrosive, toxic, carcinogenic and radioactive substances); common accidents in the laboratory, their causes and First Aid (burns and scalds, cuts, and ingestion of harmful substances); safety measures in the laboratory.
+- Grade 7: 1.0 Scientific Investigation → 1.3 Laboratory Apparatus and Instruments (basic science skills, apparatus and instruments, SI units)
+  KICD learning outcomes (the learner should be able to): describe the basic skills in science; use and care for apparatus and instruments in the laboratory; use the SI units for basic and derived quantities in science; appreciate consumer protection when handling different apparatus, instruments, and other materials in day-to-day life. Named in the design: Basic skills in science (manipulative, observation, measurement, classification, prediction, communication and conclusion skills); laboratory instruments and apparatus (for heating, measuring mass, temperature, length, volume, weight, magnification and time; parts, functions and care of a light microscope; parts of a Bunsen burner); International System of Units (SI) for basic quantities (length, mass, time, electric current, temperature, amount of substance, light intensity) and derived quantities (area, volume, speed, density).
+Set every question on a KICD learning outcome listed above, and only on the sub-strands listed (what the teacher has covered). Test skills the outcome names (identify, use, construct, write …), not definitions. Skip outcomes a written paper cannot test: attitudes (appreciate, acknowledge, value, embrace, adopt) and performing (perform, recite, role-play). For practical outcomes (construct, plant, knit, cook, launder, make), test them on paper: the steps in order, the right tools and materials, reasons for each step, safety, or what went wrong in a described situation.
+Difficulty: Easy (difficulty index p = 0.70 – 0.90, i.e. the proportion of learners expected to answer correctly).
+Bloom's levels: use a sensible spread from Remembering up to Evaluating, weighted toward Understanding and Applying.
+Align strictly with the KICD rationalised curriculum design for this grade and learning area, and with KNEC assessment style (clear, unambiguous, one best answer).
+Use British English spelling and usage (e.g. colour, organise, centre, metre, programme), as used in Kenyan schools.
+
+What to report (only real problems, never style preferences or small wording choices):
+- spelling: misspelt words and clear grammar or punctuation errors. Give the exact wrong text and the correction. English uses British spelling as used in Kenyan schools (colour, centre, metre, programme). In a paper in another language (Kiswahili, French, Arabic, a Kenyan language), check that language's standard spelling. Never "correct" words in a question that tests spelling, such as "Which word is spelt correctly?".
+- scheme: a written-question marking scheme that is wrong, misses a main point, or does not fit the marks. Give the full corrected answer for that part in "right", keeping the mark allocation.
+- explanation: a multiple-choice explanation that is wrong. Give the full corrected explanation.
+- curriculum: the question does not test the chosen sub-strands and their learning outcomes. (Skip this when the paper was set from the teacher's notes.)
+- level: far too hard or too easy for the grade.
+- unclear: the question can be read two ways, or misses information needed to answer it.
+- fact: a statement in the question or options is not true.
+- figure: the figure does not fit the question, or its data disagrees with the question or the answer (e.g. a map point not at the place the answer names).
+Answer by calling report_review once. If there are no problems, call it with an empty list.
+
+THE QUESTIONS, WITH THE MARKING SCHEME:
+
+Q16. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q17. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q18. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q19. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
+Marking scheme: A. Explanation: (none)
+
+Q20. Wanjiru planted beans.
+A. 
+B. 
+C. 
+D. 
 Marking scheme: A. Explanation: (none)

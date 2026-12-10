@@ -313,13 +313,12 @@ textarea { resize: vertical; }
 
 /* ---------- Design refresh: one type scale, soft shadows, clear focus ---------- */
 :root {
-  /* Brand colour "Exercise book": the ink blue of a Kenyan exercise book cover, with the red
-     margin line as a small accent (current step only). The --green names are kept so older rules still work. */
-  --green: #1d3354;
-  --green-2: #2c4a78;
-  --green-dark: #14243d;
-  --green-soft: #e6ecf5;
-  --green-ring: rgba(44, 74, 120, .22);
+  /* Brand colour: green (Fredrick, Dec 2026; it was ink blue before). */
+  --green: #127a4a;
+  --green-2: #1a8f58;
+  --green-dark: #0d5f39;
+  --green-soft: #e7f4ec;
+  --green-ring: rgba(18, 122, 74, .22);
   --margin-red: #d2412f;
   --ok: #127a4a;
   --ink: #141b26;
@@ -355,7 +354,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .topbar { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); padding: 12px 24px; box-shadow: var(--shadow-xs); }
 .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; gap: 10px; }
 .brand small { color: var(--muted); opacity: 1; font-weight: 500; font-size: 13px; padding-left: 10px; border-left: 1px solid var(--line); }
-.logo { width: 32px; height: 32px; border-radius: 9px; color: #fff; background: linear-gradient(145deg, #2c4a78, #14243d); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(29,51,84,.35); }
+.logo { width: 32px; height: 32px; border-radius: 9px; color: #fff; background: linear-gradient(145deg, #1a8f58, #0d5f39); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(13,95,57,.35); }
 .topbar .btn.ghost { color: var(--ink); border-color: var(--line-2); background: #fff; }
 
 /* layout */
@@ -452,7 +451,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .toast { border-radius: 12px; box-shadow: var(--shadow-md); padding: 12px 18px; }
 .notice { border-radius: var(--r-sm); }
 .error { border-radius: var(--r-sm); }
-.notes-box { border-radius: 12px; border-color: #a9bbd6; background: #f7f9fc; }
+.notes-box { border-radius: 12px; border-color: #9fcdb4; background: #f6fbf8; }
 
 /* take test & results */
 .radio-opts label { border-radius: var(--r-sm); border-color: var(--line-2); padding: 11px 14px; transition: all .15s; }
@@ -613,7 +612,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 .scan-tbl .link { margin-left: 8px; }
 .btn .soon { font-size: 11px; background: #eef2f7; color: #475569; border-radius: 10px; padding: 1px 7px; margin-left: 6px; font-weight: 600; }
 .upload-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
-.src-summary { margin: 8px 0 4px; font-size: 14px; color: #1e3a5f; background: #eef4fb; border-radius: 8px; padding: 8px 12px; }
+.src-summary { margin: 8px 0 4px; font-size: 14px; color: #0d5f39; background: #eef7f1; border-radius: 8px; padding: 8px 12px; }
 
 /* The camera inside the page ("Take a photo") */
 .camera { position: fixed; inset: 0; z-index: 10000; background: #000; color: #fff; display: flex; flex-direction: column; }
@@ -635,7 +634,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
 :root {
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
   --surface-2: #f8f9fb;
-  --sel-bg: #f1f5fb;
+  --sel-bg: #f0f8f3;
 }
 .icon { flex: none; display: block; }
 .btn .icon { margin: 0 -1px; }
@@ -700,7 +699,7 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 .upload-row .btn .icon { color: var(--green-2); }
 .upload-row .btn:hover:not(:disabled) { border-color: var(--green-2); background: var(--sel-bg); }
 .adding { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
-.spin.dark, .gen-now .spin { border-color: rgba(29, 51, 84, .2); border-top-color: var(--green); }
+.spin.dark, .gen-now .spin { border-color: rgba(18, 122, 74, .2); border-top-color: var(--green); }
 
 /* Step bar: finished steps show a tick */
 .stepdot.done .step > span { display: none; }
