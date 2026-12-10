@@ -920,3 +920,17 @@ details.more[open] { padding-bottom: 8px; }
 .chk-part.open .chk-row { border-bottom: 1px solid var(--line); }
 .chk-body { padding: 12px; min-width: 0; }
 .chk-done { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* "How hard" as one line to slide (Dec 2026) */
+.slide { margin: 4px 0 12px; }
+.slide input[type="range"] {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 10px; min-height: 0; border: 0; border-radius: 5px; padding: 0; margin: 14px 0 6px; outline-offset: 6px;
+  background: linear-gradient(90deg, var(--easy), var(--moderate) 50%, var(--hard)); box-shadow: none; cursor: pointer;
+}
+.slide input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--green); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.slide input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--green); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.slide-ends { display: flex; justify-content: space-between; }
+.slide-ends button { all: unset; cursor: pointer; font-size: 14px; color: var(--muted); padding: 4px 0; }
+.slide-ends button.on { color: var(--ink); font-weight: 700; }
+.slide-say { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.slide-say b { color: var(--ink); }

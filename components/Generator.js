@@ -697,22 +697,13 @@ export default function Generator() {
                   </button>
                   {part === id && <div className="chk-body">
                     {id === "hard" && <>
-            <div className="field">
-              <div className="diffs">
-                {DIFFICULTY.map((d) => {
-                  const ui = DIFF_UI[d.id] || {};
-                  return (
-                    <button key={d.id} className={`diff diff-${d.id} ${cfg.difficulty === d.id ? "on" : ""}`} aria-pressed={cfg.difficulty === d.id} onClick={() => set({ difficulty: d.id })}>
-                      {d.id === "balanced"
-                        ? <span className="diff-mix" aria-hidden="true"><i style={{ flex: 3 }} /><i style={{ flex: 5 }} /><i style={{ flex: 2 }} /></span>
-                        : <span className="diff-meter" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className={n <= ui.level ? "on" : ""} />)}</span>}
-                      <b>{d.label}</b>
-                      <small>{ui.say}</small>
-                      <span className="diff-p">{ui.p}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="field slide">
+              {/* How hard: one line the teacher slides left (easier) or right (harder). */}
+              <input type="range" min={0} max={2} step={1} aria-label="How hard"
+                value={Math.max(0, SLIDE.indexOf(cfg.difficulty === "moderate" ? "balanced" : cfg.difficulty))}
+                onChange={(e) => set({ difficulty: SLIDE[Number(e.target.value)] })} />
+              <div className="slide-ends">{SLIDE.map((id) => <button key={id} className={cfg.difficulty === id ? "on" : ""} onClick={() => set({ difficulty: id })}>{DIFFICULTY.find((d) => d.id === id).label}</button>)}</div>
+              <p className="slide-say"><b>{DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label}:</b> {DIFF_UI[cfg.difficulty]?.say.toLowerCase()}.</p>
             </div>
             <div className="extras">
               <span className="extras-label">Optional</span>
@@ -867,6 +858,9 @@ const STEP_LEFT = ["4 short steps", "3 steps left", "2 steps left", "Last step"]
 const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
 
 // Step 3: how each difficulty is shown. The p-values the AI gets are in DIFFICULTY (lib/curriculum.js).
+// The "How hard" line, from easier (left) to harder (right). Moderate is no longer offered;
+// an old saved Moderate shows in the middle.
+const SLIDE = ["easy", "balanced", "difficult"];
 const DIFF_UI = {
   easy: { level: 1, say: "Most learners get it right", p: "p 0.70 – 0.90" },
   moderate: { level: 2, say: "About half get it right", p: "p 0.40 – 0.70" },
