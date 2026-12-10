@@ -26,7 +26,6 @@ sub-strand and what the picture must show.
 
 | Grade | Sub-strand | Pictures needed |
 |---|---|---|
-| 7 | 4.1 Knitting Skills | Knit stitch and purl stitch |
-| 8 | 2.3 Crop Pest and Disease Control | Common vegetable pests and the damage they cause |
+| 8 | 2.3 Crop Pest and Disease Control | The damage pests and diseases cause on leaves and fruits (aphid, caterpillar and cutworm are drawn) |
 | 8 | 2.4 Preparation of Animal Products | Steps in cleaning fish and dressing a chicken |
 | 8 | 4.1 Sewing Skills | Other seams beyond plain and French (cross-sections) |
