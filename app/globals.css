@@ -830,3 +830,68 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
   .acc-open .row3 { grid-template-columns: 1fr 1fr; }
   .acc-open .row3 > :last-child { grid-column: 1 / -1; }
 }
+
+/* ---------- Compact steps (Dec 2026, Fredrick: too much scrolling). Smaller tiles and rows,
+   grade groups one line each, three format choices side by side, less-used settings folded. ---------- */
+.acc { gap: 6px; }
+.acc-row { padding: 7px 12px; gap: 10px; border-radius: 12px; }
+.acc-n { width: 24px; height: 24px; font-size: 13px; }
+.acc-t b { font-size: 14.5px; line-height: 1.3; }
+.acc-t small { font-size: 12px; line-height: 1.3; }
+.card.acc-open { padding: 16px 16px 14px; }
+.card .acc-head { margin-bottom: 12px; }
+.card .acc-head h2 { font-size: 18px; }
+.acc-head .card-sub { font-size: 13.5px; margin-top: 2px; }
+.acc-open .field { margin-bottom: 12px; }
+.acc-open .flabel { margin-bottom: 6px; }
+.acc-foot { margin-top: 12px; }
+/* Grades: one line per group, the group name on the left */
+.acc-open .chips:has(> .chip-group) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.acc-open .chip-group { flex-wrap: nowrap; gap: 6px; }
+.acc-open .chip-label { width: 108px; flex: none; margin: 0; font-size: 11px; line-height: 1.2; }
+.acc-open .chip-group .chip { min-height: 32px; padding: 4px 10px; flex: none; }
+/* Paper type and source tiles */
+.acc-open .src-list { gap: 8px; margin-bottom: 10px; }
+.acc-open .fmt.src { padding: 10px 12px; gap: 10px; }
+.acc-open .src-icon { width: 34px; height: 34px; border-radius: 10px; }
+.acc-open .src-icon .icon { width: 18px; height: 18px; }
+.acc-open .src-summary { margin-bottom: 10px; padding: 9px 12px; font-size: 13.5px; }
+.acc-open .grade-block > p.muted { margin: 4px 0 6px; font-size: 13px; }
+.add-more { display: inline-block; margin: 8px 0 4px; font-size: 14px; font-weight: 600; text-decoration: none; }
+/* How hard */
+.acc-open .diffs { gap: 8px; }
+.acc-open .diff { padding: 10px 12px; }
+.acc-open .diff b { margin-top: 6px; }
+.acc-open .diff::after { top: 10px; right: 10px; }
+.acc-open .extras { gap: 6px; }
+.acc-open .extra-row { padding: 9px 12px; }
+/* Format: three choices side by side */
+.acc-open .formats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.acc-open .formats.three .fmt { padding: 10px 6px; text-align: center; align-items: center; justify-content: center; }
+.acc-open .formats.three .fmt::after { display: none; }
+.acc-open .formats.three .fmt b { font-size: 14px; line-height: 1.25; }
+.acc-open .formats.three .fmt small { font-size: 11.5px; }
+.acc-open .row2 { margin-bottom: 8px; }
+.acc-open .num input { min-height: 38px; }
+.acc-open .total { margin: 4px 0 8px; padding: 8px 12px; }
+details.more { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin-top: 6px; }
+details.more > summary { cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 14px; list-style: none; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "▸"; color: var(--muted); }
+details.more[open] > summary::before { content: "▾"; }
+details.more > summary small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+details.more[open] { padding-bottom: 8px; }
+@media (max-width: 600px) {
+  .hero { margin-bottom: 0; }
+  .hero h1 { font-size: 21px; }
+  .hero .lede { display: none; }
+  .acc-open .src-icon { display: none; }
+  .acc-open .diff-p { display: none; }
+  .acc-open .diff small { font-size: 12.5px; }
+  .acc-open .extra:not(.open) .extra-text small { display: none; }
+  .acc-open .formats.three .fmt small { display: none; }
+  .acc-open .checks-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  .acc-open .count-word { display: none; }
+  .acc-open .strand summary { padding: 10px 12px; }
+}
+.acc-open .formats.three .fmt b { text-wrap: balance; }

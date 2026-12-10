@@ -217,6 +217,9 @@ export default function Generator() {
   const [layout, setLayout] = useState(null);
   // Step 3: core competencies and values stay hidden until the teacher ticks them.
   const [showComp, setShowComp] = useState(false);
+  // Less-used boxes stay closed until the teacher asks for them (less scrolling on phones).
+  const [showTopics, setShowTopics] = useState(false);
+  const [showOwn, setShowOwn] = useState(false);
   const [showVals, setShowVals] = useState(false);
   const [reading, setReading] = useState(false);
   async function readLayout() {
@@ -446,7 +449,7 @@ export default function Generator() {
               return (
                 <div key={g} className="grade-block">
                   {cfg.includeGrades.length > 1 && <div className="grade-tag">{gradeName(g)}</div>}
-                  {hasDesign(cfg.learningArea, g) && <p className="muted">From the curriculum. Tick only what you have taught. Questions will follow the learning outcomes for each sub-strand.{/^PP[12]$/i.test(String(g)) && ` These come from the 2017 ${String(g).toUpperCase()} curriculum. We will update them to the 2024 one soon.`}{String(g) === "1" && ["English Activities", "Indigenous Language Activities"].includes(cfg.learningArea) && " These come from the 2021 Grade 1 curriculum. We will update them to the 2024 one soon."}{String(g) === "1" && cfg.learningArea === "Mathematical Activities" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "2" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)"].includes(cfg.learningArea) && " These come from a Grade 2 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "3" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)", "Religious Education Activities (IRE)"].includes(cfg.learningArea) && " These come from a Grade 3 scheme of work for now. We will update them to the full curriculum soon."}{["4", "5", "6"].includes(String(g)) && ["English", "Kiswahili", "Mathematics", "Science and Technology", "Social Studies", "Christian Religious Education", "Islamic Religious Education", "Indigenous Language"].includes(cfg.learningArea) && ` These come from a Grade ${g} scheme of work for now. We will update them to the full curriculum soon.`}{String(g) === "9" && cfg.learningArea === "Christian Religious Education" && " These come from a Grade 9 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "1" && cfg.learningArea === "Religious Education Activities (CRE)" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}</p>}
+                  {hasDesign(cfg.learningArea, g) && <p className="muted">Tick only what you have taught.{/^PP[12]$/i.test(String(g)) && ` These come from the 2017 ${String(g).toUpperCase()} curriculum. We will update them to the 2024 one soon.`}{String(g) === "1" && ["English Activities", "Indigenous Language Activities"].includes(cfg.learningArea) && " These come from the 2021 Grade 1 curriculum. We will update them to the 2024 one soon."}{String(g) === "1" && cfg.learningArea === "Mathematical Activities" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "2" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)"].includes(cfg.learningArea) && " These come from a Grade 2 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "3" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)", "Religious Education Activities (IRE)"].includes(cfg.learningArea) && " These come from a Grade 3 scheme of work for now. We will update them to the full curriculum soon."}{["4", "5", "6"].includes(String(g)) && ["English", "Kiswahili", "Mathematics", "Science and Technology", "Social Studies", "Christian Religious Education", "Islamic Religious Education", "Indigenous Language"].includes(cfg.learningArea) && ` These come from a Grade ${g} scheme of work for now. We will update them to the full curriculum soon.`}{String(g) === "9" && cfg.learningArea === "Christian Religious Education" && " These come from a Grade 9 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "1" && cfg.learningArea === "Religious Education Activities (CRE)" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}</p>}
                   {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} {gradeName(g)} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
                     const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
@@ -467,7 +470,7 @@ export default function Generator() {
                             ref={(el) => { if (el) el.indeterminate = count > 0 && !all; }}
                             onChange={() => toggleStrand(g, s)} />
                           <span>{s.strand}</span>
-                          <span className="count">{all ? "All" : count ? `${count} of ${s.subStrands.length}` : `${s.subStrands.length} sub-strand${s.subStrands.length === 1 ? "" : "s"}`}</span>
+                          <span className="count">{all ? "All" : count ? `${count} of ${s.subStrands.length}` : <>{s.subStrands.length}<span className="count-word"> sub-strand{s.subStrands.length === 1 ? "" : "s"}</span></>}</span>
                         </summary>
                         <div className="subs">
                           {s.subStrands.map((sub) => {
@@ -619,13 +622,13 @@ export default function Generator() {
                 </button>
               ))}
             </div>
-            <p className="src-summary"><Icon name="info" size={18} /><span>{kind === "full" && src.on.curriculum ? "Tick the strands you have taught. The paper will cover all of them." : src.summary}</span></p>
+            {(kind === "full" || src.on.notes || src.on.paper || !src.on.curriculum) && <p className="src-summary"><Icon name="info" size={18} /><span>{kind === "full" && src.on.curriculum ? "Tick the strands you have taught. The paper will cover all of them." : src.summary}</span></p>}
             {src.on.curriculum && strandTree()}
-            {src.on.curriculum && (
+            {src.on.curriculum && (showTopics || cfg.customTopics ? (
               <Field label="Other sub-strands or topics (optional)">
-                <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+                <textarea rows={2} autoFocus={showTopics && !cfg.customTopics} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
               </Field>
-            )}
+            ) : <button className="linkbtn add-more" onClick={() => setShowTopics(true)}>+ Add other topics</button>)}
             {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
           </Card>}
 
@@ -669,14 +672,14 @@ export default function Generator() {
           </Card>}
 
           {step !== 5 && stepRow(5)}
-          {step === 5 && <Card step={5} error={error} onNext={5 < STEPS.length ? () => goStep(6) : null} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
+          {step === 5 && <Card step={5} error={error} onNext={5 < STEPS.length ? () => goStep(6) : null} title="Paper format and marks" sub="Kinds of questions, how many, and marks.">
             {kind === "full" && papers?.[cfg.paper] && (
               <p className="src-summary"><Icon name="info" size={18} /><span>Set like the national {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the full-paper layout</button></span></p>
             )}
             <div className="formats three">
-              <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
-              <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + Section B</b><small>Multiple choice + structured</small></button>
-              <button className={`fmt ${cfg.format === "structured" ? "on" : ""}`} onClick={() => set({ format: "structured" })}><b>Structured only</b><small>Written answers</small></button>
+              <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>Multiple choice</b><small>Quick to mark</small></button>
+              <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + B</b><small>Multiple choice + written</small></button>
+              <button className={`fmt ${cfg.format === "structured" ? "on" : ""}`} onClick={() => set({ format: "structured" })}><b>Written only</b><small>Structured answers</small></button>
             </div>
             {cfg.format !== "structured" && (
               <div className="row2">
@@ -691,13 +694,16 @@ export default function Generator() {
               </div>
             )}
             {cfg.format !== "mcq" && cfg.structured.count > 1 && (
-              <label className="check"><input type="checkbox" checked={Boolean(cfg.structured.choice)} onChange={(e) => set({ structured: { ...cfg.structured, choice: e.target.checked } })} /> Give learners a choice: two of the questions are &quot;Answer EITHER … OR …&quot; (learners answer one; it is counted once)</label>
+              <label className="check"><input type="checkbox" checked={Boolean(cfg.structured.choice)} onChange={(e) => set({ structured: { ...cfg.structured, choice: e.target.checked } })} /> Give learners a choice: &quot;Answer EITHER … OR …&quot; (they answer one)</label>
             )}
             <div className="total"><span>Total</span><b>{plannedTotal} marks</b></div>
-            <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and standard exam style</label>
-            <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
-            <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
-            {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
+            <details className="more">
+              <summary>More settings <small>style, spelling, diagrams, colour</small></summary>
+              <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and standard exam style</label>
+              <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
+              <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
+              {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
+            </details>
           </Card>}
 
           {step !== 6 && stepRow(6)}
@@ -723,9 +729,11 @@ export default function Generator() {
                 <label key={k} className="check"><input type="checkbox" checked={head[k] !== false && !!head[k]} onChange={(e) => setHead({ ...head, [k]: e.target.checked })} /> {l}</label>
               ))}
             </div>
-            <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Performance level column in the examiner's table ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
+            <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Performance level column ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
             </>}
-            <Field label="Own instructions (optional, one per line)"><textarea rows={2} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
+            {showOwn || head.instructions ? (
+              <Field label="Own instructions (optional, one per line)"><textarea rows={2} autoFocus={showOwn && !head.instructions} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
+            ) : <button className="linkbtn add-more" onClick={() => setShowOwn(true)}>+ Add your own instructions</button>}
           </Card>}
           </div>
 
@@ -800,7 +808,7 @@ const DIFF_UI = {
 
 const SOURCES = [
   { id: "curriculum", label: "Curriculum", hint: "Tick strands and sub-strands", icon: "book" },
-  { id: "notes", label: "My notes or photos", hint: "Type notes, or take photos or screenshots of the board, a textbook or a scheme", icon: "notes" },
+  { id: "notes", label: "My notes or photos", hint: "Type notes, or take photos of the board, a book or a scheme", icon: "notes" },
   { id: "paper", label: "Past paper", hint: "Same layout, new questions", icon: "paper" },
 ];
 const KINDS = [
