@@ -20,6 +20,13 @@ sub-strand and what the picture must show.
 | 9 | 2.2 Nutrition in Animals | The four types of teeth; section of a tooth; the human digestive system |
 | 9 | 2.3 Reproduction in Plants | Parts of a flower; wind- and insect-pollinated flowers; seeds and fruits; ways seeds are spread |
 
+## Science and Technology (upper primary)
+
+| Grade | Sub-strand | Pictures needed |
+|---|---|---|
+| 4 | 1.3 Human Digestive System | The human digestive system from mouth to anus, with parts to label |
+| 4 | 1.2 Animals | Some invertebrates (earthworm, snail, spider, butterfly) to sort from vertebrates |
+
 ## Agriculture
 
 | Grade | Sub-strand | Pictures needed |
