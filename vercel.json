@@ -2,7 +2,6 @@
   "git": {
     "deploymentEnabled": {
       "main": true,
-      "paper-flow": true,
       "**": false
     }
   },
