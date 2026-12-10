@@ -8,13 +8,14 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
+import { firstPaper, isJuniorGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
 const DEFAULT_CFG = {
   grade: 7, learningArea: "English", includeGrades: [7], topics: [], customTopics: "",
   difficulty: "balanced", competencies: [], values: [], useBlooms: false, blooms: [],
-  kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed", source: "curriculum",
+  kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed", source: "curriculum", kind: "strands", paper: null,
   sources: { curriculum: true, notes: false, paper: false },
   mcq: { count: 20, marks: 1 }, structured: { count: 3, marks: 10 },
 };
@@ -77,6 +78,32 @@ export default function Generator() {
     if (!on.curriculum && !on.notes && !on.paper) return flash("Choose at least one.");
     set({ sources: on });
   }
+  // Step 2: a full junior school paper (Paper 1 or 2), a test on chosen strands, or a paper like a past paper.
+  const kind = kindOf(cfg);
+  const papers = kjseaPapers(cfg.grade, cfg.learningArea);
+  function applyPaper(key, base = cfg) {
+    const p = kjseaPapers(base.grade, base.learningArea)?.[key];
+    if (!p || p.soon) return;
+    const on = sourcesOf(base);
+    setCfg({ ...base, kind: "full", paper: key, format: p.format, mcq: { ...p.mcq }, structured: { ...p.structured },
+      sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
+    setHead((h) => ({ ...h, minutes: p.minutes, examTitle: `KJSEA ${p.code}${/^Paper \d|^Karatasi/.test(p.title) ? " " + p.title.split(":")[0] : ""}` }));
+  }
+  function chooseKind(k) {
+    const on = sourcesOf(cfg);
+    if (k === "full") return applyPaper(cfg.paper && papers?.[cfg.paper] && !papers[cfg.paper].soon ? cfg.paper : firstPaper(papers));
+    if (k === "like") return set({ kind: "like", sources: { ...on, paper: true } });
+    set({ kind: "strands", sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
+  }
+  // After the class or subject changes, a full paper takes that subject's layout, or falls back to a strand test.
+  function reclass(patch) {
+    const n = { ...cfg, ...patch };
+    if (kindOf(n) !== "full") return set(patch);
+    const ps = kjseaPapers(n.grade, n.learningArea);
+    const key = ps && (ps[n.paper] && !ps[n.paper].soon ? n.paper : firstPaper(ps));
+    if (key) return applyPaper(key, n);
+    set({ ...patch, kind: "strands" });
+  }
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const topicKey = (t) => `${t.grade}|${t.strand}|${t.subStrand}`;
   const hasTopic = (t) => cfg.topics.some((x) => topicKey(x) === topicKey(t));
@@ -91,7 +118,7 @@ export default function Generator() {
   const chooseGrade = (g) => {
     const st = stageOfGrade(g);
     const area = LEARNING_AREAS[st.id].includes(cfg.learningArea) ? cfg.learningArea : LEARNING_AREAS[st.id][0];
-    set({ grade: g, includeGrades: [g], topics: [], learningArea: area });
+    reclass({ grade: g, includeGrades: [g], topics: [], learningArea: area });
   };
 
   const plannedTotal = (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? cfg.structured.count * cfg.structured.marks : 0);
@@ -163,10 +190,10 @@ export default function Generator() {
     if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
     const src = sourcesOf(cfg);
     if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
-    if (src.notes && !notesFilled(notes)) return fail(2, "Add your notes first.");
-    if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(2, "Tick the sub-strands you have taught, or turn off \"Curriculum\".");
-    if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(4, "Set at least one question.");
-    if (cfg.structured.count < 1 && cfg.format === "structured") return fail(4, "Set at least one question.");
+    if (src.notes && !notesFilled(notes)) return fail(3, "Add your notes first.");
+    if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(3, "Tick the sub-strands you have taught, or turn off \"Curriculum\".");
+    if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(5, "Set at least one question.");
+    if (cfg.structured.count < 1 && cfg.format === "structured") return fail(5, "Set at least one question.");
     setLoading(true);
     try {
       const config = withSources(cfg);
@@ -447,7 +474,7 @@ export default function Generator() {
               </div>
             </Field>
             <Field label="Learning area">
-              <select value={cfg.learningArea} onChange={(e) => set({ learningArea: e.target.value, topics: [] })}>
+              <select value={cfg.learningArea} onChange={(e) => reclass({ learningArea: e.target.value, topics: [] })}>
                 {areas.map((a) => <option key={a}>{a}</option>)}
               </select>
             </Field>
@@ -474,26 +501,32 @@ export default function Generator() {
             )}
           </Card>}
 
-          {step === 2 && <Card step={2} title="Set questions from" sub="Choose one, two or all three.">
+          {step === 2 && <Card step={2} title="What do you want to set?" sub="Pick one. You can change everything later.">
             <div className="src-list">
-              {SOURCES.map((o) => (
-                <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
-                  <span className="src-icon"><Icon name={o.icon} size={22} /></span>
-                  <span className="src-text"><b>{o.label}</b><small>{o.hint}</small></span>
-                  <span className="tick" aria-hidden="true" />
-                </button>
-              ))}
+              {KINDS.filter((o) => o.id !== "full" || isJuniorGrade(cfg.grade)).map((o) => {
+                const off = o.id === "full" && !papers;
+                return (
+                  <button key={o.id} className={`fmt src ${kind === o.id ? "on" : ""}`} aria-pressed={kind === o.id} disabled={off} onClick={() => chooseKind(o.id)}>
+                    <span className="src-icon"><Icon name={o.icon} size={22} /></span>
+                    <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.hint}</small></span>
+                    <span className="tick" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
-            <p className="src-summary"><Icon name="info" size={18} /><span>{src.summary}</span></p>
-            {src.on.curriculum && strandTree()}
-            {src.on.curriculum && (
-              <Field label="Other sub-strands or topics (optional)">
-                <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+            {kind === "full" && papers && (
+              <Field label="Which paper?">
+                <div className="formats papers">
+                  {Object.entries(papers).map(([k, p]) => (
+                    <button key={k} className={`fmt ${cfg.paper === k ? "on" : ""}`} disabled={p.soon} onClick={() => applyPaper(k)}>
+                      <b>{p.code} · {p.title}</b><small>{paperFacts(p, formatMinutes)}</small>
+                    </button>
+                  ))}
+                </div>
               </Field>
             )}
-            {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
-            {src.on.paper && <NotesBox notes={model} setNotes={(n) => { setModel(n); setLayout(null); }} other={notes} onError={flash} like />}
-            {src.on.paper && notesFilled(model) && (
+            {kind === "like" && <NotesBox notes={model} setNotes={(n) => { setModel(n); setLayout(null); }} other={notes} onError={flash} like />}
+            {kind === "like" && notesFilled(model) && (
               <div className="layout-box">
                 <button className="btn primary" onClick={readLayout} disabled={reading}>
                   {reading ? <><span className="spin" /> Reading the past paper…</> : layout ? "Read the past paper again" : "Read the past paper"}
@@ -519,14 +552,34 @@ export default function Generator() {
                       </Field>
                     )}
                     {layout.structuredCount > 0 && layout.structuredTotal % layout.structuredCount !== 0 && <p className="muted small">In the new paper, each written question gets the same marks ({cfg.structured.marks}), so the total may differ a little. You can change the marks of each part after the paper is made.</p>}
-                    <p className="muted small">We have set the number of questions, marks and time in the form. Check them in step 4, then make the paper. The questions will be new, on the same work.</p>
+                    <p className="muted small">We have set the number of questions, marks and time in the form. Check them in step 5, then make the paper. The questions will be new, on the same work.</p>
                   </div>
                 )}
               </div>
             )}
           </Card>}
 
-          {step === 3 && <Card step={3} title="What the test should measure" sub="How hard the test is. You can also add skills and values.">
+          {step === 3 && <Card step={3} title="Set questions from" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+            <div className="src-list">
+              {SOURCES.filter((o) => o.id !== "paper").map((o) => (
+                <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
+                  <span className="src-icon"><Icon name={o.icon} size={22} /></span>
+                  <span className="src-text"><b>{o.label}</b><small>{o.hint}</small></span>
+                  <span className="tick" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <p className="src-summary"><Icon name="info" size={18} /><span>{kind === "full" && src.on.curriculum ? "Tick the strands you have taught. The paper will cover all of them." : src.summary}</span></p>
+            {src.on.curriculum && strandTree()}
+            {src.on.curriculum && (
+              <Field label="Other sub-strands or topics (optional)">
+                <textarea rows={2} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
+              </Field>
+            )}
+            {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
+          </Card>}
+
+          {step === 4 && <Card step={4} title="What the test should measure" sub="How hard the test is. You can also add skills and values.">
             <Field label="How hard should the test be?">
               <div className="diffs">
                 {DIFFICULTY.map((d) => {
@@ -564,7 +617,10 @@ export default function Generator() {
             </div>
           </Card>}
 
-          {step === 4 && <Card step={4} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
+          {step === 5 && <Card step={5} title="Paper format and marks" sub="The kinds of questions, how many, and their marks.">
+            {kind === "full" && papers?.[cfg.paper] && (
+              <p className="src-summary"><Icon name="info" size={18} /><span>Set like the KJSEA {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the KJSEA layout</button></span></p>
+            )}
             <div className="formats three">
               <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>All multiple choice</b><small>Quick to mark</small></button>
               <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + Section B</b><small>Multiple choice + structured</small></button>
@@ -578,7 +634,7 @@ export default function Generator() {
             )}
             {cfg.format !== "mcq" && (
               <div className="row2">
-                <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={15} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
+                <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={20} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
                 <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
               </div>
             )}
@@ -589,7 +645,7 @@ export default function Generator() {
             {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
           </Card>}
 
-          {step === 5 && <Card step={5} title="Cover page" sub="What goes at the top of the paper.">
+          {step === 6 && <Card step={6} title="Cover page" sub="What goes at the top of the paper.">
             <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
             <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
             <div className="row3">
@@ -679,7 +735,7 @@ export default function Generator() {
 }
 
 // ---------- The form's steps ----------
-const STEPS = ["Class", "Questions from", "Measure", "Format", "Cover page"];
+const STEPS = ["Class", "Paper type", "Questions from", "Measure", "Format", "Cover page"];
 // Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
 // set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.
 const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
@@ -697,6 +753,15 @@ const SOURCES = [
   { id: "notes", label: "My notes", hint: "Notes, the board or a textbook", icon: "notes" },
   { id: "paper", label: "Past paper", hint: "Same layout, new questions", icon: "paper" },
 ];
+const KINDS = [
+  { id: "full", label: "Full KJSEA paper", hint: "Paper 1 or Paper 2, set out like the national assessment", icon: "paper" },
+  { id: "strands", label: "A test on some strands", hint: "Pick the strands; you choose the questions and marks", icon: "book" },
+  { id: "like", label: "A paper like my past paper", hint: "Upload or snap a past paper: same layout, new questions", icon: "notes" },
+];
+// Papers saved before step 2 existed have no "kind".
+function kindOf(cfg) {
+  return cfg.kind || (sourcesOf(cfg).paper ? "like" : "strands");
+}
 // Which sources are on. Papers from before the three buttons only have "source".
 function sourcesOf(cfg) {
   if (cfg.sources) return cfg.sources;

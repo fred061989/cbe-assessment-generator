@@ -282,7 +282,7 @@ textarea { resize: vertical; }
 .work-space { margin: 4px 0 6px 20px; }
 
 /* Form steps: one at a time, flip with Next/Back or a swipe */
-.stepbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.stepbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
 .stepdot { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--muted); font: inherit; }
 .stepdot .step { background: var(--line); color: var(--muted); }
 .stepdot.done .step { background: var(--green-soft); color: var(--green); }
@@ -771,3 +771,8 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 .diff-mix i:nth-child(3) { background: var(--hard); }
 .diffs { grid-auto-rows: 1fr; }
 .diff { padding-right: 14px; }
+
+/* Step 2: full paper choice (Paper 1 / Paper 2) */
+.formats.papers { grid-template-columns: 1fr; gap: 10px; }
+.fmt:disabled { opacity: .55; cursor: not-allowed; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--green-2, #15803d); text-decoration: underline; font: inherit; cursor: pointer; }
