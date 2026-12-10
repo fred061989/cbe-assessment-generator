@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, defaultInstructions, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -86,7 +86,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                 {editing ? (
                   <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
                 ) : q.type === "mcq" ? (
-                  <>
+                  <div className={mcqWorkingSpace(h) ? "q-work" : undefined}><div>
                     <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
                     <Figure fig={q.figure} color={h.colorPictures !== false} />
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
@@ -98,7 +98,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     {showScheme && (
                       <div className="scheme">✔ <b>{q.answer}</b> — {q.explanation}</div>
                     )}
-                  </>
+                  </div>{mcqWorkingSpace(h) && <div className="work-box">Working Space</div>}</div>
                 ) : (
                   <>
                     <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
