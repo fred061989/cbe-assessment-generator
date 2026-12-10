@@ -75,7 +75,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
       </div>}
 
       {sections.map((s, si) => (
-        <section key={si} className="p-section">
+        <section key={si} className={`p-section ${h.national && !mcqWorkingSpace(h) && !editing && s.questions.length && s.questions.every((q) => q.type === "mcq" && !q.passageId) ? "two-col" : ""}`}>
           {s.name && <h3>{s.name}{s.title ? ` — ${s.title.toUpperCase()}` : ""} <small>({s.total} marks)</small></h3>}
           {s.instructions && <p className="p-sinstr">{s.instructions}</p>}
           {s.questions.map((q, qi) => {

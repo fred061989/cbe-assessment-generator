@@ -785,5 +785,12 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 .nat-code { font-size: 18px; }
 .nat-check { font-size: 12px; font-style: italic; margin: 10px 0 0; }
 /* National-style Maths: "Working Space" box beside each multiple-choice question */
-.q-work { display: grid; grid-template-columns: 1fr 34%; gap: 10px; align-items: stretch; }
-.work-box { border: 1px solid var(--ink); min-height: 110px; font-size: 12px; font-weight: 600; text-align: center; padding-top: 4px; }
+.q-work { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+.q-work > div:first-child { padding: 0 12px 28px 0; border-right: 1px solid var(--ink); }
+.work-box { font-size: 12px; font-weight: 600; padding: 2px 0 0 12px; }
+/* National-style multiple-choice sections: two columns with a line down the middle */
+@media (min-width: 640px) {
+  .p-section.two-col { column-count: 2; column-gap: 28px; column-rule: 1px solid var(--ink); }
+  .p-section.two-col > h3, .p-section.two-col > .p-sinstr { column-span: all; }
+  .p-section.two-col .q { break-inside: avoid; }
+}
