@@ -895,3 +895,29 @@ details.more[open] { padding-bottom: 8px; }
   .acc-open .strand summary { padding: 10px 12px; }
 }
 .acc-open .formats.three .fmt b { text-wrap: balance; }
+
+/* ---------- Four steps (Dec 2026): progress bar, welcome back, check and make ---------- */
+/* Green is our second colour: progress, finished ticks and the "Make the paper" button. */
+:root { --go: #127a4a; --go-dark: #0d5f39; --go-soft: #e7f4ec; }
+.progress { margin: 0 0 10px; }
+.progress-t { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 0 2px 5px; }
+.progress-t span:first-child { font-weight: 600; color: var(--ink); }
+.progress-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress-bar b { display: block; height: 100%; border-radius: 3px; background: var(--go); transition: width .3s; }
+.welcome { background: #fff8e8; border: 1px solid #f2d79a; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; }
+.welcome p { margin: 0 0 4px; }
+.welcome b { color: #8a4b08; }
+.acc-row.done .acc-n { background: var(--go); }
+.btn.primary.make { background: var(--go); border-color: var(--go); }
+.btn.primary.make:hover:not(:disabled) { background: var(--go-dark); border-color: var(--go-dark); }
+.chk { border: 1px solid var(--line); border-radius: 12px; margin: 4px 0 12px; overflow: hidden; }
+.chk-part + .chk-part { border-top: 1px solid var(--line); }
+.chk-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; cursor: pointer; }
+.chk-row:focus-visible { outline: 2px solid var(--green-2); outline-offset: -2px; }
+.chk-t { flex: 1; min-width: 0; }
+.chk-t small { display: block; font-size: 12px; color: var(--muted); }
+.chk-t b { display: block; font-size: 15px; font-weight: 600; }
+.chk-part.open { background: var(--surface-2); }
+.chk-part.open .chk-row { border-bottom: 1px solid var(--line); }
+.chk-body { padding: 12px; min-width: 0; }
+.chk-done { display: flex; justify-content: flex-end; margin-top: 10px; }

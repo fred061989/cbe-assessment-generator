@@ -177,11 +177,15 @@ export default function Generator() {
       if (src.on.notes) parts.push(notesFilled(notes) ? "My notes" : "My notes (not added yet)");
       return parts.join(" + ") || "The past paper's topics";
     }
-    if (n === 4) {
+    if (n === 4) return [partSummary("hard").split(" · ")[0], `${plannedTotal} marks`, partSummary("cover")].join(" · ");
+    return "";
+  };
+  const partSummary = (id) => {
+    if (id === "hard") {
       const extra = cfg.competencies.length + cfg.values.length + (cfg.useBlooms ? cfg.blooms.length : 0);
       return `${DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix"}${extra ? ` · ${extra} extra${extra === 1 ? "" : "s"}` : ""}`;
     }
-    if (n === 5) {
+    if (id === "format") {
       const what = cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : cfg.format === "structured" ? `${cfg.structured.count} written questions` : `Section A ${cfg.mcq.count} + Section B ${cfg.structured.count}`;
       return `${what} · ${plannedTotal} marks`;
     }
@@ -193,6 +197,7 @@ export default function Generator() {
       {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make the paper</>}
     </button>
   );
+  const [part, setPart] = useState(null); // which setting is open on the last step
   const notYet = (n) => (n === 3 && /not added yet|none ticked/.test(stepSummary(3))) || (n === 2 && /not added yet/.test(stepSummary(2)));
   const stepRow = (n) => {
     const done = n < step;
@@ -206,6 +211,45 @@ export default function Generator() {
       </button>
     );
   };
+
+  // Bring an opened setting on the last step into view.
+  useEffect(() => {
+    if (!part) return;
+    const el = document.getElementById(`part-${part}`);
+    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [part]);
+
+  // Remember the form on this device: a teacher who leaves halfway comes back to the same step,
+  // and one who made a paper before finds the same class and settings ready.
+  // Notes, photos and past papers are never kept.
+  const [back, setBack] = useState(""); // "", "unfinished" or "again"
+  const [ready, setReady] = useState(false);
+  const made = useRef(false);
+  useEffect(() => {
+    const d = prefs("draft");
+    if (d?.cfg) {
+      made.current = Boolean(d.made);
+      setCfg((c) => ({ ...c, ...d.cfg }));
+      if (d.head) setHead((h) => ({ ...h, ...d.head }));
+      setStep(d.made ? 3 : Math.min(STEPS.length, Math.max(1, d.step || 1)));
+      if (d.made || d.step > 1) setBack(d.made ? "again" : "unfinished");
+    }
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const { examTitle, term, minutes, national, paperCode, paperName, paperSub, instructions } = head;
+    prefs("draft", { cfg, head: { examTitle, term, minutes, national, paperCode, paperName, paperSub, instructions }, step, made: made.current });
+  }, [ready, cfg, head, step]);
+  function startFresh() {
+    made.current = false;
+    setCfg(DEFAULT_CFG);
+    setHead((h) => ({ ...DEFAULT_HEAD, school: h.school, showName: h.showName, showAdm: h.showAdm, showClass: h.showClass, showDate: h.showDate, showRubric: h.showRubric, colorPictures: h.colorPictures }));
+    setPart(null);
+    setBack("");
+    moved.current = true;
+    setStep(1);
+  }
 
   // Indigenous Language: remember the teacher's language on this device.
   useEffect(() => {
@@ -244,20 +288,22 @@ export default function Generator() {
 
   async function generate() {
     setError("");
-    const fail = (n, m) => { goStep(n); setTimeout(() => setError(m), 0); };
+    const fail = (n, m, pt) => { goStep(n); if (pt) setPart(pt); setTimeout(() => setError(m), 0); };
     if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
     const src = sourcesOf(cfg);
     if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
     if (src.notes && !notesFilled(notes)) return fail(3, "Add your notes first.");
     if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(3, "Tick the sub-strands you have taught, or turn off \"Curriculum\".");
-    if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(5, "Set at least one question.");
-    if (cfg.structured.count < 1 && cfg.format === "structured") return fail(5, "Set at least one question.");
+    if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(4, "Set at least one question.", "format");
+    if (cfg.structured.count < 1 && cfg.format === "structured") return fail(4, "Set at least one question.", "format");
     setLoading(true);
     try {
       const config = withSources(cfg);
       const { paper } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined } });
       const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
+      made.current = true;
+      prefs("draft", { ...(prefs("draft") || {}), made: true });
       setEditing(false);
       setShowScheme(false);
       saveLocal(d);
@@ -509,6 +555,14 @@ export default function Generator() {
           {step === 1 && <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p></div>}
 
 
+          <div className="progress" aria-label={`Step ${step} of ${STEPS.length}`}>
+            <div className="progress-t"><span>Step {step} of {STEPS.length}</span><span>{STEP_LEFT[step - 1]}</span></div>
+            <div className="progress-bar"><b style={{ width: `${((step - 0.5) / STEPS.length) * 100}%` }} /></div>
+          </div>
+          {back && !doc && <div className="welcome">
+            <p><b>Welcome back.</b> {back === "again" ? "We kept your last settings. Tick what you have taught, then make your paper." : "We kept what you started. Carry on where you stopped."}</p>
+            <button className="linkbtn" onClick={startFresh}>Start a new paper</button>
+          </div>}
           <div className="flip acc">
           {step !== 1 && stepRow(1)}
           {step === 1 && <Card step={1} error={error} onNext={1 < STEPS.length ? () => goStep(2) : null} title="Class and learning area" sub="Pick the grade and the learning area.">
@@ -633,7 +687,16 @@ export default function Generator() {
           </Card>}
 
           {step !== 4 && stepRow(4)}
-          {step === 4 && <Card step={4} error={error} onNext={4 < STEPS.length ? () => goStep(5) : null} title="How hard should the test be?" sub="You can also add skills and values.">
+          {step === 4 && <Card step={4} error={error} onNext={null} foot={makeButton} title="Check and make your paper" sub="These are the usual settings. Change any you want.">
+            <div className="chk">
+              {PARTS.map(([id, label]) => (
+                <div key={id} className={`chk-part${part === id ? " open" : ""}`} id={`part-${id}`}>
+                  <button className="chk-row" onClick={() => setPart(part === id ? null : id)} aria-expanded={part === id}>
+                    <span className="chk-t"><small>{label}</small><b>{partSummary(id)}</b></span>
+                    <span className="acc-change">{part === id ? "Done" : "Change"}</span>
+                  </button>
+                  {part === id && <div className="chk-body">
+                    {id === "hard" && <>
             <div className="field">
               <div className="diffs">
                 {DIFFICULTY.map((d) => {
@@ -669,10 +732,8 @@ export default function Generator() {
                 <div className="chips">{BLOOMS.map((b) => <button key={b.id} title={b.hint} className={`chip ${cfg.blooms.includes(b.id) ? "on" : ""}`} onClick={() => set({ blooms: toggle(cfg.blooms, b.id) })}>{b.id}</button>)}</div>
               </Extra>
             </div>
-          </Card>}
-
-          {step !== 5 && stepRow(5)}
-          {step === 5 && <Card step={5} error={error} onNext={5 < STEPS.length ? () => goStep(6) : null} title="Paper format and marks" sub="Kinds of questions, how many, and marks.">
+                              </>}
+                    {id === "format" && <>
             {kind === "full" && papers?.[cfg.paper] && (
               <p className="src-summary"><Icon name="info" size={18} /><span>Set like the national {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the full-paper layout</button></span></p>
             )}
@@ -704,10 +765,8 @@ export default function Generator() {
               <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
               {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
             </details>
-          </Card>}
-
-          {step !== 6 && stepRow(6)}
-          {step === 6 && <Card step={6} error={error} onNext={null} foot={makeButton} title="Cover page" sub="What goes at the top of the paper.">
+                              </>}
+                    {id === "cover" && <>
             {kind === "full" && head.paperCode && (
               <Field label="Cover style">
                 <div className="formats">
@@ -734,6 +793,12 @@ export default function Generator() {
             {showOwn || head.instructions ? (
               <Field label="Own instructions (optional, one per line)"><textarea rows={2} autoFocus={showOwn && !head.instructions} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
             ) : <button className="linkbtn add-more" onClick={() => setShowOwn(true)}>+ Add your own instructions</button>}
+                              </>}
+                    <div className="chk-done"><button className="btn" onClick={() => setPart(null)}><Icon name="check" size={16} /> Done</button></div>
+                  </div>}
+                </div>
+              ))}
+            </div>
           </Card>}
           </div>
 
@@ -793,7 +858,10 @@ export default function Generator() {
 }
 
 // ---------- The form's steps ----------
-const STEPS = ["Class", "Paper type", "Questions from", "How hard", "Format", "Cover page"];
+const STEPS = ["Class", "Paper type", "Questions from", "Check and make"];
+// The last step shows the usual settings; each opens in place when the teacher taps "Change".
+const PARTS = [["hard", "How hard"], ["format", "Format"], ["cover", "Cover page"]];
+const STEP_LEFT = ["4 short steps", "3 steps left", "2 steps left", "Last step"];
 // Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
 // set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.
 const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
