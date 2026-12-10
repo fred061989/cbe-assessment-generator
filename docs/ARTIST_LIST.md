@@ -14,11 +14,10 @@ sub-strand and what the picture must show.
 |---|---|---|
 | 7 | 3.1 Human Reproductive System | Male and female reproductive systems, with parts to label |
 | 7 | 3.2 Human Excretory System | Section of the skin; the urinary system (kidneys, ureters, bladder, urethra) |
-| 8 | 2.1 The Cell | Plant cell and animal cell as seen under a light microscope |
 | 8 | 2.3 Reproduction in Human Beings | Fertilisation and implantation; the menstrual cycle (could be a simple chart instead) |
-| 9 | 2.1 Nutrition in Plants | Outside of a leaf; section of a leaf; a chloroplast |
-| 9 | 2.2 Nutrition in Animals | The four types of teeth; section of a tooth; the human digestive system |
-| 9 | 2.3 Reproduction in Plants | Parts of a flower; wind- and insect-pollinated flowers; seeds and fruits; ways seeds are spread |
+| 9 | 2.1 Nutrition in Plants | Section of a leaf; a chloroplast |
+| 9 | 2.2 Nutrition in Animals | The human digestive system |
+| 9 | 2.3 Reproduction in Plants | Wind- and insect-pollinated flowers; seeds and fruits; ways seeds are spread |
 
 ## Science and Technology (upper primary)
 
@@ -26,7 +25,7 @@ sub-strand and what the picture must show.
 |---|---|---|
 | 4 | 1.3 Human Digestive System | The human digestive system from mouth to anus, with parts to label |
 | 4 | 1.2 Animals | Some invertebrates (earthworm, snail, spider, butterfly) to sort from vertebrates |
-| 5 | 1.1 Classification of Plants | A non-flowering plant (fern, moss); a section of a flower with its parts |
+| 5 | 1.1 Classification of Plants | A non-flowering plant (fern, moss) |
 | 5 | 1.2 Vertebrates | A reptile (lizard, snake), an amphibian (frog) and more birds, to sort into the five groups |
 
 ## Agriculture
