@@ -2,3 +2,8 @@ node_modules
 .next
 .env*.local
 .env
+
+# Test output from the local fake AI
+all.txt
+prompt.txt
+log.json
