@@ -124,7 +124,8 @@ export default function Generator() {
     reclass({ grade: g, includeGrades: [g], topics: [], learningArea: area });
   };
 
-  const plannedTotal = (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? cfg.structured.count * cfg.structured.marks : 0);
+  const choice = cfg.format !== "mcq" && cfg.structured.choice && cfg.structured.count > 1;
+  const plannedTotal = (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? (cfg.structured.count - (choice ? 1 : 0)) * cfg.structured.marks : 0);
   const header = useMemo(
     () => ({ ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(doc?.config || cfg), grade: (doc?.config || cfg).grade }),
     [head, doc, cfg]
@@ -235,7 +236,7 @@ export default function Generator() {
       if (doc.fromPaper && notesFilled(model)) body.model = notesPayload(model);
       const { question } = await api("/api/generate", { method: "POST", body });
       const next = structuredClone(doc.paper);
-      next.sections[si].questions[qi] = question;
+      next.sections[si].questions[qi] = old.or ? { ...question, or: true } : question;
       changePaper(next);
     } catch (e) {
       flash(e.message);
@@ -640,6 +641,9 @@ export default function Generator() {
                 <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={20} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
                 <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
               </div>
+            )}
+            {cfg.format !== "mcq" && cfg.structured.count > 1 && (
+              <label className="check"><input type="checkbox" checked={Boolean(cfg.structured.choice)} onChange={(e) => set({ structured: { ...cfg.structured, choice: e.target.checked } })} /> Give learners a choice: two of the questions are &quot;Answer EITHER … OR …&quot; (learners answer one; it is counted once)</label>
             )}
             <div className="total"><span>Total</span><b>{plannedTotal} marks</b></div>
             <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and standard exam style</label>

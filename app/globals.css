@@ -186,7 +186,9 @@ textarea { resize: vertical; }
 .opt-edit span { width: 20px; font-weight: 700; color: var(--ink); }
 .part-edit { border-left: 3px solid var(--line); padding-left: 10px; display: flex; flex-direction: column; gap: 6px; }
 .part-edit .row3 { grid-template-columns: 1fr 90px; }
-.q-tools { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.q-tools { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.q-or { text-align: center; font-weight: 700; letter-spacing: 2px; margin: 4px 0 14px; }
+.q-or small { display: block; font-weight: 400; letter-spacing: 0; color: var(--muted, #666); }
 .add-q { margin-top: 6px; }
 
 /* overlays */

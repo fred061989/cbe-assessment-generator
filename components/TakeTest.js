@@ -134,6 +134,7 @@ export default function TakeTest({ id }) {
                 {s.instructions && <p className="p-sinstr">{s.instructions}</p>}
                 {s.questions.map((q) => (
                   <div key={q.no} className="q">
+                    {q.or && <div className="q-or">OR<small>Answer question {q.no - 1} or question {q.no}, not both.</small></div>}
                     <PassageLead lead={q.lead} />
                     <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span> {q.type === "mcq" && <span className="mk">{marksLabel(q.marks)}</span>}</div>
                     <Figure fig={q.figure} maxWidth={360} />

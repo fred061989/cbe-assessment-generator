@@ -82,6 +82,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
             const key = `${si}-${qi}`;
             return (
               <div key={key} className={`q ${editing ? "q-edit" : ""}`}>
+                {q.or && qi > 0 && <div className="q-or">OR</div>}
                 <PassageLead lead={q.lead} editing={editing} value={paper.sections[si].passages?.[q.passageId]?.text || ""} onChange={(t) => setPassage(si, q.passageId, t)} />
                 {editing ? (
                   <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
@@ -132,6 +133,9 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     <button className="btn sm ghost" onClick={() => move(si, qi, -1)} aria-label="Move up">↑</button>
                     <button className="btn sm ghost" onClick={() => move(si, qi, 1)} aria-label="Move down">↓</button>
                     <button className="btn sm danger" onClick={() => remove(si, qi)}>Delete</button>
+                    {q.type !== "mcq" && qi > 0 && s.questions[qi - 1].type !== "mcq" && !s.questions[qi - 1].or && (
+                      <label className="check small"><input type="checkbox" checked={Boolean(q.or)} onChange={(e) => update(si, qi, { or: e.target.checked })} /> Learners answer this OR question {s.questions[qi - 1].no}</label>
+                    )}
                   </div>
                 )}
               </div>

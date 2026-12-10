@@ -51,7 +51,7 @@ export default function Results({ id, ownerKey, startScan }) {
   const pValue = (k) => {
     if (!subs.length) return null;
     // Drawings still waiting for the teacher are left out, so they do not look like wrong answers.
-    const done = subs.filter((s) => s.marks?.[k] && !s.marks[k].pending);
+    const done = subs.filter((s) => s.marks?.[k] && !s.marks[k].pending && !s.marks[k].skip);
     const got = done.reduce((t, s) => t + (s.marks[k].awarded || 0), 0);
     const max = done.reduce((t, s) => t + (s.marks[k].max || 0), 0);
     return max ? got / max : null;
@@ -112,7 +112,7 @@ export default function Results({ id, ownerKey, startScan }) {
                           const m = s.marks?.[it.key] || { awarded: 0, max: it.max };
                           const ans = s.answers?.[it.key];
                           return (
-                            <div key={it.key} className={m.pending ? "wait" : m.awarded === m.max ? "good" : m.awarded ? "part" : "bad"}>
+                            <div key={it.key} className={m.pending || m.skip ? "wait" : m.awarded === m.max ? "good" : m.awarded ? "part" : "bad"}>
                               <b>{it.label}</b>{" "}
                               {it.key.includes(".") ? (
                                 <select value={m.pending ? "" : m.awarded} disabled={saving === s.id + it.key} onChange={(e) => setMark(s, it.key, e.target.value)} onClick={(e) => e.stopPropagation()}>
