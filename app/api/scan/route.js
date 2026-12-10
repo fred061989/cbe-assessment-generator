@@ -2,7 +2,7 @@
 //   POST { id, key, pages: [dataUrl] }            → the AI reads and marks one script; nothing is saved.
 //   POST { id, key, save: { name, adm, marks } }  → saves the result the teacher checked.
 // The photos are used for this request only and never stored.
-import { db, getUser, json } from "@/lib/server";
+import { db, getUser, json, teacherError } from "@/lib/server";
 import { MAX_PAGES, draftFrom, finalMarks, readScript, scanItems } from "@/lib/scan";
 
 export const maxDuration = 180;
@@ -59,6 +59,6 @@ export async function POST(req) {
     return json({ draft });
   } catch (e) {
     console.error(e);
-    return json({ error: e.message || "Could not read the script. Try again." }, 500);
+    return json({ error: teacherError(e, "Could not read the script. Try again.") }, 500);
   }
 }

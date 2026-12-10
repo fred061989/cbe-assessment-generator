@@ -1,5 +1,5 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
-import { checkRateLimit, getUser, json } from "@/lib/server";
+import { checkRateLimit, getUser, json, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
 
 export const maxDuration = 300;
@@ -65,6 +65,6 @@ export async function POST(req) {
     return json({ paper });
   } catch (e) {
     console.error(e);
-    return json({ error: e.message || "Generation failed. Please try again." }, 500);
+    return json({ error: teacherError(e, "Generation failed. Please try again.") }, 500);
   }
 }
