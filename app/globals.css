@@ -951,3 +951,12 @@ details.more[open] { padding-bottom: 8px; }
 .drawer-foot b { color: var(--ink); font-weight: 600; word-break: break-all; }
 @media (max-width: 900px) { .brand small { display: none; } }
 @media (max-width: 360px) { .brand-name { font-size: 18px; } .topbar .top-btn { padding: 8px 13px; } }
+
+/* Welcome back: one tap to the last paper; a gentle sign-in line after a download */
+.last-paper { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #ecd9a8; cursor: pointer; color: var(--green-dark); }
+.last-paper:hover { border-color: var(--green-2); }
+.last-paper:focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; }
+.last-paper span { flex: 1; min-width: 0; }
+.last-paper b { display: block; font-size: 15px; color: var(--green-dark); }
+.last-paper small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.signin-nudge { margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; background: var(--green-soft); font-size: 14px; color: var(--ink); }

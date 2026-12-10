@@ -141,6 +141,11 @@ export default function Generator() {
     [head, doc, cfg]
   );
 
+  const keepLocal = (d) => saveLocal(d, user ? 30 : 5);
+  // The teacher's last paper on this device, offered in "Welcome back" (one tap to open it again).
+  const [lastPaper, setLastPaper] = useState(null);
+  useEffect(() => { setLastPaper(loadLocal()[0] || null); }, []);
+  const [downloaded, setDownloaded] = useState(false); // after a download: offer to sign in to keep papers
   const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
 
   // One step is open at a time; the others show their choice on one line (tap to open).
@@ -306,7 +311,7 @@ export default function Generator() {
       prefs("draft", { ...(prefs("draft") || {}), made: true });
       setEditing(false);
       setShowScheme(false);
-      saveLocal(d);
+      keepLocal(d);
       if (user) saveRemote(d, false, true);
       if (paper.demo) flash("Demo mode: sample questions shown. Add your Anthropic API key for real questions.");
       setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
@@ -320,7 +325,7 @@ export default function Generator() {
   function changePaper(paper) {
     const d = { ...doc, paper, header: head, dirty: true };
     setDoc(d);
-    saveLocal(d);
+    keepLocal(d);
   }
 
   async function regenerate(si, qi) {
@@ -362,7 +367,7 @@ export default function Generator() {
       setDoc(d);
       setEditing(false);
       setShowScheme(false);
-      saveLocal(d);
+      keepLocal(d);
       if (user) saveRemote(d, false, true);
       flash("New paper ready. Your old paper is still in My papers.");
       setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
@@ -381,7 +386,7 @@ export default function Generator() {
     if (!res) return d;
     const next = { ...d, id: res.id, ownerKey: res.ownerKey, isOnline: makeOnline ?? d.isOnline, dirty: false };
     setDoc((cur) => (cur && cur.localId === d.localId ? { ...cur, id: res.id, ownerKey: res.ownerKey, isOnline: next.isOnline, dirty: false } : cur));
-    saveLocal(next);
+    keepLocal(next);
     return next;
   }
 
@@ -410,6 +415,7 @@ export default function Generator() {
       const d = await exportDoc();
       const { blob, name } = kind === "pdf" ? await (await import("@/lib/exportPdf")).buildPdf(d, exportMode) : await (await import("@/lib/exportDocx")).buildDocx(d, exportMode);
       downloadBlob(blob, name);
+      setDownloaded(true);
     } catch (e) {
       console.error(e);
       flash("Could not create the file: " + e.message);
@@ -425,10 +431,12 @@ export default function Generator() {
       const file = new File([blob], name, { type: "application/pdf" });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: name, text: `${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}` });
+        setDownloaded(true);
       } else {
         downloadBlob(blob, name);
         window.open(whatsappLink(`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}. I've attached the PDF.`), "_blank");
         flash("PDF downloaded — attach it in the WhatsApp chat that just opened.");
+        setDownloaded(true);
       }
     } catch (e) {
       if (e.name !== "AbortError") flash(e.message);
@@ -557,9 +565,12 @@ export default function Generator() {
             <div className="progress-t"><span>Step {step} of {STEPS.length}</span><span>{STEP_LEFT[step - 1]}</span></div>
             <div className="progress-bar"><b style={{ width: `${((step - 0.5) / STEPS.length) * 100}%` }} /></div>
           </div>
-          {back && !doc && <div className="welcome">
-            <p><b>Welcome back.</b> {back === "again" ? "We kept your last settings. Tick what you have taught, then make your paper." : "We kept what you started. Carry on where you stopped."}</p>
-            <button className="linkbtn" onClick={startFresh}>Start a new paper</button>
+          {(back || lastPaper) && !doc && <div className="welcome">
+            <p><b>Welcome back.</b> {back === "again" ? "We kept your last settings. Tick what you have taught, then make your paper." : back ? "We kept what you started. Carry on where you stopped." : ""}</p>
+            {lastPaper && <button className="last-paper" onClick={() => openDoc(lastPaper)}>
+              <Icon name="file" size={18} /><span><b>Open your last paper</b><small>{paperName(lastPaper)} · {whenSaved(lastPaper.savedAt || lastPaper.createdAt)}</small></span><Icon name="right" size={16} />
+            </button>}
+            {back && <button className="linkbtn" onClick={startFresh}>Start a new paper</button>}
           </div>}
           <div className="flip acc">
           {step !== 1 && stepRow(1)}
@@ -807,6 +818,7 @@ export default function Generator() {
               {isIndigenous(doc.config?.learningArea) && (
                 <div className="notice">Check the language before printing. The AI is still learning {cleanLanguage(doc.config.language) || "this language"} and may make spelling or grammar mistakes. Tap Edit to fix any question.</div>
               )}
+              {online && !user && downloaded && <p className="signin-nudge">Sign in free to keep all your papers on any phone. <button className="linkbtn" onClick={() => setLoginOpen(true)}>Sign in</button></p>}
               <div className="toolbar">
                 <div className="seg">
                   <button className={!editing && !showScheme ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(false); }}>Paper</button>
@@ -844,6 +856,20 @@ export default function Generator() {
       {toast && <div className="toast">{toast}</div>}
     </>
   );
+}
+
+// "Grade 7 Integrated Science" and "today" / "yesterday" / "3 Dec" for the last-paper link.
+function paperName(d) {
+  const cf = d.config || {};
+  return [cf.grade !== undefined ? gradeName(cf.grade) : "", d.header?.learningArea || cf.learningArea || ""].filter(Boolean).join(" ") || "Your paper";
+}
+function whenSaved(iso) {
+  if (!iso) return "";
+  const t = new Date(iso), now = new Date();
+  const days = Math.round((new Date(now.toDateString()) - new Date(t.toDateString())) / 86400000);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  return t.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 // ---------- The form's steps ----------
