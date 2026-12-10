@@ -253,7 +253,7 @@ export default function Generator() {
               <ul className="first-points">
                 <li><Icon name="check" size={16} />Follows the strands you have taught</li>
                 <li><Icon name="check" size={16} />Download in Word or PDF</li>
-                <li><Icon name="check" size={16} />Learners can do it online, and it marks for you</li>
+                <li><Icon name="check" size={16} />Learners can do it online, and it's marked for you</li>
               </ul>
               <button className="sample-btn" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /><span>{sampleBusy ? "Opening…" : "See a sample paper"}</span><Icon name="right" size={16} /></button>
             </div>
