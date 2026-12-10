@@ -776,3 +776,11 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 .formats.papers { grid-template-columns: 1fr; gap: 10px; }
 .fmt:disabled { opacity: .55; cursor: not-allowed; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--green-2, #15803d); text-decoration: underline; font: inherit; cursor: pointer; }
+
+/* National-style cover (full junior school papers) */
+.nat-box { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13px; text-align: left; }
+.nat-box th, .nat-box td { border: 1px solid var(--ink); padding: 6px 8px; }
+.nat-box th { width: 22%; font-weight: 600; }
+.nat-id { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 12px 0 4px; text-align: left; }
+.nat-code { font-size: 18px; }
+.nat-check { font-size: 12px; font-style: italic; margin: 10px 0 0; }

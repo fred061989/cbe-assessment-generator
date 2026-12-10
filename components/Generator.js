@@ -87,11 +87,13 @@ export default function Generator() {
     const on = sourcesOf(base);
     setCfg({ ...base, kind: "full", paper: key, format: p.format, mcq: { ...p.mcq }, structured: { ...p.structured },
       sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
-    setHead((h) => ({ ...h, minutes: p.minutes, examTitle: /^Paper \d|^Karatasi/.test(p.title) ? `${p.title.split(":")[0]} (${p.code})` : `Paper ${p.code}` }));
+    const [name, sub] = p.title.includes(":") ? p.title.split(":").map((x) => x.trim()) : ["", ""];
+    setHead((h) => ({ ...h, minutes: p.minutes, national: true, paperCode: p.code, paperName: name, paperSub: sub }));
   }
   function chooseKind(k) {
     const on = sourcesOf(cfg);
     if (k === "full") return applyPaper(cfg.paper && papers?.[cfg.paper] && !papers[cfg.paper].soon ? cfg.paper : firstPaper(papers));
+    setHead((h) => ({ ...h, national: false }));
     if (k === "like") return set({ kind: "like", sources: { ...on, paper: true } });
     set({ kind: "strands", sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
   }
@@ -103,6 +105,7 @@ export default function Generator() {
     const key = ps && (ps[n.paper] && !ps[n.paper].soon ? n.paper : firstPaper(ps));
     if (key) return applyPaper(key, n);
     set({ ...patch, kind: "strands" });
+    setHead((h) => ({ ...h, national: false }));
   }
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const topicKey = (t) => `${t.grade}|${t.strand}|${t.subStrand}`;
@@ -646,6 +649,14 @@ export default function Generator() {
           </Card>}
 
           {step === 6 && <Card step={6} title="Cover page" sub="What goes at the top of the paper.">
+            {kind === "full" && head.paperCode && (
+              <Field label="Cover style">
+                <div className="formats">
+                  <button className={`fmt ${head.national ? "on" : ""}`} onClick={() => setHead({ ...head, national: true })}><b>National style</b><small>Candidate box, {head.paperCode}, instructions and the marks table by task</small></button>
+                  <button className={`fmt ${!head.national ? "on" : ""}`} onClick={() => setHead({ ...head, national: false })}><b>School style</b><small>Name, admission number and class</small></button>
+                </div>
+              </Field>
+            )}
             <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
             <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
             <div className="row3">
@@ -653,12 +664,14 @@ export default function Generator() {
               <Field label="Year"><input value={head.year} onChange={(e) => setHead({ ...head, year: e.target.value })} /></Field>
               <Num label="Time (minutes)" value={head.minutes} min={5} max={300} step={5} onChange={(v) => setHead({ ...head, minutes: v })} />
             </div>
+            {!head.national && <>
             <div className="checks-row">
               {[["showName", "Learner's name"], ["showAdm", "Admission no."], ["showClass", "Class/stream"], ["showDate", "Date"]].map(([k, l]) => (
                 <label key={k} className="check"><input type="checkbox" checked={head[k] !== false && !!head[k]} onChange={(e) => setHead({ ...head, [k]: e.target.checked })} /> {l}</label>
               ))}
             </div>
             <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Performance level column in the examiner's table ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
+            </>}
             <Field label="Own instructions (optional, one per line)"><textarea rows={2} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
           </Card>}
           </div>

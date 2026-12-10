@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, defaultInstructions, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, defaultInstructions, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -54,7 +54,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
 
   return (
     <div className="paper" id="paper">
-      <div className="paper-head">
+      {h.national ? <NationalHead h={h} paper={paper} /> : <div className="paper-head">
         <div className="ph-school">{(h.school || "SCHOOL NAME").toUpperCase()}</div>
         <div className="ph-title">{[h.examTitle, [h.term, h.year].filter(Boolean).join(" ")].filter(Boolean).join(" — ").toUpperCase()}</div>
         <div className="ph-title">{(h.learningArea || "").toUpperCase()} — {gradeName(h.grade).toUpperCase()}</div>
@@ -72,7 +72,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
           <ol>{defaultInstructions(h, paper).map((t, i) => <li key={i}>{t}</li>)}</ol>
         </div>
         <ExaminerTable sections={sections} total={total} grade={h.grade} levels={h.showRubric !== false} />
-      </div>
+      </div>}
 
       {sections.map((s, si) => (
         <section key={si} className="p-section">
@@ -302,6 +302,46 @@ function FigureEditor({ fig, warning, onChange, onUpload }) {
         </div>
       )}
       {err && <div className="error">{err}</div>}
+    </div>
+  );
+}
+
+// National-style cover for a full junior school paper (same content as the PDF and Word cover).
+function NationalHead({ h, paper }) {
+  const c = nationalCover(h, paper);
+  const total = c.tasks.reduce((t, x) => t + x.max, 0);
+  return (
+    <div className="paper-head nat-head">
+      {c.box && (
+        <table className="nat-box"><tbody>
+          {c.boxRows.map(([a, b]) => <tr key={a}><th>{a}</th><td>{a === "School Name" || a === "Jina la Shule" ? c.school : ""}</td><th>{b}</th><td /></tr>)}
+        </tbody></table>
+      )}
+      {c.school && <div className="ph-school">{c.school}</div>}
+      {c.exam && <div className="ph-title">{c.exam}</div>}
+      <div className="nat-id">
+        <b className="nat-code">{c.code}{c.grade ? ` · ${c.grade.toUpperCase()}` : ""}</b>
+        <b>{c.subject}</b>
+        {c.paperLine && <b>{c.paperLine}</b>}
+        <b>{c.time}</b>
+      </div>
+      <div className="ph-instr">
+        <b>{c.instrTitle}</b>
+        <ol>{c.instructions.map((t, i) => <li key={i}>{t}</li>)}</ol>
+      </div>
+      {c.tasks.length > 0 && (
+        <div className="exam-use">
+          <b>{c.officialTitle}</b>
+          <table className="rubric-tbl">
+            <thead><tr><th>{c.head.task}</th><th>{c.head.qs}</th><th>{c.head.max}</th><th>{c.head.score}</th></tr></thead>
+            <tbody>
+              {c.tasks.map((t, i) => <tr key={i}><td>{c.head.task} {i + 1}{t.strand ? ` – ${t.strand}` : ""}</td><td>{t.nos.join(", ")}</td><td>{t.max}</td><td /></tr>)}
+              <tr><td><b>{c.head.total}</b></td><td /><td><b>{total}</b></td><td /></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="nat-check">{c.check}</p>
     </div>
   );
 }
