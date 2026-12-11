@@ -212,6 +212,17 @@ export default function Generator() {
       {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make the paper</>}
     </button>
   );
+  // Step 3 ends with one big button that makes the paper with the usual settings (Fredrick, Dec 2026).
+  // "More settings" opens step 4 for anyone who wants to change them.
+  const makeNow = (
+    <div className="make-now">
+      <button className="btn primary big make" onClick={generate} disabled={loading}>
+        {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make my paper now</>}
+      </button>
+      {!loading && <p className="usual">Usual settings: {(DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix").toLowerCase()} · {cfg.format === "structured" ? `${cfg.structured.count} written` : cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : `${cfg.mcq.count} multiple choice + ${cfg.structured.count} written`} · {plannedTotal} marks</p>}
+      {!loading && <button className="linkbtn more-set" onClick={() => goStep(4)}>More settings ›</button>}
+    </div>
+  );
   const [part, setPart] = useState(null); // which setting is open on the last step
   const notYet = (n) => (n === 3 && /not added yet|none ticked/.test(stepSummary(3))) || (n === 2 && /not added yet/.test(stepSummary(2)));
   const stepRow = (n) => {
@@ -738,7 +749,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={chosen(3) ? () => goStep(4) : null} wait={src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title="Where should the questions come from?" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title="Where should the questions come from?" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
             <div className="src-list">
               {SOURCES.filter((o) => o.id !== "paper").map((o) => (
                 <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
@@ -910,12 +921,12 @@ export default function Generator() {
                     <option value="scheme">Marking scheme only</option>
                     {doc.paper.sections.some((x) => x.questions.some((q) => q.type === "mcq")) && <option value="sheet">Answer sheet (multiple choice)</option>}
                   </select>
-                  <button className="btn" onClick={() => doExport("pdf")} disabled={!!busy}>{busy === "pdf" ? "…" : "PDF"}</button>
-                  <button className="btn" onClick={() => doExport("docx")} disabled={!!busy}>{busy === "docx" ? "…" : "Word"}</button>
+                  <button className="btn dl" onClick={() => doExport("pdf")} disabled={!!busy}>{busy === "pdf" ? "…" : "PDF"}</button>
+                  <button className="btn dl" onClick={() => doExport("docx")} disabled={!!busy}>{busy === "docx" ? "…" : "Word"}</button>
                   <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
+                  <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
                   {SCAN_ON ? <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark printed scripts"}</button>
                     : <button className="btn" disabled title="Coming soon">📷 Mark printed scripts <small className="soon">Coming soon</small></button>}
-                  <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
                 </div>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>

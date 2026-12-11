@@ -1071,3 +1071,21 @@ details.more[open] { padding-bottom: 8px; }
   .layout.on-band { margin-top: -70px; }
 }
 .layout.on-band .progress { display: none; }
+
+/* Step 3: "Make my paper now" with the usual settings under it; "More settings" opens step 4. */
+.make-now { display: grid; gap: 8px; width: 100%; text-align: center; }
+.make-now .make { width: 100%; min-height: 54px; font-size: 17px; font-weight: 800; box-shadow: 0 8px 18px rgba(18, 122, 74, .28); }
+.make-now .usual { margin: 0; color: var(--muted); font-size: 13px; }
+.make-now .more-set { justify-self: center; font-weight: 700; color: var(--green); font-size: 14px; }
+
+/* The paper screen (Fredrick, Dec 2026): the actions as one row of round chips, PDF and Word in green. */
+.toolbar .tool-row { gap: 6px; }
+.toolbar .tool-row .btn, .toolbar .tool-row select { border-radius: 999px; min-height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; box-shadow: none; }
+.toolbar .tool-row select { padding-right: 30px; background-color: #fff; }
+.toolbar .tool-row .btn.dl { background: var(--green); border-color: var(--green); color: #fff; min-width: 64px; }
+.toolbar .tool-row .btn.dl:hover { background: var(--green-dark); }
+.toolbar .tool-row .btn.wa { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.toolbar .tool-row .btn.primary { background: #fff; color: var(--green-dark); border: 1.5px solid var(--green); }
+.toolbar .tool-row .btn[disabled][title="Coming soon"] { min-height: 32px; font-size: 12.5px; padding: 0 10px; }
+.toolbar .tool-row select { flex-basis: 100%; }
+@media (min-width: 901px) { .toolbar .tool-row select { flex-basis: auto; } }
