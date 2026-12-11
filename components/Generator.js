@@ -692,7 +692,7 @@ export default function Generator() {
             {kind === "like" && notesFilled(model) && (
               <div className="layout-box">
                 <button className="btn primary" onClick={readLayout} disabled={reading}>
-                  {reading ? <><span className="spin" /> Checking the paper…</> : layout ? "Check the paper again" : "Check this paper"}
+                  {reading ? <><span className="spin" /> Reading your paper…</> : layout ? "Read it for me again" : "Read this paper for me"}
                 </button>
                 {layout && (
                   <div className="layout-read">
@@ -1160,7 +1160,7 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
       <p className="muted small">{like ? "Photos" : "Photos of your notes, the board or a textbook page"}: up to {MAX_FILES}. Files: one PDF under 2.5 MB, or Word, PowerPoint or text files.</p>
       {notesFilled(notes) && (
         <div className="notes-on">
-          ✓ {like ? "Past paper added. Now tap \"Check this paper\"." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
+          ✓ {like ? "Past paper added. Now tap \"Read this paper for me\"." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
           <button className="link" onClick={() => setNotes({ text: "", files: [] })}>{like ? "Remove the past paper" : "Clear notes"}</button>
         </div>
       )}
