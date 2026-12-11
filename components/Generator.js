@@ -17,6 +17,7 @@ const DEFAULT_CFG = {
   difficulty: "balanced", competencies: [], values: [], useBlooms: false, blooms: [],
   kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed", source: "curriculum", kind: "strands", paper: null,
   sources: { curriculum: true, notes: false, paper: false },
+  picked: {}, // what the teacher has chosen so far: { grade, area, kind }. Next shows only after a choice.
   mcq: { count: 20, marks: 1 }, structured: { count: 3, marks: 10 },
 };
 const DEFAULT_HEAD = {
@@ -102,10 +103,11 @@ export default function Generator() {
   }
   function chooseKind(k) {
     const on = sourcesOf(cfg);
-    if (k === "full") return applyPaper(cfg.paper && papers?.[cfg.paper] && !papers[cfg.paper].soon ? cfg.paper : firstPaper(papers));
+    const picked = { ...cfg.picked, kind: true };
+    if (k === "full") return applyPaper(cfg.paper && papers?.[cfg.paper] && !papers[cfg.paper].soon ? cfg.paper : firstPaper(papers), { ...cfg, picked });
     setHead((h) => ({ ...h, national: false }));
-    if (k === "like") return set({ kind: "like", sources: { ...on, paper: true } });
-    set({ kind: "strands", sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
+    if (k === "like") return set({ kind: "like", picked, sources: { ...on, paper: true } });
+    set({ kind: "strands", picked, sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
   }
   // After the class or subject changes, a full paper takes that subject's layout, or falls back to a strand test.
   function reclass(patch) {
@@ -131,7 +133,7 @@ export default function Generator() {
   const chooseGrade = (g) => {
     const st = stageOfGrade(g);
     const area = LEARNING_AREAS[st.id].includes(cfg.learningArea) ? cfg.learningArea : LEARNING_AREAS[st.id][0];
-    reclass({ grade: g, includeGrades: [g], topics: [], learningArea: area });
+    reclass({ grade: g, includeGrades: [g], topics: [], learningArea: area, picked: { ...cfg.picked, grade: true } });
   };
 
   const choice = cfg.format !== "mcq" && cfg.structured.choice && cfg.structured.count > 1;
@@ -166,7 +168,15 @@ export default function Generator() {
     if (r.top < 70 || r.top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [step]);
   // What each step is set to, in a few words, for its closed row.
+  // Next shows only once the teacher has made the choice on that step; later steps open after it.
+  const chosen = (n) => n === 1 ? Boolean(cfg.picked.grade && cfg.picked.area)
+    : n === 2 ? Boolean(cfg.picked.kind)
+    : n === 3 ? kind === "like" || (src.on.curriculum && (cfg.topics.length > 0 || cfg.customTopics.trim() !== "")) || (src.on.notes && notesFilled(notes))
+    : true;
+  const canOpen = (n) => Array.from({ length: n - 1 }, (_, i) => i + 1).every(chosen);
   const stepSummary = (n) => {
+    if (n === 1 && !chosen(1)) return "Not chosen yet";
+    if (n === 2 && !chosen(2)) return "Not chosen yet";
     if (n === 1) return `${gradeName(cfg.grade)} · ${cfg.learningArea}${isIndigenous(cfg.learningArea) && cleanLanguage(cfg.language) ? ` (${cleanLanguage(cfg.language)})` : ""}`;
     if (n === 2) {
       if (kind === "full" && papers?.[cfg.paper]) return `Full paper: ${papers[cfg.paper].title} (${papers[cfg.paper].code})`;
@@ -207,12 +217,12 @@ export default function Generator() {
   const stepRow = (n) => {
     const done = n < step;
     return (
-      <button className={`acc-row${done ? " done" : ""}${notYet(n) ? " todo" : ""}`} onClick={() => goStep(n)} aria-label={`${STEPS[n - 1]}: ${stepSummary(n)}. Open`}>
+      <button className={`acc-row${done ? " done" : ""}${notYet(n) ? " todo" : ""}${canOpen(n) ? "" : " locked"}`} disabled={!canOpen(n)} onClick={() => goStep(n)} aria-label={`${STEPS[n - 1]}: ${stepSummary(n)}. Open`}>
         <span className="acc-n">{done ? <Icon name="check" size={15} /> : n}</span>
         <span className="acc-t">
           {done ? <><b>{stepSummary(n)}</b><small>{STEPS[n - 1]}</small></> : <><b>{STEPS[n - 1]}</b><small>{stepSummary(n)}</small></>}
         </span>
-        <span className="acc-change">{done ? "Change" : "Open"}</span>
+        {canOpen(n) && <span className="acc-change">{done ? "Change" : "Open"}</span>}
       </button>
     );
   };
@@ -267,7 +277,8 @@ export default function Generator() {
     const d = prefs("draft");
     if (d?.cfg) {
       made.current = Boolean(d.made);
-      setCfg((c) => ({ ...c, ...d.cfg }));
+      // Drafts from before "picked" existed were already chosen.
+      setCfg((c) => ({ ...c, ...d.cfg, picked: d.cfg.picked || { grade: true, area: true, kind: true } }));
       if (d.head) setHead((h) => ({ ...h, ...d.head }));
       setStep(d.made ? 3 : Math.min(STEPS.length, Math.max(1, d.step || 1)));
       if (d.made || d.step > 1) setBack(d.made ? "again" : "unfinished");
@@ -327,6 +338,8 @@ export default function Generator() {
   async function generate() {
     setError("");
     const fail = (n, m, pt) => { goStep(n); if (pt) setPart(pt); setTimeout(() => setError(m), 0); };
+    if (!chosen(1)) return fail(1, "Pick the grade and the learning area first.");
+    if (!chosen(2)) return fail(2, "Pick what you want to set first.");
     if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
     const src = sourcesOf(cfg);
     if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
@@ -509,7 +522,7 @@ export default function Generator() {
   function openDoc(d) {
     setDoc({ localId: d.localId || uid(), id: d.id, ownerKey: d.ownerKey || d.owner_key, isOnline: d.isOnline ?? d.is_online, config: d.config, paper: d.paper });
     if (d.header) setHead((h) => ({ ...h, ...d.header }));
-    if (d.config) setCfg((c) => { const n = { ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config }; return { ...n, sources: sourcesOf(n) }; });
+    if (d.config) setCfg((c) => { const n = { ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config, picked: { grade: true, area: true, kind: true } }; return { ...n, sources: sourcesOf(n) }; });
     setDrawer(false);
     setEditing(false);
     setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
@@ -608,25 +621,26 @@ export default function Generator() {
           </div>}
           <div className="flip acc">
           {step !== 1 && stepRow(1)}
-          {step === 1 && <Card step={1} error={error} onNext={1 < STEPS.length ? () => goStep(2) : null} title="Class and learning area" sub="Pick the grade and the learning area.">
+          {step === 1 && <Card step={1} error={error} onNext={chosen(1) ? () => goStep(2) : null} wait={cfg.picked.grade ? "Now pick the learning area." : "Pick the grade first."} title="Class and learning area" sub="Pick the grade and the learning area.">
             <Field label="Grade">
               <div className="chips">
                 {STAGES.map((s) => (
                   <div key={s.id} className="chip-group">
                     <span className="chip-label">{s.name}</span>
                     {s.grades.map((g) => (
-                      <button key={g} className={`chip ${cfg.grade === g ? "on" : ""}`} onClick={() => chooseGrade(g)}>{gradeChip(g)}</button>
+                      <button key={g} className={`chip ${cfg.picked.grade && cfg.grade === g ? "on" : ""}`} onClick={() => chooseGrade(g)}>{gradeChip(g)}</button>
                     ))}
                   </div>
                 ))}
               </div>
             </Field>
-            <Field label="Learning area">
-              <select value={cfg.learningArea} onChange={(e) => reclass({ learningArea: e.target.value, topics: [] })}>
+            {cfg.picked.grade && <Field label="Learning area">
+              <select value={cfg.picked.area ? cfg.learningArea : ""} onChange={(e) => reclass({ learningArea: e.target.value, topics: [], picked: { ...cfg.picked, area: true } })}>
+                {!cfg.picked.area && <option value="" disabled>Choose the learning area</option>}
                 {areas.map((a) => <option key={a}>{a}</option>)}
               </select>
-            </Field>
-            {isIndigenous(cfg.learningArea) && (
+            </Field>}
+            {cfg.picked.area && isIndigenous(cfg.learningArea) && (
               <Field label="Language" hint="Pick your language or type it. The whole paper will be written in it.">
                 <input list="indigenous-languages" value={cfg.language || ""} placeholder="e.g. Ekegusii"
                   onChange={(e) => { set({ language: e.target.value }); prefs("language", e.target.value); }} />
@@ -635,7 +649,7 @@ export default function Generator() {
                 </datalist>
               </Field>
             )}
-            {earlierGrades.length > 0 && (
+            {cfg.picked.grade && cfg.picked.area && earlierGrades.length > 0 && (
               <Field label="Also include content from earlier grades" hint="For revision and cumulative tests">
                 <div className="chips">
                   {earlierGrades.map((g) => (
@@ -650,12 +664,12 @@ export default function Generator() {
           </Card>}
 
           {step !== 2 && stepRow(2)}
-          {step === 2 && <Card step={2} error={error} onNext={2 < STEPS.length ? () => goStep(3) : null} title="What do you want to set?" sub="Pick one. You can change everything later.">
+          {step === 2 && <Card step={2} error={error} onNext={chosen(2) ? () => goStep(3) : null} wait="Pick one." title="What do you want to set?" sub="Pick one. You can change everything later.">
             <div className="src-list">
               {KINDS.filter((o) => o.id !== "full" || isJuniorGrade(cfg.grade)).map((o) => {
                 const off = o.id === "full" && !papers;
                 return (
-                  <button key={o.id} className={`fmt src ${kind === o.id ? "on" : ""}`} aria-pressed={kind === o.id} disabled={off} onClick={() => chooseKind(o.id)}>
+                  <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => chooseKind(o.id)}>
                     <span className="src-icon"><Icon name={o.icon} size={22} /></span>
                     <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.hint}</small></span>
                     <span className="tick" aria-hidden="true" />
@@ -709,7 +723,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={3 < STEPS.length ? () => goStep(4) : null} title="Where should the questions come from?" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+          {step === 3 && <Card step={3} error={error} onNext={chosen(3) ? () => goStep(4) : null} wait={src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title="Where should the questions come from?" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
             <div className="src-list">
               {SOURCES.filter((o) => o.id !== "paper").map((o) => (
                 <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
@@ -1155,7 +1169,7 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
 }
 
 // The open step: its number, a plain question as the title, the choices and a Next button.
-function Card({ step, title, sub, children, onNext, foot, error }) {
+function Card({ step, title, sub, children, onNext, foot, error, wait }) {
   return (
     <section className="card acc-open" id={`step-${step}`}>
       <div className="card-head acc-head">
@@ -1165,7 +1179,8 @@ function Card({ step, title, sub, children, onNext, foot, error }) {
       {error && <div className="error" role="alert">{error}</div>}
       {children}
       {foot && <div className="acc-foot last">{foot}</div>}
-      {onNext && <div className="acc-foot"><button className="btn primary" onClick={onNext}>Next <Icon name="right" size={18} /></button></div>}
+      {onNext ? <div className="acc-foot"><button className="btn primary" onClick={onNext}>Next <Icon name="right" size={18} /></button></div>
+        : wait && <p className="acc-wait">{wait}</p>}
     </section>
   );
 }
@@ -1248,27 +1263,48 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
   );
 }
 
+// Google sign-in shows once Fredrick has turned on Google in Supabase and set NEXT_PUBLIC_GOOGLE_SIGNIN=1 in Vercel.
+// The email link stays as a second way in, for teachers without a Google account.
+const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
+
 function Login({ onClose }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
+  const [going, setGoing] = useState(false);
+  const [byEmail, setByEmail] = useState(!GOOGLE_ON);
   async function send() {
     setErr("");
     const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + BASE } });
     if (error) setErr(error.message); else setSent(true);
   }
+  async function google() {
+    setErr("");
+    setGoing(true);
+    // The form is already kept on this device, so the teacher comes back to the same step.
+    const { error } = await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + BASE } });
+    if (error) { setGoing(false); setErr("Google sign-in did not work. Try again, or use your email below."); setByEmail(true); }
+  }
   return (
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>Sign in — free</h2>
-        <p className="muted">Keep every paper you generate and see online test results from any device. No password: we email you a sign-in link.</p>
-        {sent ? <p className="ok">Check {email} and tap the link to sign in.</p> : (
-          <>
-            <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            {err && <p className="error">{err}</p>}
-            <button className="btn primary" onClick={send} disabled={!email.includes("@")}>Email me a sign-in link</button>
-          </>
+        <p className="muted">Keep every paper you make and see online test results on any phone or computer. No password needed.</p>
+        {GOOGLE_ON && (
+          <button className="btn google-btn" onClick={google} disabled={going}>
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            <span>{going ? "Opening Google…" : "Continue with Google"}</span>
+          </button>
         )}
+        {err && <p className="error">{err}</p>}
+        {GOOGLE_ON && !byEmail && <button className="link" onClick={() => setByEmail(true)}>No Google account? Use your email</button>}
+        {byEmail && (sent ? <p className="ok">Check {email} and tap the link to sign in.</p> : (
+          <>
+            {GOOGLE_ON && <p className="or"><span>or use your email</span></p>}
+            <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button className={`btn ${GOOGLE_ON ? "" : "primary"}`} onClick={send} disabled={!email.includes("@")}>Email me a sign-in link</button>
+          </>
+        ))}
         <button className="link" onClick={onClose}>Close</button>
       </div>
     </div>

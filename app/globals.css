@@ -999,3 +999,14 @@ details.more[open] { padding-bottom: 8px; }
 .first.first-paper .first-points { flex-direction: column; gap: 6px; text-align: left; }
 .first.first-paper .sample-btn { min-width: 300px; }
 @media (min-width: 901px) { .first.first-side { display: none; } }
+
+/* Next shows only after a choice; until then a short line says what to do. Later steps stay shut. */
+.acc-wait { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; text-align: right; }
+.acc-row.locked { cursor: default; opacity: .6; }
+.acc-row.locked:hover { background: var(--card); border-color: var(--line); }
+
+/* Google sign-in button (Google's own colours on white, as Google asks). */
+.google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 600; min-height: 46px; }
+.google-btn:hover { background: #f6f8f7; }
+.modal .or { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.modal .or::before, .modal .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
