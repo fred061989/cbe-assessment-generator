@@ -1012,3 +1012,41 @@ details.more[open] { padding-bottom: 8px; }
 /* The past paper is read on its own: a spinner while it is checked. */
 .layout-wait { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--green-soft); color: var(--green-dark); font-weight: 600; }
 .layout-wait .spin { border-color: rgba(18, 122, 74, .25); border-top-color: var(--green); }
+
+/* ---------- Green welcome band (design A, Dec 2026): only the test maker below it. ---------- */
+.band { position: relative; overflow: hidden; color: #fff; padding: 24px 16px 76px;
+  background: radial-gradient(circle at 85% 10%, rgba(92, 194, 122, .35), transparent 45%), linear-gradient(160deg, #0f6a41, #0a3d26); }
+.band::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 26px); }
+.band-in { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; }
+.band-kicker { display: inline-block; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.band h1 { font-size: 29px; line-height: 1.12; margin: 12px 0 8px; letter-spacing: -.02em; font-weight: 800; color: #fff; }
+.band h1 em { font-style: normal; color: #ffd666; }
+.band-lede { color: #d6efdf; font-size: 15px; margin: 0 0 14px; max-width: 560px; }
+.band-pts { display: flex; flex-wrap: wrap; gap: 8px; }
+.band-pts span { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.12); padding: 6px 10px; border-radius: 999px; font-size: 12.5px; }
+.band-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; background: #f2b632; color: #2c2000; font: inherit; font-weight: 800; font-size: 15px; padding: 12px 18px; border: 0; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+.band-cta:hover { background: #f6c24e; }
+.band-cta:disabled { opacity: .8; cursor: wait; }
+.band-art { display: none; }
+.layout.on-band { margin-top: -60px; position: relative; z-index: 2; }
+.layout.on-band .acc-open { box-shadow: 0 12px 32px rgba(0,0,0,.12); }
+.layout.on-band .progress { background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.bp { position: relative; width: 270px; height: 340px; background: #fffdf7; border-radius: 6px; padding: 18px; color: #222; font-family: "Times New Roman", "Liberation Serif", serif; transform: rotate(-4deg); box-shadow: 0 18px 40px rgba(0,0,0,.3); }
+.bp-back { position: absolute; inset: 0; z-index: -1; background: #fff; border-radius: 6px; transform: rotate(7deg) translate(18px, 6px); box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+.bp-sch { font-weight: 700; font-size: 12px; text-align: center; }
+.bp-ttl { font-size: 9.5px; text-align: center; margin: 3px 0 6px; }
+.bp-nm { display: flex; justify-content: space-between; font-size: 9px; border-bottom: 1px dotted #999; padding-bottom: 5px; margin-bottom: 4px; }
+.bp-q { font-size: 9.5px; margin-top: 8px; }
+.bp-o { display: flex; gap: 12px; font-size: 9px; margin-top: 3px; color: #444; }
+.bp-l { border-bottom: 1px dotted #aaa; height: 9px; }
+.bp-tag { position: absolute; left: -28px; top: 150px; display: inline-flex; align-items: center; gap: 4px; background: #fff; color: var(--green); font: 800 11.5px system-ui, sans-serif; padding: 6px 10px; border-radius: 10px; transform: rotate(-2deg); box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+.bp-badge { position: absolute; right: -24px; bottom: 30px; background: #f2b632; color: #3a2a00; font: 800 12px system-ui, sans-serif; padding: 7px 11px; border-radius: 999px; transform: rotate(4deg); box-shadow: 0 6px 14px rgba(0,0,0,.2); }
+@media (min-width: 901px) {
+  .band { padding: 40px 24px 100px; }
+  .band-in { display: grid; grid-template-columns: 1.3fr .7fr; align-items: center; gap: 24px; padding: 0 24px; }
+  .band h1 { font-size: 44px; }
+  .band-lede { font-size: 18px; }
+  .band-art { display: grid; place-items: center; }
+  .layout.on-band { margin-top: -84px; }
+}
+@media (max-width: 360px) { .band h1 { font-size: 26px; } }

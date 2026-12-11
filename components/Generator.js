@@ -256,18 +256,6 @@ export default function Generator() {
       setSampleBusy(false);
     }
   }
-  const firstVisit = ready && !back && !lastPaper && !doc;
-  // Phone: under the title. Laptop: in the empty space where the paper will appear.
-  const firstStrip = (where) => (
-    <div className={`first ${where}`}>
-              <ul className="first-points">
-                <li><Icon name="check" size={16} />Follows the strands you have taught</li>
-                <li><Icon name="check" size={16} />Download in Word or PDF</li>
-                <li><Icon name="check" size={16} />Learners can do it online, and it's marked for you</li>
-              </ul>
-              <button className="sample-btn" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /><span>{sampleBusy ? "Opening…" : "See a sample paper"}</span><Icon name="right" size={16} /></button>
-            </div>
-  );
   function closeSample() {
     setSample(null);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -615,10 +603,24 @@ export default function Generator() {
         </div>
       </header>
 
-      <main className="layout">
+      {/* The green welcome band on step 1 (Fredrick chose design A, Dec 2026). The steps start on its edge. */}
+      {step === 1 && !doc && !sample && (
+        <section className="band">
+          <div className="band-in">
+            <div className="band-text">
+              <span className="band-kicker">For Kenyan CBE teachers · PP1 to Grade 12</span>
+              <h1>Your next test, <em>ready before break time.</em></h1>
+              <p className="band-lede">A full paper with its marking scheme, set on the strands you have taught. No account needed.</p>
+              <div className="band-pts"><span><Icon name="check" size={15} /> Word or PDF</span><span><Icon name="check" size={15} /> Learners do it online</span><span><Icon name="check" size={15} /> Marked for you</span></div>
+              <button className="band-cta" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /> {sampleBusy ? "Opening…" : "See a sample paper"}</button>
+            </div>
+            <BandPaper />
+          </div>
+        </section>
+      )}
+      <main className={`layout${step === 1 && !doc && !sample ? " on-band" : ""}`}>
         <div className="form" ref={formRef}>
-          {step === 1 && <div className="hero"><h1>Set a CBE test in a minute</h1><p className="lede">With its marking scheme, from the curriculum. No account needed.</p>
-            {firstVisit && firstStrip("first-side")}</div>}
+
 
 
           <div className="progress" aria-label={`Step ${step} of ${STEPS.length}`}>
@@ -884,9 +886,9 @@ export default function Generator() {
             <div className="empty">
               <div className="empty-paper" />
               <p>Your paper and marking scheme will appear here.</p>
-              {firstVisit ? firstStrip("first-paper") : <ul>
+              <ul>
                 <li>Download as PDF or Word</li><li>Edit any question</li><li>Share on WhatsApp</li><li>Let learners take it online — auto-marked</li>
-              </ul>}
+              </ul>
             </div>
           ) : (
             <>
@@ -1181,6 +1183,30 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
 }
 
 // The open step: its number, a plain question as the title, the choices and a Next button.
+// A drawn exam paper for the welcome band: our own drawing, a made-up school, never a real paper.
+function BandPaper() {
+  return (
+    <div className="band-art" aria-hidden="true">
+      <div className="bp">
+        <div className="bp-back" />
+        <div className="bp-sch">MWANGAZA HILLS SCHOOL</div>
+        <div className="bp-ttl">END OF TERM 3 ASSESSMENT · GRADE 7 · INTEGRATED SCIENCE</div>
+        <div className="bp-nm"><span>Name: ....................</span><span>Adm No: ........</span></div>
+        <div className="bp-q">1. Which of these is a mixture?</div>
+        <div className="bp-o"><span>A. Salt</span><span>B. Soil</span><span>C. Water</span><span>D. Gold</span></div>
+        <div className="bp-q">2. Which method separates sand from water?</div>
+        <div className="bp-o"><span>A. Filtering</span><span>B. Sieving</span><span>C. Boiling</span></div>
+        <div className="bp-q">3. Name two ways of separating a mixture. (2 marks)</div>
+        <div className="bp-l" /><div className="bp-l" />
+        <div className="bp-q">4. Explain why we boil drinking water. (2 marks)</div>
+        <div className="bp-l" /><div className="bp-l" />
+        <span className="bp-tag"><Icon name="check" size={13} /> Marking scheme</span>
+        <span className="bp-badge">Word · PDF</span>
+      </div>
+    </div>
+  );
+}
+
 function Card({ step, title, sub, children, onNext, foot, error, wait }) {
   return (
     <section className="card acc-open" id={`step-${step}`}>
