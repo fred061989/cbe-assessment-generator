@@ -613,6 +613,7 @@ export default function Generator() {
               <p className="band-lede">A full paper with its marking scheme, set on the strands you have taught. No account needed.</p>
               <div className="band-pts"><span><Icon name="check" size={15} /> Word or PDF</span><span><Icon name="check" size={15} /> Learners do it online</span><span><Icon name="check" size={15} /> Marked for you</span></div>
               <button className="band-cta" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /> {sampleBusy ? "Opening…" : "See a sample paper"}</button>
+              <button className="band-link" onClick={openSample} disabled={sampleBusy}>{sampleBusy ? "Opening…" : "See a sample paper →"}</button>
             </div>
             <BandPaper />
           </div>

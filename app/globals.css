@@ -1050,3 +1050,24 @@ details.more[open] { padding-bottom: 8px; }
   .layout.on-band { margin-top: -84px; }
 }
 @media (max-width: 360px) { .band h1 { font-size: 26px; } }
+
+/* Phone: the grade is the first thing a teacher sees. The band shrinks to the headline and a small sample link,
+   and the step 1 card starts right on its edge. Laptop: a shorter band so the grades show without scrolling. */
+.band-link { display: none; }
+@media (max-width: 900px) {
+  .band { padding: 14px 16px 52px; }
+  .band-kicker, .band-lede, .band-pts, .band-cta { display: none; }
+  .band h1 { font-size: 22px; margin: 0 0 4px; }
+  .band-link { display: inline; background: none; border: 0; padding: 0; color: #ffd666; font: inherit; font-weight: 700; font-size: 14px; text-decoration: underline; cursor: pointer; }
+  .layout.on-band { margin-top: -44px; }
+  .layout.on-band .progress { display: none; } /* phone */
+}
+@media (min-width: 901px) {
+  .band { padding: 26px 24px 84px; }
+  .band h1 { font-size: 38px; margin: 10px 0 6px; }
+  .band-lede { margin-bottom: 10px; }
+  .band-cta { margin-top: 12px; padding: 10px 16px; }
+  .bp { width: 230px; height: 290px; padding: 14px; }
+  .layout.on-band { margin-top: -70px; }
+}
+.layout.on-band .progress { display: none; }
