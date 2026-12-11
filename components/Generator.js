@@ -1264,7 +1264,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
 }
 
 // Google sign-in shows once Fredrick has turned on Google in Supabase and set NEXT_PUBLIC_GOOGLE_SIGNIN=1 in Vercel.
-// The email link stays as a second way in, for teachers without a Google account.
+// Fredrick, Dec 2026: Google only once it is on. The email link is used only until then.
 const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
 
 function Login({ onClose }) {
@@ -1272,7 +1272,6 @@ function Login({ onClose }) {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
   const [going, setGoing] = useState(false);
-  const [byEmail, setByEmail] = useState(!GOOGLE_ON);
   async function send() {
     setErr("");
     const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + BASE } });
@@ -1283,7 +1282,7 @@ function Login({ onClose }) {
     setGoing(true);
     // The form is already kept on this device, so the teacher comes back to the same step.
     const { error } = await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + BASE } });
-    if (error) { setGoing(false); setErr("Google sign-in did not work. Try again, or use your email below."); setByEmail(true); }
+    if (error) { setGoing(false); setErr("Google sign-in did not work. Please try again."); }
   }
   return (
     <div className="overlay" onClick={onClose}>
@@ -1297,12 +1296,10 @@ function Login({ onClose }) {
           </button>
         )}
         {err && <p className="error">{err}</p>}
-        {GOOGLE_ON && !byEmail && <button className="link" onClick={() => setByEmail(true)}>No Google account? Use your email</button>}
-        {byEmail && (sent ? <p className="ok">Check {email} and tap the link to sign in.</p> : (
+        {!GOOGLE_ON && (sent ? <p className="ok">Check {email} and tap the link to sign in.</p> : (
           <>
-            {GOOGLE_ON && <p className="or"><span>or use your email</span></p>}
             <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className={`btn ${GOOGLE_ON ? "" : "primary"}`} onClick={send} disabled={!email.includes("@")}>Email me a sign-in link</button>
+            <button className="btn primary" onClick={send} disabled={!email.includes("@")}>Email me a sign-in link</button>
           </>
         ))}
         <button className="link" onClick={onClose}>Close</button>
