@@ -1008,3 +1008,7 @@ details.more[open] { padding-bottom: 8px; }
 /* Google sign-in button (Google's own colours on white, as Google asks). */
 .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 600; min-height: 46px; }
 .google-btn:hover { background: #f6f8f7; }
+
+/* The past paper is read on its own: a spinner while it is checked. */
+.layout-wait { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--green-soft); color: var(--green-dark); font-weight: 600; }
+.layout-wait .spin { border-color: rgba(18, 122, 74, .25); border-top-color: var(--green); }

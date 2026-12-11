@@ -315,11 +315,18 @@ export default function Generator() {
   const [showOwn, setShowOwn] = useState(false);
   const [showVals, setShowVals] = useState(false);
   const [reading, setReading] = useState(false);
+  // The past paper is read on its own once it is added (Fredrick, Dec 2026): no button to tap.
+  // A newer upload cancels an older reading, so only the latest paper fills the form.
+  const readSeq = useRef(0);
+  const [readFailed, setReadFailed] = useState(false);
   async function readLayout() {
+    const mine = ++readSeq.current;
     setError("");
+    setReadFailed(false);
     setReading(true);
     try {
       const { layout: l } = await api("/api/generate", { method: "POST", body: { analyze: true, config: withSources(cfg), model: notesPayload(model) } });
+      if (mine !== readSeq.current) return;
       const patch = { difficulty: l.level || cfg.difficulty, paperTopics: (l.topics || []).join("; ") };
       const sMarks = l.structuredCount ? Math.min(30, Math.max(2, Math.round((l.structuredTotal || l.structuredCount * 10) / l.structuredCount))) : cfg.structured.marks;
       if (l.mcqCount && l.structuredCount) Object.assign(patch, { format: "mixed", mcq: { count: l.mcqCount, marks: Math.min(5, l.mcqMarks || 1) }, structured: { count: l.structuredCount, marks: sMarks } });
@@ -329,11 +336,17 @@ export default function Generator() {
       setHead((h) => ({ ...h, ...(l.minutes ? { minutes: l.minutes } : {}), ...(l.title ? { examTitle: l.title } : {}) }));
       setLayout(l);
     } catch (e) {
-      setError(e.message);
+      if (mine === readSeq.current) { setError(e.message); setReadFailed(true); }
     } finally {
-      setReading(false);
+      if (mine === readSeq.current) setReading(false);
     }
   }
+  // Wait a moment after the last page is added (a teacher may add several photos), then read.
+  useEffect(() => {
+    if (kind !== "like" || !notesFilled(model) || layout || readFailed) return;
+    const t = setTimeout(readLayout, 1500);
+    return () => clearTimeout(t);
+  }, [model, kind, layout, readFailed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function generate() {
     setError("");
@@ -688,12 +701,11 @@ export default function Generator() {
                 </div>
               </Field>
             )}
-            {kind === "like" && <NotesBox notes={model} setNotes={(n) => { setModel(n); setLayout(null); }} other={notes} onError={flash} like />}
+            {kind === "like" && <NotesBox notes={model} setNotes={(n) => { readSeq.current++; setReading(false); setReadFailed(false); setModel(n); setLayout(null); }} other={notes} onError={flash} like />}
             {kind === "like" && notesFilled(model) && (
               <div className="layout-box">
-                <button className="btn primary" onClick={readLayout} disabled={reading}>
-                  {reading ? <><span className="spin" /> Reading your paper…</> : layout ? "Read it for me again" : "Read this paper for me"}
-                </button>
+                {reading || !layout && !readFailed ? <p className="layout-wait"><span className="spin" /> Checking the paper…</p>
+                  : readFailed && <button className="btn" onClick={readLayout}>Try again</button>}
                 {layout && (
                   <div className="layout-read">
                     <p>{layout.summary}</p>
@@ -715,7 +727,7 @@ export default function Generator() {
                       </Field>
                     )}
                     {layout.structuredCount > 0 && layout.structuredTotal % layout.structuredCount !== 0 && <p className="muted small">In the new paper, each written question gets the same marks ({cfg.structured.marks}), so the total may differ a little. You can change the marks of each part after the paper is made.</p>}
-                    <p className="muted small">We have set the number of questions, marks and time in the form. Check them in step 5, then make the paper. The questions will be new, on the same work.</p>
+                    <p className="muted small">We have set the number of questions, marks and time in the form. Check them in step 4, then make the paper. The questions will be new, on the same work.</p>
                   </div>
                 )}
               </div>
@@ -1160,7 +1172,7 @@ function NotesBox({ notes, setNotes, other, onError, indigenous, both, like }) {
       <p className="muted small">{like ? "Photos" : "Photos of your notes, the board or a textbook page"}: up to {MAX_FILES}. Files: one PDF under 2.5 MB, or Word, PowerPoint or text files.</p>
       {notesFilled(notes) && (
         <div className="notes-on">
-          ✓ {like ? "Past paper added. Now tap \"Read this paper for me\"." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
+          ✓ {like ? "Past paper added." : both ? "Your notes will be used with the sub-strands you ticked." : "Questions will be set from your notes."}{" "}
           <button className="link" onClick={() => setNotes({ text: "", files: [] })}>{like ? "Remove the past paper" : "Clear notes"}</button>
         </div>
       )}
