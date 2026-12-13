@@ -109,3 +109,9 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - Paper 1 names: `paperCast` shuffles WOMEN and MEN (30 each) and the reading subjects for every paper; each batch gets its own 4+4 names (`castNote`), with Mama/Bi for women and Mzee/Baba/Bwana for men.
 - Paper 1 passages have NO titles (Fredrick's rule): the prompt says so and `groupPassages(..., noTitles)` drops any title.
 - Every AI call logs `{"event":"ai_usage", step, model, input, output}` in the Vercel logs, to measure the cost of each step.
+
+## Full papers with two sections (Maths 903 etc.)
+- Up to 25 written questions (was capped at 15, which cut 903 to 15 of 20).
+- Section B is written after Section A and sees its stems (`c.sectionA`), so ideas are not repeated.
+- Parallel batches each get their own slice of the ticked sub-strands (round robin); a section that comes back short is topped up once.
+- Written questions: one situation per question; every part about it.
