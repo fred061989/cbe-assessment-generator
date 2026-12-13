@@ -224,18 +224,6 @@ export default function Generator() {
       {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Pay and make my paper</>}
     </button>
   );
-  // Step 3 ends with one big button that makes the paper with the usual settings (Fredrick, Dec 2026).
-  // "More settings" opens step 4 for anyone who wants to change them.
-  const makeNow = (
-    <div className="make-now">
-      <button className="btn primary big make" onClick={generate} disabled={loading}>
-        {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Pay and make my paper</>}
-      </button>
-      {!loading && <p className="usual">Usual settings: {(DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix").toLowerCase()} · {cfg.format === "structured" ? `${cfg.structured.count} written` : cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : `${cfg.mcq.count} multiple choice + ${cfg.structured.count} written`} · {plannedTotal} marks</p>}
-      {!loading && <button className="linkbtn more-set" onClick={() => goStep(4)}>More settings ›</button>}
-      {!loading && <button className="linkbtn more-set" onClick={async () => { if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }}>See a sample of this paper ›</button>}
-    </div>
-  );
   // Step 2: once the class and paper are chosen, the teacher can see a sample of that paper before going on.
   const sampleLink = (
     <button className="linkbtn see-sample" onClick={async () => { if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }}>
@@ -810,7 +798,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title={kind === "full" ? "What have you taught?" : "Where should the questions come from?"} sub={kind === "full" ? "The paper keeps its usual layout. Its questions come only from what you tick." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+          {step === 3 && <Card step={3} error={error} onNext={chosen(3) ? () => goStep(4) : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title={kind === "full" ? "What have you taught?" : "Where should the questions come from?"} sub={kind === "full" ? "The paper keeps its usual layout. Its questions come only from what you tick." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
             <>
             <div className="src-list">
               {SOURCES.filter((o) => o.id !== "paper").map((o) => (
@@ -842,7 +830,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 4 && stepRow(4)}
-          {step === 4 && <Card step={4} error={error} onNext={null} foot={makeButton} title="Check and make your paper" sub="These are the usual settings. Change any you want.">
+          {step === 4 && <Card step={4} error={error} onNext={null} foot={<>{makeButton}{sampleLink}</>} title="Check and make your paper" sub="These are the usual settings. Change any you want.">
             <div className="chk">
               {PARTS.map(([id, label]) => (
                 <div key={id} className={`chk-part${part === id ? " open" : ""}`} id={`part-${id}`}>
@@ -1058,7 +1046,7 @@ function whenSaved(iso) {
 }
 
 // ---------- The form's steps ----------
-const STEPS = ["Class and learning area", "Paper type", "What you have taught", "More settings"];
+const STEPS = ["Class and learning area", "Paper type", "What you have taught", "Check and make"];
 // The last step shows the usual settings; each opens in place when the teacher taps "Change".
 const PARTS = [["hard", "How hard"], ["format", "Format"], ["cover", "Cover page"]];
 const STEP_LEFT = ["4 short steps", "3 steps left", "2 steps left", "Last step"];
