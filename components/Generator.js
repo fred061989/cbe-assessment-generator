@@ -8,7 +8,7 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
-import { firstPaper, isJuniorGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
+import { firstPaper, hasFullPapers, isKpseaGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
@@ -701,12 +701,12 @@ export default function Generator() {
           {step !== 2 && stepRow(2)}
           {step === 2 && <Card step={2} error={error} onNext={chosen(2) ? () => goStep(3) : null} wait="Pick one." title="What do you want to set?" sub="Pick one. You can change everything later.">
             <div className="src-list">
-              {KINDS.filter((o) => o.id !== "full" || isJuniorGrade(cfg.grade)).map((o) => {
+              {KINDS.filter((o) => o.id !== "full" || hasFullPapers(cfg.grade)).map((o) => {
                 const off = o.id === "full" && !papers;
                 return (
                   <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => chooseKind(o.id)}>
                     <span className="src-icon"><Icon name={o.icon} size={22} /></span>
-                    <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.hint}</small></span>
+                    <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.hint}</small></span>
                     <span className="tick" aria-hidden="true" />
                   </button>
                 );
