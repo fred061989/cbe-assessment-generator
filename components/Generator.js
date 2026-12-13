@@ -684,10 +684,12 @@ export default function Generator() {
             <div className="band-text">
               <span className="band-kicker">For Kenyan CBE teachers · PP1 to Grade 12</span>
               <h1>Your next test, <em>ready before break time.</em></h1>
-              <p className="band-lede">A full paper with its marking scheme, set on the strands you have taught. No account needed.</p>
-              <div className="band-pts"><span><Icon name="check" size={15} /> Word or PDF</span><span><Icon name="check" size={15} /> Learners do it online</span><span><Icon name="check" size={15} /> Marked for you</span></div>
-              <button className="band-cta" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /> {sampleBusy ? "Opening…" : "See a sample paper"}</button>
-              <button className="band-link" onClick={openSample} disabled={sampleBusy}>{sampleBusy ? "Opening…" : "See a sample paper →"}</button>
+              <p className="band-lede">A full exam paper and its marking scheme, set only on the strands you have taught.</p>
+              <div className="band-pts"><span><Icon name="check" size={15} /> Follows the CBE curriculum</span><span><Icon name="check" size={15} /> Marking scheme included</span><span><Icon name="check" size={15} /> Word or PDF</span><span className="pt-more"><Icon name="check" size={15} /> Learners can do it online</span></div>
+              <div className="band-acts">
+                <button className="band-start" onClick={() => document.getElementById("step-1")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Start my paper <Icon name="right" size={18} /></button>
+                <button className="band-cta" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={18} /> {sampleBusy ? "Opening…" : "See a sample paper"}</button>
+              </div>
             </div>
             <BandPaper />
           </div>
