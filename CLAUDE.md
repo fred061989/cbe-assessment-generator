@@ -127,6 +127,6 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - Drawn before writing: at most half of a section or plan part, on the ticked sub-strands, least used first.
   Plan papers: one story per comprehension batch (at most half its questions), half the grammar questions.
   Puzzles are saved but not drawn yet.
-- Library questions carry `meta.bankId`, skip the AI checker, and the paper banner says how many came from the
-  library. A signed-in teacher never gets the same one twice; nothing is stored for teachers not signed in.
+- Library questions carry `meta.bankId`, skip the AI checker (they were checked when first set). Teachers are not
+  told which questions came from the library (Fredrick's choice). A signed-in teacher never gets the same one twice; nothing is stored for teachers not signed in.
 - Remaking a library question marks it down (`bad`); after 2 it is not used again.

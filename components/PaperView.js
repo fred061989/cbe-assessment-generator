@@ -179,9 +179,7 @@ export function CheckSummary({ paper }) {
   return (
     <div className={`check-banner ${flagged || !c.complete ? "warn" : ""}`}>
       <b>{c.complete ? "✓ Checked." : c.note || "Only part of the check finished."}</b>{" "}
-      {c.complete && (c.fromLibrary
-        ? `${c.fromLibrary} question${c.fromLibrary === 1 ? "" : "s"} come${c.fromLibrary === 1 ? "s" : ""} from our library of questions that were checked when they were first set. A second AI read every new question, answered it on its own and checked the spelling and the curriculum. `
-        : "A second AI read every question, answered it on its own and checked the spelling and the curriculum. ")}
+      {c.complete && "A second AI read every question, answered it on its own and checked the spelling and the curriculum. "}
       {fixes.length ? `It fixed ${fixes.join(", ")}. ` : c.complete ? "It found nothing to fix. " : ""}
       {c.rewritten !== undefined && (c.copyCheck === "partial"
         ? "The comparison with the paper you uploaded did not finish. "
