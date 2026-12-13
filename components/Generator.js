@@ -786,7 +786,7 @@ export default function Generator() {
               : strandTree())}
             {src.on.curriculum && slots && cfg.topics.length > 0 && (
               <div className="slot-check"><b>The parts of this paper</b>
-                <ul>{slots.map((sl) => { const k = cfg.topics.filter(sl.test).length; return <li key={sl.id} className={k ? "ok" : "miss"}><span aria-hidden="true">{k ? "✓" : "!"}</span> {sl.label}: {k ? `${k} ticked sub-strand${k === 1 ? "" : "s"}` : "nothing ticked for it. It will test the basic skills for this grade."}</li>; })}</ul>
+                <ul>{slots.map((sl) => { const k = cfg.topics.filter(sl.test).length; return <li key={sl.id} className={k ? "ok" : "miss"}><span aria-hidden="true">{k ? "✓" : "!"}</span> {sl.label}: {k ? `${k} ticked sub-strand${k === 1 ? "" : "s"}` : (sl.keep ? "nothing ticked for it. The tool will write a simple one on the themes you ticked." : "nothing ticked for it. It will test the basic skills for this grade.")}</li>; })}</ul>
               </div>
             )}
             {src.on.curriculum && kind === "full" && !slots && cfg.topics.length > 0 && cfg.topics.length < 3 && <p className="muted small">You ticked {cfg.topics.length} sub-strand{cfg.topics.length === 1 ? "" : "s"}. All {questionCount} questions will come from {cfg.topics.length === 1 ? "it" : "them"}.</p>}
