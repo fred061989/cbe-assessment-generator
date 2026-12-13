@@ -1,4 +1,5 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
+import { hasSample, keepSample } from "@/lib/library";
 import { checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
 
@@ -73,7 +74,11 @@ export async function POST(req) {
         ? `You have reached today's free limit of ${rl.limit} papers. Please try again tomorrow.`
         : `You have used your ${rl.limit} free papers for this year. Buying more papers is coming soon.`, limit: true }, 429));
     }
-    const paper = await generatePaper(config, { notes, model, userId: user?.id });
+    // The owner's first paper from the curriculum for a class becomes its free sample paper (read only).
+    const fromCurriculum = !notes && !model && (config.source || "curriculum") === "curriculum" && !String(config.customTopics || "").trim();
+    const sample = isOwner(user) && fromCurriculum && !(await hasSample(config));
+    const paper = await generatePaper(config, { notes, model, userId: user?.id, sample });
+    if (sample) await keepSample(config, paper).catch(() => {});
     // Counted only once the paper is made: a paper that fails does not use up a free paper.
     await rl.log().catch((e) => console.error("free papers: log failed", e.message));
     return withDevice(json({ paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}) }));

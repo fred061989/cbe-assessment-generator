@@ -103,6 +103,10 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
   `samplesFor`): the same 5 each time, marked `sample` and never put into papers. Remaking one question stays free,
   capped by QUESTION_LIMIT a day per network (default 40). OPEN_SETTING=1 reopens free setting with FREE_PAPERS a year
   per device (cookie `eid`). Planned prices: pay per paper; signed in: 10 papers for 200 KES.
+- Sample papers (table `sample_papers`): the owner's first curriculum paper for a class and paper type (`sampleKey`:
+  the full paper id, or "own") becomes its free sample. It takes nothing from the library and adds nothing to it.
+  Teachers see the whole sample paper and scheme, read only (no buttons, no text selection, blank when printed).
+  With no sample paper for a class, /api/samples falls back to 5 library sample questions.
 
 ## Cost: papers on Haiku 5.5
 - Target: about 5 shillings ($0.05) a full paper. Sonnet 5.5 cost about $0.90 a paper.

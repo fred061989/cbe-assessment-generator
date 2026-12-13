@@ -290,10 +290,15 @@ export default function Generator() {
   // Setting a paper is paid: before paying, a teacher sees free sample questions for the class they chose.
   async function openClassSamples(c) {
     try {
-      const q = new URLSearchParams({ area: c.learningArea, grade: String(c.grade), lang: c.language || "" });
-      const { questions } = await api(`/api/samples?${q}`);
-      if (!questions?.length) return false;
-      setSample({
+      const q = new URLSearchParams({ area: c.learningArea, grade: String(c.grade), lang: c.language || "", paper: c.kind === "full" && c.paper ? c.paper : "own" });
+      const { questions, paper, config } = await api(`/api/samples?${q}`);
+      if (!paper && !questions?.length) return false;
+      setSample(paper ? {
+        library: true, whole: true,
+        config: { ...config, grade: c.grade, learningArea: c.learningArea, language: c.language },
+        header: { ...head, school: "", examTitle: "Sample paper" },
+        paper,
+      } : {
         library: true,
         config: { grade: c.grade, learningArea: c.learningArea, language: c.language },
         header: { examTitle: "Sample questions", minutes: 0, showName: false, showAdm: false, showClass: false, showDate: false, showRubric: false },
@@ -945,10 +950,10 @@ export default function Generator() {
 
         <div className={`preview${doc || sample ? "" : " is-empty"}`} ref={previewRef}>
           {!doc && sample ? (
-            <div className="sample-view">
+            <div className={`sample-view${sample.library ? " view-only" : ""}`} onCopy={(e) => sample.library && e.preventDefault()} onContextMenu={(e) => sample.library && e.preventDefault()}>
               <div className="sample-bar">
                 {sample.library
-                  ? <p><b>Sample questions:</b> {gradeName(sample.config.grade)} {areaLabel(sample.config)}, so you can see the quality. Tap Marking scheme to see the answers. Setting your own paper is paid: payment by M-Pesa is coming soon.</p>
+                  ? <p><b>{sample.whole ? "Sample paper" : "Sample questions"}:</b> {gradeName(sample.config.grade)} {areaLabel(sample.config)}, so you can see the quality. You can read it and its marking scheme, but not download, print or share it. Setting your own paper is paid: payment by M-Pesa is coming soon.</p>
                   : <p><b>This is a sample paper:</b> Grade 9 English, Paper 1. Your paper will follow the class and the strands you choose.</p>}
                 <button className="btn" onClick={closeSample}>Close</button>
               </div>

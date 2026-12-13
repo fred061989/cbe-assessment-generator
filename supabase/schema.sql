@@ -102,3 +102,18 @@ create index if not exists generation_log_kind_idx on public.generation_log (ip_
 
 -- Free sample questions (lib/library.js samplesFor): shown before a teacher pays, never put into papers.
 alter table public.question_bank add column if not exists sample boolean not null default false;
+
+-- Sample papers (lib/library.js): one whole paper per class and paper type, shown free and read only before a
+-- teacher pays. The first paper the owner sets from the curriculum for that class becomes its sample.
+create table if not exists public.sample_papers (
+  id          uuid primary key default gen_random_uuid(),
+  area        text not null,
+  grade       text not null,
+  lang        text not null default '',
+  paper_key   text not null,               -- the full paper (e.g. 903) or 'own'
+  config      jsonb not null,
+  paper       jsonb not null,
+  created_at  timestamptz not null default now(),
+  unique (area, grade, lang, paper_key)
+);
+alter table public.sample_papers enable row level security;

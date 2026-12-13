@@ -1176,3 +1176,7 @@ details.more[open] { padding-bottom: 8px; }
 .slot-check li { margin: 3px 0; }
 .slot-check li.ok span { color: #1f7a3a; font-weight: 700; }
 .slot-check li.miss span { color: #b45309; font-weight: 700; }
+
+/* Free sample papers are for reading only: no copying, and printing gives a blank page. */
+.sample-view.view-only { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media print { body:has(.sample-view.view-only) { display: none !important; } }
