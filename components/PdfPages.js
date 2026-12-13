@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BASE } from "@/lib/base";
+import { useFullScreen } from "@/lib/fullScreen";
 
 // Sizes in the large view, as parts of the screen width. On a phone the middle one makes the words
 // about as big as on a printed page.
@@ -80,11 +81,13 @@ export default function PdfPages({ doc, mode }) {
   );
 }
 
-// One page, large, over the whole screen. Scroll to move around it; - and + change the size.
+// One page, large, on the whole screen (real full screen where the phone allows it). Scroll to move around it; - and + change the size.
 function PageZoom({ pdf, n, pages, onPage, onClose }) {
   const holder = useRef(null);
   const scroller = useRef(null);
-  const [zoom, setZoom] = useState(() => (typeof window !== "undefined" && window.innerWidth < 700 ? 1 : 0));
+  const view = useRef(null);
+  useFullScreen(view, onClose); // the phone's back button leaves full screen and closes the page
+  const [zoom, setZoom] = useState(0); // starts with the whole width of the page on the screen
   const [busy, setBusy] = useState(true);
   useEffect(() => {
     const key = (e) => {
@@ -102,7 +105,9 @@ function PageZoom({ pdf, n, pages, onPage, onClose }) {
     (async () => {
       setBusy(true);
       try {
-        const fit = Math.min((scroller.current?.clientWidth || window.innerWidth) - 24, 900);
+        await new Promise((r) => setTimeout(r, 150)); // let full screen settle, so the page fits the new size
+        if (stop) return;
+        const fit = Math.min((scroller.current?.clientWidth || window.innerWidth) - 16, 1100);
         const canvas = await draw(await pdf.getPage(n), Math.round(fit * ZOOMS[zoom]));
         if (stop) return;
         holder.current.replaceChildren(canvas);
@@ -117,7 +122,7 @@ function PageZoom({ pdf, n, pages, onPage, onClose }) {
   // Drawn on the body, so no box around the sample can clip it. React events still reach the
   // view-only wrapper (copy and right-click stay blocked).
   return createPortal(
-    <div className="pz" role="dialog" aria-modal="true" aria-label={`Page ${n} of ${pages}`}>
+    <div className="pz" ref={view} role="dialog" aria-modal="true" aria-label={`Page ${n} of ${pages}`}>
       <div className="pz-bar">
         <button type="button" className="pz-btn" onClick={onClose}>Close</button>
         <span className="pz-count">Page {n} of {pages}</span>

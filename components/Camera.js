@@ -5,6 +5,7 @@
 // If the camera cannot start, the teacher can use the phone's own camera app instead (onFallback).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useFullScreen } from "@/lib/fullScreen";
 
 export default function Camera({ max = 6, onDone, onClose, onFallback }) {
   const video = useRef(null);
@@ -12,6 +13,8 @@ export default function Camera({ max = 6, onDone, onClose, onFallback }) {
   const [shots, setShots] = useState([]); // { file, url }
   const [state, setState] = useState("starting"); // starting | ready | failed
   const [why, setWhy] = useState("");
+  const view = useRef(null);
+  useFullScreen(view); // leaving full screen keeps the photos; Cancel or Done closes the camera
 
   useEffect(() => {
     const before = document.body.style.overflow;
@@ -68,7 +71,7 @@ export default function Camera({ max = 6, onDone, onClose, onFallback }) {
 
   // Drawn straight on the page body, so no header or side panel can sit on top of it.
   return createPortal(
-    <div className="camera" role="dialog" aria-modal="true" aria-label="Camera">
+    <div className="camera" ref={view} role="dialog" aria-modal="true" aria-label="Camera">
       <div className="camera-view">
         <video ref={video} playsInline muted />
         {state === "starting" && <p className="camera-msg"><span className="spin" /> Opening the camera…</p>}
