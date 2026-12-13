@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -103,7 +103,8 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   </div>{mcqWorkingSpace(h) && <div className="work-box">Working Space</div>}</div>
                 ) : (
                   <>
-                    <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>
+                    <div className="q-stem"><b>{q.no}.</b> <span className="pre">{wordBox(q.stem).text}</span></div>
+                    {wordBox(q.stem).words && <div className="word-box">{wordBox(q.stem).words.map((w, i) => <span key={i}>{w}</span>)}</div>}
                     <Figure fig={q.figure} color={h.colorPictures !== false} />
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {q.parts.map((p, i) => (
@@ -343,6 +344,15 @@ function NationalHead({ h, paper }) {
               {c.tasks.map((t, i) => <tr key={i}><td>{c.head.task} {i + 1}{t.strand ? ` – ${t.strand}` : ""}</td><td>{t.nos.join(", ")}</td><td>{t.max}</td><td /></tr>)}
               <tr><td><b>{c.head.total}</b></td><td /><td><b>{total}</b></td><td /></tr>
             </tbody>
+          </table>
+        </div>
+      )}
+      {c.bands && (
+        <div className="exam-use">
+          <b>{c.bands.title}</b>
+          <table className="rubric-tbl">
+            <thead><tr>{c.bands.rows.map((r) => <th key={r.short}>{r.name} ({r.short})</th>)}</tr></thead>
+            <tbody><tr>{c.bands.rows.map((r) => <td key={r.short}>{r.range}</td>)}</tr></tbody>
           </table>
         </div>
       )}
