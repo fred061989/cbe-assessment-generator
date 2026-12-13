@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -109,15 +109,18 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {q.parts.map((p, i) => (
                       <div key={i} className="part">
-                        <div className="part-row"><span>({PART_LABELS[i]}) {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
+                        <div className="part-row"><span className="pre">{partLabel(q, i)} {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
                         {showScheme ? (
                           <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} color={h.colorPictures !== false} />}</div>
+                        ) : noSpace(p.answerSpace) ? null : isTable(p.answerSpace) ? (
+                          <table className="obs-table"><thead><tr>{p.answerSpace.columns.map((c, k) => <th key={k}>{c}</th>)}</tr></thead>
+                            <tbody>{p.answerSpace.rows.map((r, k) => <tr key={k}><td>{r}</td>{p.answerSpace.columns.slice(1).map((_, j) => <td key={j} />)}</tr>)}</tbody></table>
                         ) : isDrawing(p.answerSpace) ? (
                           <AnswerSpace space={p.answerSpace} />
                         ) : isWorking(p.answerSpace) ? (
                           <div className="work-space" style={{ height: workingLines(p.marks) * 22 }} />
                         ) : (
-                          <div className="lines" style={{ height: Math.min(10, Math.max(2, Math.ceil(p.marks * 1.2))) * 22 }} />
+                          <div className="lines" style={{ height: answerLines(p.marks, p.answerSpace) * 22 }} />
                         )}
                       </div>
                     ))}
