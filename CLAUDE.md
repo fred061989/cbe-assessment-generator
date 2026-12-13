@@ -115,3 +115,4 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - Section B is written after Section A and sees its stems (`c.sectionA`), so ideas are not repeated.
 - Parallel batches each get their own slice of the ticked sub-strands (round robin); a section that comes back short is topped up once.
 - Written questions: one situation per question; every part about it.
+- Logs: ai_usage lines carry stop (stop_reason) and ms; a paper_time line gives sectionA, write, check and total in ms. max_tokens 16000 for writing, 8000 for reading a past paper (Haiku thinks, and thinking counts).
