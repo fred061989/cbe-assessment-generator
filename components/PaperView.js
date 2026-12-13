@@ -325,7 +325,7 @@ function NationalHead({ h, paper }) {
       {c.school && <div className="ph-school">{c.school}</div>}
       {c.exam && <div className="ph-title">{c.exam}</div>}
       <div className="nat-id">
-        <b className="nat-code">{c.code}{c.grade ? ` · ${c.grade.toUpperCase()}` : ""}</b>
+        <b className="nat-code">{[c.code, c.grade.toUpperCase()].filter(Boolean).join(" · ")}</b>
         <b>{c.subject}</b>
         {c.paperLine && <b>{c.paperLine}</b>}
         <b>{c.time}</b>

@@ -8,7 +8,7 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
-import { firstPaper, hasFullPapers, isKpseaGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
+import { firstPaper, hasFullPapers, isKpseaGrade, isLowerGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
@@ -179,7 +179,7 @@ export default function Generator() {
     if (n === 2 && !chosen(2)) return "Not chosen yet";
     if (n === 1) return `${gradeName(cfg.grade)} · ${cfg.learningArea}${isIndigenous(cfg.learningArea) && cleanLanguage(cfg.language) ? ` (${cleanLanguage(cfg.language)})` : ""}`;
     if (n === 2) {
-      if (kind === "full" && papers?.[cfg.paper]) return `Full paper: ${papers[cfg.paper].title} (${papers[cfg.paper].code})`;
+      if (kind === "full" && papers?.[cfg.paper]) return `Full paper: ${papers[cfg.paper].title}${papers[cfg.paper].code ? ` (${papers[cfg.paper].code})` : ""}`;
       if (kind === "like") return notesFilled(model) ? "A paper like my past paper" : "A paper like my past paper (not added yet)";
       return "My own test";
     }
@@ -706,7 +706,7 @@ export default function Generator() {
                 return (
                   <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => chooseKind(o.id)}>
                     <span className="src-icon"><Icon name={o.icon} size={22} /></span>
-                    <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.hint}</small></span>
+                    <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.id === "full" && isLowerGrade(cfg.grade) ? "A few tasks, each given a performance level, as in the Grade 3 national assessment" : o.hint}</small></span>
                     <span className="tick" aria-hidden="true" />
                   </button>
                 );
@@ -717,7 +717,7 @@ export default function Generator() {
                 <div className="formats papers">
                   {Object.entries(papers).map(([k, p]) => (
                     <button key={k} className={`fmt ${cfg.paper === k ? "on" : ""}`} disabled={p.soon} onClick={() => applyPaper(k)}>
-                      <b>{p.code} · {p.title}</b><small>{paperFacts(p, formatMinutes)}</small>
+                      <b>{[p.code, p.title].filter(Boolean).join(" · ")}</b><small>{paperFacts(p, formatMinutes)}</small>
                     </button>
                   ))}
                 </div>
