@@ -221,7 +221,7 @@ export default function Generator() {
   // The last step ends with the button that makes the paper; the steps before it end with Next.
   const makeButton = (
     <button className="btn primary big make" onClick={generate} disabled={loading}>
-      {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make the paper</>}
+      {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Pay and make my paper</>}
     </button>
   );
   // Step 3 ends with one big button that makes the paper with the usual settings (Fredrick, Dec 2026).
@@ -229,12 +229,18 @@ export default function Generator() {
   const makeNow = (
     <div className="make-now">
       <button className="btn primary big make" onClick={generate} disabled={loading}>
-        {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make my paper now</>}
+        {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Pay and make my paper</>}
       </button>
       {!loading && <p className="usual">Usual settings: {(DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix").toLowerCase()} · {cfg.format === "structured" ? `${cfg.structured.count} written` : cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : `${cfg.mcq.count} multiple choice + ${cfg.structured.count} written`} · {plannedTotal} marks</p>}
       {!loading && <button className="linkbtn more-set" onClick={() => goStep(4)}>More settings ›</button>}
-      {!loading && <button className="linkbtn more-set" onClick={async () => { if (!(await openClassSamples(cfg))) flash("Sample questions for this class are coming soon."); }}>See sample questions ›</button>}
+      {!loading && <button className="linkbtn more-set" onClick={async () => { if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }}>See a sample of this paper ›</button>}
     </div>
+  );
+  // Step 2: once the class and paper are chosen, the teacher can see a sample of that paper before going on.
+  const sampleLink = (
+    <button className="linkbtn see-sample" onClick={async () => { if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }}>
+      <Icon name="file" size={16} /> See a sample of this paper ›
+    </button>
   );
   const [part, setPart] = useState(null); // which setting is open on the last step
   const notYet = (n) => (n === 3 && /not added yet|none ticked/.test(stepSummary(3))) || (n === 2 && /not added yet/.test(stepSummary(2)));
@@ -746,7 +752,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 2 && stepRow(2)}
-          {step === 2 && <Card step={2} error={error} onNext={chosen(2) ? () => goStep(3) : null} wait="Pick one." title="What do you want to set?" sub="Pick one. You can change everything later.">
+          {step === 2 && <Card step={2} error={error} onNext={chosen(2) ? () => goStep(3) : null} foot={chosen(2) ? sampleLink : null} wait="Pick one." title="What do you want to set?" sub="Pick one. You can change everything later.">
             <div className="src-list">
               {KINDS.filter((o) => o.id !== "full" || hasFullPapers(cfg.grade)).map((o) => {
                 const off = o.id === "full" && !papers;
