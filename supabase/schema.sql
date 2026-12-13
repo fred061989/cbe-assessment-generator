@@ -97,3 +97,8 @@ alter table public.bank_served   enable row level security;
 alter table public.generation_log add column if not exists device text;
 create index if not exists generation_log_device_idx on public.generation_log (device, created_at desc);
 create index if not exists generation_log_user_idx on public.generation_log (user_id, created_at desc);
+alter table public.generation_log add column if not exists kind text not null default 'paper'; -- paper or question (one remade)
+create index if not exists generation_log_kind_idx on public.generation_log (ip_hash, kind, created_at desc);
+
+-- Free sample questions (lib/library.js samplesFor): shown before a teacher pays, never put into papers.
+alter table public.question_bank add column if not exists sample boolean not null default false;

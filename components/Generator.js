@@ -232,6 +232,7 @@ export default function Generator() {
       </button>
       {!loading && <p className="usual">Usual settings: {(DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix").toLowerCase()} · {cfg.format === "structured" ? `${cfg.structured.count} written` : cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : `${cfg.mcq.count} multiple choice + ${cfg.structured.count} written`} · {plannedTotal} marks</p>}
       {!loading && <button className="linkbtn more-set" onClick={() => goStep(4)}>More settings ›</button>}
+      {!loading && <button className="linkbtn more-set" onClick={async () => { if (!(await openClassSamples(cfg))) flash("Sample questions for this class are coming soon."); }}>See sample questions ›</button>}
     </div>
   );
   const [part, setPart] = useState(null); // which setting is open on the last step
@@ -286,6 +287,25 @@ export default function Generator() {
     fetch(`${BASE}/sample/english-grade9-paper1.json`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPeek(d)).catch(() => {});
   }, []);
   const [peekScheme, setPeekScheme] = useState(false);
+  // Setting a paper is paid: before paying, a teacher sees free sample questions for the class they chose.
+  async function openClassSamples(c) {
+    try {
+      const q = new URLSearchParams({ area: c.learningArea, grade: String(c.grade), lang: c.language || "" });
+      const { questions } = await api(`/api/samples?${q}`);
+      if (!questions?.length) return false;
+      setSample({
+        library: true,
+        config: { grade: c.grade, learningArea: c.learningArea, language: c.language },
+        header: { examTitle: "Sample questions", minutes: 0, showName: false, showAdm: false, showClass: false, showDate: false, showRubric: false },
+        paper: { sections: [{ name: "", title: "", instructions: "", questions }] },
+      });
+      setShowScheme(false);
+      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   function closeSample() {
     setSample(null);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -394,6 +414,11 @@ export default function Generator() {
       if (paper.demo) flash("Demo mode: sample questions shown. Add your Anthropic API key for real questions.");
       setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
     } catch (e) {
+      if (e.data?.pay) {
+        const shown = await openClassSamples(withSources(cfg));
+        setError(shown ? "" : "Setting your own paper is paid. Payment by M-Pesa is coming soon. Sample questions for this class are coming soon too.");
+        return;
+      }
       setError(e.message);
     } finally {
       setLoading(false);
@@ -922,7 +947,9 @@ export default function Generator() {
           {!doc && sample ? (
             <div className="sample-view">
               <div className="sample-bar">
-                <p><b>This is a sample paper:</b> Grade 9 English, Paper 1. Your paper will follow the class and the strands you choose.</p>
+                {sample.library
+                  ? <p><b>Sample questions:</b> {gradeName(sample.config.grade)} {areaLabel(sample.config)}, so you can see the quality. Tap Marking scheme to see the answers. Setting your own paper is paid: payment by M-Pesa is coming soon.</p>
+                  : <p><b>This is a sample paper:</b> Grade 9 English, Paper 1. Your paper will follow the class and the strands you choose.</p>}
                 <button className="btn" onClick={closeSample}>Close</button>
               </div>
               <div className="toolbar">
@@ -932,7 +959,7 @@ export default function Generator() {
                 </div>
               </div>
               <PaperView header={{ ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }} paper={sample.paper} editing={false} showScheme={showScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />
-              <div className="regen-bottom"><button className="btn primary" onClick={closeSample}>Make your own paper</button></div>
+              <div className="regen-bottom"><button className="btn primary" onClick={closeSample}>{sample.library ? "Close" : "Make your own paper"}</button></div>
             </div>
           ) : !doc && peek ? (
             <div className="sample-view peek">

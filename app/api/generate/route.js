@@ -1,5 +1,5 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
-import { checkRateLimit, deviceCookie, deviceOf, getUser, json, teacherError } from "@/lib/server";
+import { checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
 
 export const maxDuration = 300;
@@ -51,14 +51,22 @@ export async function POST(req) {
       return json({ layout: await readPaperLayout(model) });
     }
 
+    const user = await getUser(req);
+    // Remaking one question stays free (a daily cap per network stops misuse).
     if (regenerate) {
+      const cap = await questionCap(req, user);
+      if (!cap.ok) return json({ error: "You have remade many questions today. Please try again tomorrow." }, 429);
       const question = await regenerateQuestion(config, regenerate, { notes, model });
+      await cap.log().catch(() => {});
       return json({ question });
     }
 
-    const user = await getUser(req);
     const device = deviceOf(req);
     const withDevice = (res) => { if (device.fresh) res.headers.append("set-cookie", deviceCookie(device)); return res; };
+    // Setting a paper is paid: teachers see free sample questions first (/api/samples). Payment is coming.
+    if (!isOwner(user) && process.env.OPEN_SETTING !== "1") {
+      return withDevice(json({ error: "Setting your own paper is paid. Payment by M-Pesa is coming soon. For now, see sample questions for your class below.", pay: true }, 402));
+    }
     const rl = await checkRateLimit(req, user, device);
     if (!rl.ok) {
       return withDevice(json({ error: rl.daily

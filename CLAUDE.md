@@ -98,7 +98,11 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - No paper ever has two poems. `batchOwn` gives each parallel comprehension batch its own subjects and names, and tells later batches of other language papers not to use a poem.
 - After the batches return, a batch with a poem it should not have (any poem in Paper 1, or a second poem elsewhere) is written again once with "Do NOT write any poem".
 - Junior Paper 1 (901/1, 902/1): the reading part is three prose stories or articles, then a PUZZLE text (questions 16-20: prose clues on who does what, which day, which place). `batchOwn` asks the last comprehension batch for it. Grade 6 (601, 602) has no puzzle.
-- Free papers: FREE_PAPERS a year (default 2) per device, signed in or not (cookie `eid`, a random code; its hash is in generation_log.device). A signed-in teacher counts on all their devices. Counted only after the paper is made. Signing in only keeps papers; it gives no extra papers. Emails in OWNER_EMAILS (Vercel) have no limit. If the device column is missing, the old daily limit (5/20) stays on. Payment comes later (pay per paper; signed in: 10 papers for 200 KES).
+- Setting a paper is paid (Fredrick, Dec 2026): only OWNER_EMAILS set papers until M-Pesa payment is built. Others get
+  402 `{pay: true}` and the page shows 5 free sample questions for their class from the library (/api/samples,
+  `samplesFor`): the same 5 each time, marked `sample` and never put into papers. Remaking one question stays free,
+  capped by QUESTION_LIMIT a day per network (default 40). OPEN_SETTING=1 reopens free setting with FREE_PAPERS a year
+  per device (cookie `eid`). Planned prices: pay per paper; signed in: 10 papers for 200 KES.
 
 ## Cost: papers on Haiku 5.5
 - Target: about 5 shillings ($0.05) a full paper. Sonnet 5.5 cost about $0.90 a paper.
