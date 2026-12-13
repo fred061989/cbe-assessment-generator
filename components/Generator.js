@@ -8,7 +8,7 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
-import { firstPaper, hasFullPapers, isKpseaGrade, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
+import { LIT_REST, firstPaper, hasFullPapers, isKpseaGrade, isLiterature, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
@@ -94,6 +94,12 @@ export default function Generator() {
   const papers = kjseaPapers(cfg.grade, cfg.learningArea);
   // A whole 604 or 605 paper covers the whole year in each of its learning areas, so step 3 has nothing to tick.
   const wholeParts = paperParts(cfg);
+  // A full paper takes its strands from how far the class has got (Term 1, Term 2 or the whole year),
+  // unless the teacher picks the strands ("pick"). Whole 604/605 papers always go by term.
+  const termReach = (t) => (/3/.test(t || "") ? "3" : /2/.test(t || "") ? "2" : "1");
+  const reach = kind === "full" ? (wholeParts && cfg.reach === "pick" ? termReach(head.term) : cfg.reach || termReach(head.term)) : null;
+  const byTerm = kind === "full" && reach !== "pick";
+  const REACH = [{ id: "1", label: "End of Term 1" }, { id: "2", label: "End of Term 2" }, { id: "3", label: "Whole year" }];
   function applyPaper(key, base = cfg) {
     const p = kjseaPapers(base.grade, base.learningArea)?.[key];
     if (!p || p.soon) return;
@@ -139,7 +145,7 @@ export default function Generator() {
   };
 
   const choice = cfg.format !== "mcq" && cfg.structured.choice && cfg.structured.count > 1;
-  const plannedTotal = (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? (cfg.structured.count - (choice ? 1 : 0)) * cfg.structured.marks : 0);
+  const plannedTotal = isLiterature(cfg) ? (Number(cfg.structured.compMarks) || 15) + LIT_REST : (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? (cfg.structured.count - (choice ? 1 : 0)) * cfg.structured.marks : 0);
   const header = useMemo(
     () => ({ ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(doc?.config || cfg), grade: (doc?.config || cfg).grade }),
     [head, doc, cfg]
@@ -173,7 +179,7 @@ export default function Generator() {
   // Next shows only once the teacher has made the choice on that step; later steps open after it.
   const chosen = (n) => n === 1 ? Boolean(cfg.picked.grade && cfg.picked.area)
     : n === 2 ? Boolean(cfg.picked.kind)
-    : n === 3 ? Boolean(wholeParts) || kind === "like" || (src.on.curriculum && (cfg.topics.length > 0 || cfg.customTopics.trim() !== "")) || (src.on.notes && notesFilled(notes))
+    : n === 3 ? byTerm || kind === "like" || (src.on.curriculum && (cfg.topics.length > 0 || cfg.customTopics.trim() !== "")) || (src.on.notes && notesFilled(notes))
     : true;
   const canOpen = (n) => Array.from({ length: n - 1 }, (_, i) => i + 1).every(chosen);
   const stepSummary = (n) => {
@@ -186,7 +192,7 @@ export default function Generator() {
       return "My own test";
     }
     if (n === 3) {
-      if (wholeParts) return `The whole year: ${wholeParts.map((p) => p.area).join(", ")}`;
+      if (byTerm) return `${REACH.find((r) => r.id === reach).label}${wholeParts ? `: ${wholeParts.map((p) => p.area).join(", ")}` : ""}`;
       const parts = [];
       if (src.on.curriculum) {
         const k = cfg.topics.length;
@@ -204,7 +210,7 @@ export default function Generator() {
       return `${DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix"}${extra ? ` · ${extra} extra${extra === 1 ? "" : "s"}` : ""}`;
     }
     if (id === "format") {
-      const what = cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : cfg.format === "structured" ? `${cfg.structured.count} written questions` : `Section A ${cfg.mcq.count} + Section B ${cfg.structured.count}`;
+      const what = isLiterature(cfg) ? "Composition + 4 literature questions" : cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : cfg.format === "structured" ? `${cfg.structured.count} written questions` : `Section A ${cfg.mcq.count} + Section B ${cfg.structured.count}`;
       return `${what} · ${plannedTotal} marks`;
     }
     return [head.examTitle, head.term].filter(Boolean).join(", ") || "Cover page";
@@ -364,7 +370,9 @@ export default function Generator() {
     if (!chosen(1)) return fail(1, "Pick the grade and the learning area first.");
     if (!chosen(2)) return fail(2, "Pick what you want to set first.");
     if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
-    const src = sourcesOf(cfg);
+    // A full paper set by term is built from the curriculum alone.
+    const from = byTerm ? { ...cfg, sources: { curriculum: true, notes: false, paper: false } } : cfg;
+    const src = sourcesOf(from);
     if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
     if (src.notes && !notesFilled(notes)) return fail(3, "Add your notes first.");
     if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(3, "Tick the sub-strands you have taught, or turn off \"Curriculum\".");
@@ -372,7 +380,7 @@ export default function Generator() {
     if (cfg.structured.count < 1 && cfg.format === "structured") return fail(4, "Set at least one question.", "format");
     setLoading(true);
     try {
-      const config = withSources(cfg);
+      const config = { ...withSources(from), ...(kind === "full" ? { reach } : {}) };
       const { paper } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined } });
       const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
@@ -760,8 +768,14 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title="Where should the questions come from?" sub={wholeParts ? "This paper covers the whole year." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
-            {wholeParts ? <p className="src-summary"><Icon name="info" size={18} /><span>Questions come from every strand of the year in {wholeParts.map((p, i) => `${p.area} (${p.count} questions)`).join(", ")}, as in the national paper.</span></p> : <>
+          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title={kind === "full" ? "How far have you taught?" : "Where should the questions come from?"} sub={kind === "full" ? "The paper keeps its usual shape. Its questions come only from what the class has covered." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+            {kind === "full" && (
+              <div className="formats reach">
+                {REACH.map((r) => <button key={r.id} className={`fmt ${reach === r.id ? "on" : ""}`} onClick={() => set({ reach: r.id })}><b>{r.label}</b></button>)}
+                {!wholeParts && <button className={`fmt ${reach === "pick" ? "on" : ""}`} onClick={() => set({ reach: "pick" })}><b>I&apos;ll pick the strands</b></button>}
+              </div>
+            )}
+            {byTerm ? <p className="src-summary"><Icon name="info" size={18} /><span>{reach === "3" ? "Questions come from every strand of the year" : `Questions come from the strands usually taught by the end of Term ${reach}, in the order of the curriculum design`}{wholeParts ? ` in ${wholeParts.map((p) => `${p.area} (${p.count} questions)`).join(", ")}` : ""}. If your school follows a different order, choose &quot;I&apos;ll pick the strands&quot;.</span></p> : <>
             <div className="src-list">
               {SOURCES.filter((o) => o.id !== "paper").map((o) => (
                 <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
@@ -835,13 +849,19 @@ export default function Generator() {
                 <Num label="Marks each" value={cfg.mcq.marks} min={1} max={5} onChange={(v) => set({ mcq: { ...cfg.mcq, marks: v } })} />
               </div>
             )}
-            {cfg.format !== "mcq" && (
+            {isLiterature(cfg) && (
+              <>
+                <div className="row2"><Num label="Composition marks" value={Number(cfg.structured.compMarks) || 15} min={5} max={30} onChange={(v) => set({ structured: { ...cfg.structured, compMarks: v } })} /></div>
+                <p className="hint">{/Kiswahili/.test(cfg.learningArea) ? "Then fasihi simulizi 10, novela 10, tamthilia 10 and ushairi 5 marks." : "Then oral narrative 10, poem 5, play 10 and novella 10 marks."}</p>
+              </>
+            )}
+            {cfg.format !== "mcq" && !isLiterature(cfg) && (
               <div className="row2">
                 <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={20} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
                 <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
               </div>
             )}
-            {cfg.format !== "mcq" && cfg.structured.count > 1 && (
+            {cfg.format !== "mcq" && cfg.structured.count > 1 && !isLiterature(cfg) && (
               <label className="check"><input type="checkbox" checked={Boolean(cfg.structured.choice)} onChange={(e) => set({ structured: { ...cfg.structured, choice: e.target.checked } })} /> Give learners a choice: &quot;Answer EITHER … OR …&quot; (they answer one)</label>
             )}
             <div className="total"><span>Total</span><b>{plannedTotal} marks</b></div>
