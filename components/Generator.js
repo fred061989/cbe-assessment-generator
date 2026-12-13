@@ -192,7 +192,7 @@ export default function Generator() {
     if (n === 2 && !chosen(2)) return "Not chosen yet";
     if (n === 1) return `${gradeName(cfg.grade)} · ${cfg.learningArea}${isIndigenous(cfg.learningArea) && cleanLanguage(cfg.language) ? ` (${cleanLanguage(cfg.language)})` : ""}`;
     if (n === 2) {
-      if (kind === "full" && papers?.[cfg.paper]) return `Full paper: ${papers[cfg.paper].title}${papers[cfg.paper].code ? ` (${papers[cfg.paper].code})` : ""}`;
+      if (kind === "full" && papers?.[cfg.paper]) return `Full paper${papers[cfg.paper].title === "Paper" ? "" : `: ${papers[cfg.paper].title}`}${papers[cfg.paper].code ? ` (${papers[cfg.paper].code})` : ""}`;
       if (kind === "like") return notesFilled(model) ? "A paper like my past paper" : "A paper like my past paper (not added yet)";
       return "My own test";
     }
@@ -222,7 +222,7 @@ export default function Generator() {
   // The last step ends with the button that makes the paper; the steps before it end with Next.
   const makeButton = (
     <button className="btn primary big make" onClick={generate} disabled={loading}>
-      {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make my paper</>}
+      {loading ? <><span className="spin" /> Setting your paper…</> : <><Icon name="sparkle" size={18} /> Make my paper</>}
     </button>
   );
   // Step 2: once the class and paper are chosen, the teacher can see a sample of that paper before going on.
@@ -762,7 +762,7 @@ export default function Generator() {
                   <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => chooseKind(o.id)}>
                     <span className="src-icon"><Icon name={o.icon} size={22} /></span>
                     <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.id === "full" && isLowerGrade(cfg.grade) ? "Short tasks out of 50 marks, with a table of levels, as Grade 1 to 3 papers are set" : o.id === "full" && isPreGrade(cfg.grade) ? "Picture tasks the teacher reads aloud, with a table of levels" : o.hint}</small></span>
-                    <span className="tick" aria-hidden="true" />
+                    <span className="tick round" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -772,7 +772,7 @@ export default function Generator() {
                 <div className="formats papers">
                   {Object.entries(papers).map(([k, p]) => (
                     <button key={k} className={`fmt ${cfg.paper === k ? "on" : ""}`} disabled={p.soon} onClick={() => applyPaper(k)}>
-                      <b>{[p.code, p.title].filter(Boolean).join(" · ")}</b><small>{paperFacts(p, formatMinutes)}</small>
+                      <b>{[p.code, paperTitle(p, cfg.learningArea)].filter(Boolean).join(" · ")}</b><small>{paperFacts(p, formatMinutes)}</small>
                     </button>
                   ))}
                 </div>
@@ -844,7 +844,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 4 && stepRow(4)}
-          {step === 4 && <Card step={4} error={error} onNext={null} foot={<>{makeButton}{sampleLink}</>} title="Check and make your paper" sub="These are the usual settings. Change any you want.">
+          {step === 4 && <Card step={4} error={error} onNext={null} foot={<>{makeButton}{loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}</>} title="Check and make your paper" sub="These are the usual settings. Change any you want.">
             <div className="chk">
               {PARTS.map(([id, label]) => (
                 <div key={id} className={`chk-part${part === id ? " open" : ""}`} id={`part-${id}`}>
@@ -1330,7 +1330,7 @@ function Card({ step, title, sub, children, onNext, foot, error, wait }) {
       {children}
       {foot && <div className="acc-foot last">{foot}</div>}
       {onNext ? <div className="acc-foot"><span className="acc-next-hint">Step {step} of {STEPS.length} · Next: {STEPS[step]}</span><button className="btn primary" onClick={onNext}>Next <Icon name="right" size={18} /></button></div>
-        : wait && <p className="acc-wait">{wait}</p>}
+        : wait && <div className="acc-foot"><span className="acc-next-hint">{wait}</span><button className="btn primary" disabled>Next <Icon name="right" size={18} /></button></div>}
     </section>
   );
 }
@@ -1347,10 +1347,14 @@ function Extra({ label, hint, open, count, onToggle, children }) {
     </div>
   );
 }
+// "Paper" alone reads oddly ("903 · Paper"): name a single paper after its learning area.
+function paperTitle(p, area) {
+  return p.title === "Paper" && area ? `${area} paper` : p.title;
+}
 function Field({ label, hint, children }) {
   return (
     <div className="field">
-      <label className="flabel">{label}{hint && <small> — {hint}</small>}</label>
+      <label className="flabel">{label}{hint && <small className="fhint">{hint}</small>}</label>
       {children}
     </div>
   );

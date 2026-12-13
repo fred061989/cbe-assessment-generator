@@ -1196,3 +1196,26 @@ details.more[open] { padding-bottom: 8px; }
   .stepnav { position: sticky; bottom: 0; background: var(--bg); }
 }
 .outcome-line { margin: 4px 0 0; font-size: 12.5px; color: #5b6472; font-style: italic; }
+
+/* ---------- Phone polish (Dec 2026): small fixes, same design ---------- */
+/* Every open step has the same orange line on its left. */
+.card.acc-open, .layout.on-band .card.acc-open { border-left: 4px solid var(--orange); }
+/* Pick-one choices have round marks; tick-many choices keep square boxes. */
+.tick.round { border-radius: 50%; }
+.fmt.on .tick.round { background: radial-gradient(circle, #fff 0 4px, var(--green) 4.5px); }
+/* A field's hint sits on its own line. */
+.flabel .fhint { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; }
+/* A step that is waiting shows the same footer, with Next greyed out. */
+.acc-foot .btn.primary:disabled { background: var(--line-2); border-color: var(--line-2); color: #fff; opacity: 1; box-shadow: none; }
+/* Busy "Make my paper": keep its colour; a short line under it says how long. */
+.acc-foot.last .make:disabled, .acc-foot.last .make:disabled:hover { opacity: 1; background: var(--go); border-color: var(--go); cursor: wait; }
+.acc-foot.last .make { box-shadow: 0 4px 12px rgba(15, 76, 92, .2); }
+.make-wait { margin: 0; width: 100%; text-align: center; color: var(--muted); font-size: 13.5px; }
+/* Later steps: quieter but still easy to read. */
+.acc-row.locked { opacity: .85; }
+.acc-row.locked .acc-t b { color: var(--muted); }
+@media (max-width: 560px) {
+  /* Sign in: a smaller, outlined button so the steps stay the main thing on the screen. */
+  .topbar .top-btn { min-height: 36px; padding: 6px 14px; background: #fff; color: var(--orange-dark); border: 1.5px solid var(--orange); box-shadow: none; font-size: 14.5px; }
+  .topbar .top-btn:hover { background: #fff4ee; color: var(--orange-dark); }
+}
