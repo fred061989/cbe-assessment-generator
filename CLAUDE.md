@@ -88,3 +88,6 @@ Submission marks keys: `"3"` for MCQ 3, `"6.1"` for question 6 part (b).
 - Keep it one page and mobile-first: most teachers use phones on limited data.
 - Demo mode must keep working with no keys (used for local testing).
 - Test UI changes with `npm run build && npm start`, then check the page on a phone-sized viewport.
+
+## Pictures made with an image AI (Dec 2026)
+Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book style, thick black lines, white background, one object, no text) and uploads them. They are traced into one SVG path each with potrace (npm `potrace`, threshold 160, turdSize 20) and stored in `lib/tracedPictures.js`; `traced(id)` in lib/pictures.js draws them with fill-rule evenodd so the insides stay white for colouring. First batch, group "everyday": shirt, dress, hat, shoe, jug, spoon, plate, cup. The "everyday" group is offered to Environmental, Mathematical and Creative Activities and to the young learners' language areas (Language, English, Kiswahili and Indigenous Language Activities), which can now use pictures at all; an area with no PICTURE_LINKS keeps its picture groups. Still wanted: star, sun, moon, tree, flower, house, umbrella, car, van, bus, bicycle, ball, doll, kite, book, pencil, school bag, chair, table, bed, broom, comb, toothbrush, pot, eye, ear, nose, mouth, teeth, hand, leg.
