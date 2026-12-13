@@ -613,7 +613,7 @@ export default function Generator() {
   return (
     <>
       <header className="topbar">
-        <div className="brand"><span className="logo">✎</span><span className="brand-name">{process.env.NEXT_PUBLIC_APP_NAME || "Elimu AI"}</span><small>CBE Assessment Generator</small></div>
+        <div className="brand"><span className="logo"><Icon name="book" size={20} /></span><span className="brand-name">{process.env.NEXT_PUBLIC_APP_NAME || "Elimu AI"}</span><small>CBE Assessment Generator</small></div>
         {/* One button at a time: "Sign in" before, "My papers" after (Sign out is inside My papers). */}
         <div className="top-actions">
           {online && !user

@@ -1133,3 +1133,33 @@ details.more[open] { padding-bottom: 8px; }
   .acc-next-hint { font-size: 12px; }
   .acc-foot:has(.acc-next-hint) .btn { min-width: 104px; }
 }
+
+/* ---------- Teal and orange (Fredrick's design picture, Dec 2026): replaces the green brand. ---------- */
+:root {
+  --green: #0f4c5c; --green-2: #14606f; --green-dark: #0b3a46; --green-soft: #e5f0f2; --green-ring: rgba(15, 76, 92, .22);
+  --ok: #0f4c5c; --go: #0f4c5c; --go-dark: #0b3a46; --go-soft: #e5f0f2; --go-bright: #4fb3bf;
+  --orange: #e4572e; --orange-dark: #c9471f; --gold: #f2b632; --bg: #f7f4ee;
+}
+.logo { background: #fff; color: var(--orange); border: 1.5px solid #f3c9b8; box-shadow: none; }
+.src-summary { color: var(--green-dark); background: var(--green-soft); }
+.spin.dark, .gen-now .spin, .layout-wait .spin { border-color: rgba(15, 76, 92, .22); border-top-color: var(--green); }
+.topbar .top-btn { background: var(--orange); border-color: var(--orange); box-shadow: 0 2px 8px rgba(228, 87, 46, .3); }
+.topbar .top-btn:hover { background: var(--orange-dark); border-color: var(--orange-dark); }
+/* The band */
+.band { background: radial-gradient(circle at 85% 15%, rgba(79, 179, 191, .22), transparent 45%), linear-gradient(160deg, #124c59, #0b2f38); }
+.band::before { opacity: .09; }
+.band-kicker { background: #fdf1d8; border-color: #fdf1d8; color: #5a3d00; }
+.band h1 em { color: var(--gold); }
+.band-pts { gap: 6px 18px; }
+.band-pts span { background: none; padding: 0; font-size: 13.5px; color: #dcebee; }
+.band-cta { background: var(--orange); color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
+.band-cta:hover { background: var(--orange-dark); }
+.band-link { color: #ffcf9e; }
+.bp-badge { background: #fdf1d8; color: #5a3d00; }
+/* The open step: orange number and an orange line on its left */
+.acc-head .acc-n { background: var(--orange); }
+.layout.on-band .acc-open, .acc-open { border-left: 4px solid var(--orange); }
+/* The main action is orange */
+.make-now .make, .acc-foot.last .make { background: var(--orange); border-color: var(--orange); box-shadow: 0 8px 18px rgba(228, 87, 46, .28); }
+.make-now .make:hover, .acc-foot.last .make:hover { background: var(--orange-dark); border-color: var(--orange-dark); }
+.make-now .more-set { color: var(--green); }
