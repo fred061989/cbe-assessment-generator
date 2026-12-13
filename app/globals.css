@@ -1188,3 +1188,10 @@ details.more[open] { padding-bottom: 8px; }
 .acc-foot.last:has(.see-sample) { justify-content: center; }
 .acc-foot.last:has(.make) { flex-wrap: wrap; gap: 10px; }
 .pay-box .btn.block { width: 100%; margin-top: 10px; justify-content: center; }
+
+/* Computers: the form grows with the page (the page's own scroll bar); only the paper side has a scroll bar. */
+@media (min-width: 901px) {
+  .form { position: static; height: auto; }
+  .form .flip { overflow: visible; margin: 0; padding: 2px 0 12px; scrollbar-gutter: auto; }
+  .stepnav { position: sticky; bottom: 0; background: var(--bg); }
+}

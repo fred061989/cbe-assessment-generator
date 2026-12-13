@@ -266,7 +266,7 @@ export default function Generator() {
     try {
       const r = await fetch(`${BASE}/sample/english-grade9-paper1.json`);
       if (!r.ok) throw new Error();
-      setSample(await r.json());
+      setSample({ ...(await r.json()), whole: true, library: true, example: true });
       setShowScheme(false);
       setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
     } catch {
@@ -275,13 +275,29 @@ export default function Generator() {
       setSampleBusy(false);
     }
   }
-  // Laptop: the empty paper space shows the sample paper, so teachers see what they will get.
+  // Laptop: the empty paper space shows a sample paper, read only, as its PDF pages. Before a class is chosen it is
+  // the Grade 9 English example; once the teacher picks a class and paper, it is that class's own sample, or an
+  // empty space when the class has none yet (never another class's paper).
   // Phones skip it (the paper space is hidden there until a paper is made, and it saves data).
-  const [peek, setPeek] = useState(null);
+  const [example, setExample] = useState(null);
+  const [classPeek, setClassPeek] = useState(null); // { key, sample } for the chosen class
+  const wide = () => typeof window !== "undefined" && window.matchMedia("(min-width: 901px)").matches;
   useEffect(() => {
-    if (!window.matchMedia("(min-width: 901px)").matches) return;
-    fetch(`${BASE}/sample/english-grade9-paper1.json`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPeek(d)).catch(() => {});
+    if (!wide()) return;
+    fetch(`${BASE}/sample/english-grade9-paper1.json`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setExample(d)).catch(() => {});
   }, []);
+  const peekKey = cfg.picked.grade && cfg.picked.area ? [cfg.learningArea, cfg.grade, cfg.language || "", cfg.kind === "full" && cfg.paper ? cfg.paper : "own"].join("|") : "";
+  useEffect(() => {
+    if (!peekKey || !wide()) return;
+    let stop = false;
+    const q = new URLSearchParams({ area: cfg.learningArea, grade: String(cfg.grade), lang: cfg.language || "", paper: cfg.kind === "full" && cfg.paper ? cfg.paper : "own" });
+    api(`/api/samples?${q}`).then((r) => {
+      if (!stop) setClassPeek({ key: peekKey, sample: r.paper ? { config: { ...r.config, grade: cfg.grade, learningArea: cfg.learningArea, language: cfg.language }, header: head, paper: r.paper } : null });
+    }).catch(() => { if (!stop) setClassPeek({ key: peekKey, sample: null }); });
+    return () => { stop = true; };
+  }, [peekKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const peek = peekKey ? (classPeek?.key === peekKey ? classPeek.sample : null) : example;
+  const peekPdf = useMemo(() => (peek ? { header: { ...peek.header, time: formatMinutes(peek.header.minutes), learningArea: areaLabel(peek.config), grade: peek.config.grade }, paper: peek.paper } : null), [peek]);
   const [peekScheme, setPeekScheme] = useState(false);
   // Setting a paper is paid: before paying, a teacher sees free sample questions for the class they chose.
   async function openClassSamples(c) {
@@ -963,20 +979,21 @@ export default function Generator() {
               <div className="regen-bottom"><button className="btn primary" onClick={closeSample}>{sample.library ? "Close" : "Make your own paper"}</button></div>
             </div>
           ) : !doc && peek ? (
-            <div className="sample-view peek">
+            <div className="sample-view peek view-only" onCopy={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
               <div className="peek-head">
-                <div><b>Sample paper</b><small>Grade 9 English, Paper 1. Your own paper will appear here.</small></div>
+                <div><b>{peekKey ? "Sample paper" : "Example paper"}</b><small>{gradeName(peek.config.grade)} {areaLabel(peek.config)}{peekKey ? "" : ", Paper 1"} · view only. Your own paper will appear here.</small></div>
                 <div className="seg">
                   <button className={!peekScheme ? "on" : ""} onClick={() => setPeekScheme(false)}>Paper</button>
                   <button className={peekScheme ? "on" : ""} onClick={() => setPeekScheme(true)}>Marking scheme</button>
                 </div>
               </div>
-              <PaperView header={{ ...peek.header, time: formatMinutes(peek.header.minutes), learningArea: areaLabel(peek.config), grade: peek.config.grade }} paper={peek.paper} editing={false} showScheme={peekScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />
+              <PdfPages doc={peekPdf} mode={peekScheme ? "scheme" : "paper"} />
             </div>
           ) : !doc ? (
             <div className="empty">
               <div className="empty-paper" />
               <p>Your paper and marking scheme will appear here.</p>
+              {peekKey && <button className="linkbtn see-sample" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={16} /> {sampleBusy ? "Opening…" : "See an example paper"}</button>}
               <ul>
                 <li>Download as PDF or Word</li><li>Edit any question</li><li>Share on WhatsApp</li><li>Let learners take it online — auto-marked</li>
               </ul>
