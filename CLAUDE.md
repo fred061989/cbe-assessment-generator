@@ -97,3 +97,4 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - English/Kiswahili Paper 1 (901/1, 902/1, 601, 602) follows the original: prose passages with a title, about 5 questions each, then a conversation, cloze and grammar. No poem ever (poems are only in Paper 2).
 - No paper ever has two poems. `batchOwn` gives each parallel comprehension batch its own subjects and names, and tells later batches of other language papers not to use a poem.
 - After the batches return, a batch with a poem it should not have (any poem in Paper 1, or a second poem elsewhere) is written again once with "Do NOT write any poem".
+- Junior Paper 1 (901/1, 902/1): the reading part is three prose stories or articles, then a PUZZLE text (questions 16-20: prose clues on who does what, which day, which place). `batchOwn` asks the last comprehension batch for it. Grade 6 (601, 602) has no puzzle.
