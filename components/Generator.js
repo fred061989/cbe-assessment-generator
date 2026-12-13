@@ -8,7 +8,7 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
-import { LIT_REST, projectMarks, projectOf, firstPaper, hasFullPapers, isKpseaGrade, isLiterature, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
+import { LIT_REST, paperSlots, projectMarks, projectOf, firstPaper, hasFullPapers, isKpseaGrade, isLiterature, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
@@ -94,12 +94,6 @@ export default function Generator() {
   const papers = kjseaPapers(cfg.grade, cfg.learningArea);
   // A whole 604 or 605 paper covers the whole year in each of its learning areas, so step 3 has nothing to tick.
   const wholeParts = paperParts(cfg);
-  // A full paper takes its strands from how far the class has got (Term 1, Term 2 or the whole year),
-  // unless the teacher picks the strands ("pick"). Whole 604/605 papers always go by term.
-  const termReach = (t) => (/3/.test(t || "") ? "3" : /2/.test(t || "") ? "2" : "1");
-  const reach = kind === "full" ? (wholeParts && cfg.reach === "pick" ? termReach(head.term) : cfg.reach || termReach(head.term)) : null;
-  const byTerm = kind === "full" && reach !== "pick";
-  const REACH = [{ id: "1", label: "End of Term 1" }, { id: "2", label: "End of Term 2" }, { id: "3", label: "Whole year" }];
   function applyPaper(key, base = cfg) {
     const p = kjseaPapers(base.grade, base.learningArea)?.[key];
     if (!p || p.soon) return;
@@ -128,15 +122,23 @@ export default function Generator() {
     setHead((h) => ({ ...h, national: false, timeText: "" }));
   }
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const topicKey = (t) => `${t.grade}|${t.strand}|${t.subStrand}`;
+  // A whole 604/605 paper ticks sub-strands in several learning areas: those topics carry their "area".
+  const topicKey = (t) => `${t.area || ""}|${t.grade}|${t.strand}|${t.subStrand}`;
   const hasTopic = (t) => cfg.topics.some((x) => topicKey(x) === topicKey(t));
   const toggleTopic = (t) => set({ topics: hasTopic(t) ? cfg.topics.filter((x) => topicKey(x) !== topicKey(t)) : [...cfg.topics, t] });
-  const toggleStrand = (grade, s) => {
-    const all = s.subStrands.map((sub) => ({ grade, strand: s.strand, subStrand: sub }));
+  const toggleStrand = (grade, s, area) => {
+    const all = s.subStrands.map((sub) => ({ ...(area ? { area } : {}), grade, strand: s.strand, subStrand: sub }));
     const allOn = all.every(hasTopic);
-    const rest = cfg.topics.filter((x) => !(x.grade === grade && x.strand === s.strand));
+    const rest = cfg.topics.filter((x) => !((x.area || "") === (area || "") && x.grade === grade && x.strand === s.strand));
     set({ topics: allOn ? rest : [...rest, ...all] });
   };
+  // Full papers: the parts that need a certain kind of content (composition, poem, ...), checked in step 3.
+  const slots = paperSlots({ ...cfg, kind });
+  const questionCount = (cfg.format !== "structured" ? Number(cfg.mcq.count) || 0 : 0) + (cfg.format !== "mcq" ? Number(cfg.structured.count) || 0 : 0);
+  // Everything "Tick all" ticks: every sub-strand of the grades shown (each area of a whole paper).
+  const allTopics = (wholeParts ? wholeParts.map((p) => [p.area, true]) : [[cfg.learningArea, false]]).flatMap(([area, tag]) =>
+    (cfg.includeGrades?.length ? cfg.includeGrades : [cfg.grade]).flatMap((g) => strandsFor(area, g).flatMap((s) => s.subStrands.map((sub) => ({ ...(tag ? { area } : {}), grade: g, strand: s.strand, subStrand: sub })))));
+  const allTicked = allTopics.length > 0 && allTopics.every(hasTopic);
 
   const chooseGrade = (g) => {
     const st = stageOfGrade(g);
@@ -179,7 +181,7 @@ export default function Generator() {
   // Next shows only once the teacher has made the choice on that step; later steps open after it.
   const chosen = (n) => n === 1 ? Boolean(cfg.picked.grade && cfg.picked.area)
     : n === 2 ? Boolean(cfg.picked.kind)
-    : n === 3 ? byTerm || kind === "like" || (src.on.curriculum && (cfg.topics.length > 0 || cfg.customTopics.trim() !== "")) || (src.on.notes && notesFilled(notes))
+    : n === 3 ? kind === "like" || (src.on.curriculum && (cfg.topics.length > 0 || cfg.customTopics.trim() !== "")) || (src.on.notes && notesFilled(notes))
     : true;
   const canOpen = (n) => Array.from({ length: n - 1 }, (_, i) => i + 1).every(chosen);
   const stepSummary = (n) => {
@@ -192,7 +194,6 @@ export default function Generator() {
       return "My own test";
     }
     if (n === 3) {
-      if (byTerm) return `${REACH.find((r) => r.id === reach).label}${wholeParts ? `: ${wholeParts.map((p) => p.area).join(", ")}` : ""}`;
       const parts = [];
       if (src.on.curriculum) {
         const k = cfg.topics.length;
@@ -370,9 +371,7 @@ export default function Generator() {
     if (!chosen(1)) return fail(1, "Pick the grade and the learning area first.");
     if (!chosen(2)) return fail(2, "Pick what you want to set first.");
     if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
-    // A full paper set by term is built from the curriculum alone.
-    const from = byTerm ? { ...cfg, sources: { curriculum: true, notes: false, paper: false } } : cfg;
-    const src = sourcesOf(from);
+    const src = sourcesOf(cfg);
     if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
     if (src.notes && !notesFilled(notes)) return fail(3, "Add your notes first.");
     if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(3, "Tick the sub-strands you have taught, or turn off \"Curriculum\".");
@@ -380,7 +379,7 @@ export default function Generator() {
     if (cfg.structured.count < 1 && cfg.format === "structured") return fail(4, "Set at least one question.", "format");
     setLoading(true);
     try {
-      const config = { ...withSources(from), ...(kind === "full" ? { reach } : {}) };
+      const config = withSources(cfg);
       const { paper } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined } });
       const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
@@ -567,25 +566,26 @@ export default function Generator() {
   );
 
   // The strands and sub-strands to tick, when "Curriculum" is on.
-  const strandTree = () => {
+  // area/tag: for a whole 604/605 paper, one tree per learning area, its topics tagged with the area.
+  const strandTree = (area = cfg.learningArea, tag = false) => {
               // Before the teacher opens one, show the first strand that is only partly ticked.
               let firstPartial = null;
-              for (const g of cfg.includeGrades) for (const s of strandsFor(cfg.learningArea, g)) {
-                const c = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
-                if (!firstPartial && c > 0 && c < s.subStrands.length) firstPartial = `${g}|${s.strand}`;
+              for (const g of cfg.includeGrades) for (const s of strandsFor(area, g)) {
+                const c = s.subStrands.filter((sub) => hasTopic({ ...(tag ? { area } : {}), grade: g, strand: s.strand, subStrand: sub })).length;
+                if (!firstPartial && c > 0 && c < s.subStrands.length) firstPartial = `${area}|${g}|${s.strand}`;
               }
               const shown = openStrand === undefined ? firstPartial : openStrand;
               return cfg.includeGrades.map((g) => {
-              const strands = strandsFor(cfg.learningArea, g);
+              const strands = strandsFor(area, g);
               return (
                 <div key={g} className="grade-block">
                   {cfg.includeGrades.length > 1 && <div className="grade-tag">{gradeName(g)}</div>}
-                  {hasDesign(cfg.learningArea, g) && <p className="muted">Tick only what you have taught.{/^PP[12]$/i.test(String(g)) && ` These come from the 2017 ${String(g).toUpperCase()} curriculum. We will update them to the 2024 one soon.`}{String(g) === "1" && ["English Activities", "Indigenous Language Activities"].includes(cfg.learningArea) && " These come from the 2021 Grade 1 curriculum. We will update them to the 2024 one soon."}{String(g) === "1" && cfg.learningArea === "Mathematical Activities" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "2" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)"].includes(cfg.learningArea) && " These come from a Grade 2 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "3" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)", "Religious Education Activities (IRE)"].includes(cfg.learningArea) && " These come from a Grade 3 scheme of work for now. We will update them to the full curriculum soon."}{["4", "5", "6"].includes(String(g)) && ["English", "Kiswahili", "Mathematics", "Science and Technology", "Social Studies", "Christian Religious Education", "Islamic Religious Education", "Indigenous Language"].includes(cfg.learningArea) && ` These come from a Grade ${g} scheme of work for now. We will update them to the full curriculum soon.`}{String(g) === "9" && cfg.learningArea === "Christian Religious Education" && " These come from a Grade 9 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "1" && cfg.learningArea === "Religious Education Activities (CRE)" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}</p>}
-                  {strands.length === 0 && <p className="muted">No strand list loaded for {cfg.learningArea} {gradeName(g)} yet — type the sub-strands below.</p>}
+                  {hasDesign(area, g) && <p className="muted">Tick only what you have taught.{/^PP[12]$/i.test(String(g)) && ` These come from the 2017 ${String(g).toUpperCase()} curriculum. We will update them to the 2024 one soon.`}{String(g) === "1" && ["English Activities", "Indigenous Language Activities"].includes(area) && " These come from the 2021 Grade 1 curriculum. We will update them to the 2024 one soon."}{String(g) === "1" && area === "Mathematical Activities" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "2" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)"].includes(area) && " These come from a Grade 2 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "3" && ["English Activities", "Mathematical Activities", "Religious Education Activities (CRE)", "Religious Education Activities (IRE)"].includes(area) && " These come from a Grade 3 scheme of work for now. We will update them to the full curriculum soon."}{["4", "5", "6"].includes(String(g)) && ["English", "Kiswahili", "Mathematics", "Science and Technology", "Social Studies", "Christian Religious Education", "Islamic Religious Education", "Indigenous Language"].includes(area) && ` These come from a Grade ${g} scheme of work for now. We will update them to the full curriculum soon.`}{String(g) === "9" && area === "Christian Religious Education" && " These come from a Grade 9 scheme of work for now. We will update them to the full curriculum soon."}{String(g) === "1" && area === "Religious Education Activities (CRE)" && " These come from a Grade 1 scheme of work for now. We will update them to the full curriculum soon."}</p>}
+                  {strands.length === 0 && <p className="muted">No strand list loaded for {area} {gradeName(g)} yet — type the sub-strands below.</p>}
                   {strands.map((s) => {
-                    const count = s.subStrands.filter((sub) => hasTopic({ grade: g, strand: s.strand, subStrand: sub })).length;
+                    const count = s.subStrands.filter((sub) => hasTopic({ ...(tag ? { area } : {}), grade: g, strand: s.strand, subStrand: sub })).length;
                     const all = count === s.subStrands.length;
-                    const key = `${g}|${s.strand}`;
+                    const key = `${area}|${g}|${s.strand}`;
                     // Ticking the whole strand leaves it closed; open it to pick only some sub-strands.
                     return (
                       <details key={s.strand} className="strand" open={shown === key}
@@ -599,13 +599,13 @@ export default function Generator() {
                         <summary>
                           <input type="checkbox" className="strand-check" checked={all} aria-label={`All of ${s.strand}`}
                             ref={(el) => { if (el) el.indeterminate = count > 0 && !all; }}
-                            onChange={() => toggleStrand(g, s)} />
+                            onChange={() => toggleStrand(g, s, tag ? area : undefined)} />
                           <span>{s.strand}</span>
                           <span className="count">{all ? "All" : count ? `${count} of ${s.subStrands.length}` : <>{s.subStrands.length}<span className="count-word"> sub-strand{s.subStrands.length === 1 ? "" : "s"}</span></>}</span>
                         </summary>
                         <div className="subs">
                           {s.subStrands.map((sub) => {
-                            const t = { grade: g, strand: s.strand, subStrand: sub };
+                            const t = { ...(tag ? { area } : {}), grade: g, strand: s.strand, subStrand: sub };
                             return (
                               <label key={sub} className="check">
                                 <input type="checkbox" checked={hasTopic(t)} onChange={() => toggleTopic(t)} /> {sub}
@@ -768,14 +768,8 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title={kind === "full" ? "How far have you taught?" : "Where should the questions come from?"} sub={kind === "full" ? "The paper keeps its usual shape. Its questions come only from what the class has covered." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
-            {kind === "full" && (
-              <div className="formats reach">
-                {REACH.map((r) => <button key={r.id} className={`fmt ${reach === r.id ? "on" : ""}`} onClick={() => set({ reach: r.id })}><b>{r.label}</b></button>)}
-                {!wholeParts && <button className={`fmt ${reach === "pick" ? "on" : ""}`} onClick={() => set({ reach: "pick" })}><b>I&apos;ll pick the strands</b></button>}
-              </div>
-            )}
-            {byTerm ? <p className="src-summary"><Icon name="info" size={18} /><span>{reach === "3" ? "Questions come from every strand of the year" : `Questions come from the strands usually taught by the end of Term ${reach}, in the order of the curriculum design`}{wholeParts ? ` in ${wholeParts.map((p) => `${p.area} (${p.count} questions)`).join(", ")}` : ""}. If your school follows a different order, choose &quot;I&apos;ll pick the strands&quot;.</span></p> : <>
+          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title={kind === "full" ? "What have you taught?" : "Where should the questions come from?"} sub={kind === "full" ? "The paper keeps its usual layout. Its questions come only from what you tick." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+            <>
             <div className="src-list">
               {SOURCES.filter((o) => o.id !== "paper").map((o) => (
                 <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
@@ -786,14 +780,23 @@ export default function Generator() {
               ))}
             </div>
             {(kind === "full" || src.on.notes || src.on.paper || !src.on.curriculum) && <p className="src-summary"><Icon name="info" size={18} /><span>{kind === "full" && src.on.curriculum ? "Tick the strands you have taught. The paper will cover all of them." : src.summary}</span></p>}
-            {src.on.curriculum && strandTree()}
+            {src.on.curriculum && allTopics.length > 0 && <button className="linkbtn tick-all" onClick={() => set({ topics: allTicked ? cfg.topics.filter((t) => !allTopics.some((x) => topicKey(x) === topicKey(t))) : [...cfg.topics.filter((t) => !allTopics.some((x) => topicKey(x) === topicKey(t))), ...allTopics] })}>{allTicked ? "Untick all" : "Tick all"}</button>}
+            {src.on.curriculum && (wholeParts
+              ? wholeParts.map((p) => <div key={p.area} className="area-block"><div className="grade-tag">{p.area} ({p.count} questions)</div>{strandTree(p.area, true)}</div>)
+              : strandTree())}
+            {src.on.curriculum && slots && cfg.topics.length > 0 && (
+              <div className="slot-check"><b>The parts of this paper</b>
+                <ul>{slots.map((sl) => { const k = cfg.topics.filter(sl.test).length; return <li key={sl.id} className={k ? "ok" : "miss"}><span aria-hidden="true">{k ? "✓" : "!"}</span> {sl.label}: {k ? `${k} ticked sub-strand${k === 1 ? "" : "s"}` : "nothing ticked for it. It will test the basic skills for this grade."}</li>; })}</ul>
+              </div>
+            )}
+            {src.on.curriculum && kind === "full" && !slots && cfg.topics.length > 0 && cfg.topics.length < 3 && <p className="muted small">You ticked {cfg.topics.length} sub-strand{cfg.topics.length === 1 ? "" : "s"}. All {questionCount} questions will come from {cfg.topics.length === 1 ? "it" : "them"}.</p>}
             {src.on.curriculum && (showTopics || cfg.customTopics ? (
               <Field label="Other sub-strands or topics (optional)">
                 <textarea rows={2} autoFocus={showTopics && !cfg.customTopics} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
               </Field>
             ) : <button className="linkbtn add-more" onClick={() => setShowTopics(true)}>+ Add other topics</button>)}
             {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
-            </>}
+            </>
           </Card>}
 
           {step !== 4 && stepRow(4)}

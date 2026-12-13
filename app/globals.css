@@ -1169,3 +1169,10 @@ details.more[open] { padding-bottom: 8px; }
 .obs-table { border-collapse: collapse; margin: 6px 0 10px 22px; width: calc(100% - 22px); font-size: 14px; }
 .obs-table th, .obs-table td { border: 1px solid #333; padding: 6px 8px; text-align: left; vertical-align: top; }
 .obs-table td { height: 34px; }
+.tick-all { margin: 0 0 6px; }
+.area-block { margin-bottom: 10px; }
+.slot-check { margin: 10px 0; padding: 10px 12px; border: 1px solid #d8dee6; border-radius: 10px; background: #f7f9fb; font-size: 14px; }
+.slot-check ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.slot-check li { margin: 3px 0; }
+.slot-check li.ok span { color: #1f7a3a; font-weight: 700; }
+.slot-check li.miss span { color: #b45309; font-weight: 700; }
