@@ -8,7 +8,7 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
-import { firstPaper, hasFullPapers, isKpseaGrade, isLowerGrade, isPreGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
+import { firstPaper, hasFullPapers, isKpseaGrade, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
@@ -92,6 +92,8 @@ export default function Generator() {
   // Step 2: a full junior school paper (Paper 1 or 2), a test on chosen strands, or a paper like a past paper.
   const kind = kindOf(cfg);
   const papers = kjseaPapers(cfg.grade, cfg.learningArea);
+  // A whole 604 or 605 paper covers the whole year in each of its learning areas, so step 3 has nothing to tick.
+  const wholeParts = paperParts(cfg);
   function applyPaper(key, base = cfg) {
     const p = kjseaPapers(base.grade, base.learningArea)?.[key];
     if (!p || p.soon) return;
@@ -99,7 +101,7 @@ export default function Generator() {
     setCfg({ ...base, kind: "full", paper: key, format: p.format, mcq: { ...p.mcq }, structured: { ...p.structured },
       sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
     const [name, sub] = p.title.includes(":") ? p.title.split(":").map((x) => x.trim()) : ["", ""];
-    setHead((h) => ({ ...h, minutes: p.minutes, national: true, paperCode: p.code, paperName: name, paperSub: sub }));
+    setHead((h) => ({ ...h, minutes: p.minutes, national: true, paperCode: p.code, paperName: name, paperSub: sub, subject: p.subject || "" }));
   }
   function chooseKind(k) {
     const on = sourcesOf(cfg);
@@ -171,7 +173,7 @@ export default function Generator() {
   // Next shows only once the teacher has made the choice on that step; later steps open after it.
   const chosen = (n) => n === 1 ? Boolean(cfg.picked.grade && cfg.picked.area)
     : n === 2 ? Boolean(cfg.picked.kind)
-    : n === 3 ? kind === "like" || (src.on.curriculum && (cfg.topics.length > 0 || cfg.customTopics.trim() !== "")) || (src.on.notes && notesFilled(notes))
+    : n === 3 ? Boolean(wholeParts) || kind === "like" || (src.on.curriculum && (cfg.topics.length > 0 || cfg.customTopics.trim() !== "")) || (src.on.notes && notesFilled(notes))
     : true;
   const canOpen = (n) => Array.from({ length: n - 1 }, (_, i) => i + 1).every(chosen);
   const stepSummary = (n) => {
@@ -184,6 +186,7 @@ export default function Generator() {
       return "My own test";
     }
     if (n === 3) {
+      if (wholeParts) return `The whole year: ${wholeParts.map((p) => p.area).join(", ")}`;
       const parts = [];
       if (src.on.curriculum) {
         const k = cfg.topics.length;
@@ -294,8 +297,8 @@ export default function Generator() {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    const { examTitle, term, minutes, national, paperCode, paperName, paperSub, instructions } = head;
-    prefs("draft", { cfg, head: { examTitle, term, minutes, national, paperCode, paperName, paperSub, instructions }, step, made: made.current });
+    const { examTitle, term, minutes, national, paperCode, paperName, paperSub, subject, instructions } = head;
+    prefs("draft", { cfg, head: { examTitle, term, minutes, national, paperCode, paperName, paperSub, subject, instructions }, step, made: made.current });
   }, [ready, cfg, head, step]);
   function startFresh() {
     made.current = false;
@@ -757,7 +760,8 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title="Where should the questions come from?" sub={kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+          {step === 3 && <Card step={3} error={error} onNext={null} foot={chosen(3) ? makeNow : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title="Where should the questions come from?" sub={wholeParts ? "This paper covers the whole year." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+            {wholeParts ? <p className="src-summary"><Icon name="info" size={18} /><span>Questions come from every strand of the year in {wholeParts.map((p, i) => `${p.area} (${p.count} questions)`).join(", ")}, as in the national paper.</span></p> : <>
             <div className="src-list">
               {SOURCES.filter((o) => o.id !== "paper").map((o) => (
                 <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
@@ -775,6 +779,7 @@ export default function Generator() {
               </Field>
             ) : <button className="linkbtn add-more" onClick={() => setShowTopics(true)}>+ Add other topics</button>)}
             {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
+            </>}
           </Card>}
 
           {step !== 4 && stepRow(4)}
