@@ -1180,3 +1180,7 @@ details.more[open] { padding-bottom: 8px; }
 /* Free sample papers are for reading only: no copying, and printing gives a blank page. */
 .sample-view.view-only { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @media print { body:has(.sample-view.view-only) { display: none !important; } }
+.pdf-pages { display: flex; flex-direction: column; align-items: center; }
+.pdf-pages > div { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.pdf-page { display: block; max-width: 100%; height: auto !important; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.pdf-wait { padding: 24px 0; }

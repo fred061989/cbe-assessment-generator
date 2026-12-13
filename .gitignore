@@ -7,3 +7,6 @@ node_modules
 all.txt
 prompt.txt
 log.json
+
+# Copied from pdfjs-dist at build time (npm run pdf-worker)
+public/pdf.worker.min.mjs

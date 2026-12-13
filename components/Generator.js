@@ -5,6 +5,7 @@ import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS_LANGUAGE
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
 import PaperView, { CheckSummary } from "./PaperView";
+import PdfPages from "./PdfPages";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
@@ -296,7 +297,7 @@ export default function Generator() {
       setSample(paper ? {
         library: true, whole: true,
         config: { ...config, grade: c.grade, learningArea: c.learningArea, language: c.language },
-        header: { ...head, school: "", examTitle: "Sample paper" },
+        header: head,
         paper,
       } : {
         library: true,
@@ -311,6 +312,8 @@ export default function Generator() {
       return false;
     }
   }
+  // A whole sample paper is shown as its PDF pages: exactly what a paid paper looks like when printed.
+  const samplePdf = useMemo(() => (sample?.whole ? { header: { ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }, paper: sample.paper } : null), [sample]);
   function closeSample() {
     setSample(null);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -953,7 +956,7 @@ export default function Generator() {
             <div className={`sample-view${sample.library ? " view-only" : ""}`} onCopy={(e) => sample.library && e.preventDefault()} onContextMenu={(e) => sample.library && e.preventDefault()}>
               <div className="sample-bar">
                 {sample.library
-                  ? <p><b>{sample.whole ? "Sample paper" : "Sample questions"}:</b> {gradeName(sample.config.grade)} {areaLabel(sample.config)}, so you can see the quality. You can read it and its marking scheme, but not download, print or share it. Setting your own paper is paid: payment by M-Pesa is coming soon.</p>
+                  ? <p><b>{sample.whole ? "Sample paper" : "Sample questions"}</b> · view only</p>
                   : <p><b>This is a sample paper:</b> Grade 9 English, Paper 1. Your paper will follow the class and the strands you choose.</p>}
                 <button className="btn" onClick={closeSample}>Close</button>
               </div>
@@ -963,7 +966,8 @@ export default function Generator() {
                   <button className={showScheme ? "on" : ""} onClick={() => setShowScheme(true)}>Marking scheme</button>
                 </div>
               </div>
-              <PaperView header={{ ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }} paper={sample.paper} editing={false} showScheme={showScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />
+              {samplePdf ? <PdfPages doc={samplePdf} mode={showScheme ? "scheme" : "paper"} />
+                : <PaperView header={{ ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }} paper={sample.paper} editing={false} showScheme={showScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />}
               <div className="regen-bottom"><button className="btn primary" onClick={closeSample}>{sample.library ? "Close" : "Make your own paper"}</button></div>
             </div>
           ) : !doc && peek ? (

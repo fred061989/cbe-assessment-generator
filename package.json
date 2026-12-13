@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "npm run pdf-worker && next dev",
+    "build": "npm run pdf-worker && next build",
+    "pdf-worker": "node -e \"require('fs').copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs')\"",
     "start": "next start"
   },
   "dependencies": {
@@ -13,6 +14,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "docx": "^9.16.2",
     "next": "^16.5.0",
+    "pdfjs-dist": "^4.10.38",
     "pdfmake": "^0.2.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

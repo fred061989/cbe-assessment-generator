@@ -105,7 +105,9 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
   per device (cookie `eid`). Planned prices: pay per paper; signed in: 10 papers for 200 KES.
 - Sample papers (table `sample_papers`): the owner's first curriculum paper for a class and paper type (`sampleKey`:
   the full paper id, or "own") becomes its free sample. It takes nothing from the library and adds nothing to it.
-  Teachers see the whole sample paper and scheme, read only (no buttons, no text selection, blank when printed).
+  Teachers see the whole sample paper and scheme as its real PDF pages drawn as pictures (components/PdfPages.js,
+  pdfjs-dist; its worker is copied to public/ by `npm run pdf-worker` before build): read only, no buttons, no text
+  selection, blank when printed. The note above it is just "Sample paper · view only".
   With no sample paper for a class, /api/samples falls back to 5 library sample questions.
 
 ## Cost: papers on Haiku 5.5
