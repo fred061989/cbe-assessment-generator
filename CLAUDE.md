@@ -104,3 +104,5 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - Target: about 5 shillings ($0.05) a full paper. Sonnet 5.5 cost about $0.90 a paper.
 - Writing (`lib/generate.js`) uses Haiku 5.5 with light thinking (`LIGHT`); ANTHROPIC_MODEL in Vercel overrides it (Sonnet 5.5 gets between_tools).
 - The checker (`lib/checker.js`) uses Haiku 5.5 (CHECK_MODEL overrides), effort low (resolver medium), no server-side fallback (Haiku rejects it).
+- The reading part of a language Paper 1 (comprehension batches: passages and the puzzle) is written by STRONG_MODEL (default Sonnet 5.5); the rest by Haiku. About 20 shillings a paper.
+- `tidyBatch` strips "Read the passage below …" / "Soma kifungu …" from stems. `batchFault` makes a batch be written again once: a poem where not allowed, an oral part with no dialogue, or a passage question with an empty stem (cloze and dialogue blanks may be empty).
