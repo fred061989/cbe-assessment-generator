@@ -99,3 +99,8 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - After the batches return, a batch with a poem it should not have (any poem in Paper 1, or a second poem elsewhere) is written again once with "Do NOT write any poem".
 - Junior Paper 1 (901/1, 902/1): the reading part is three prose stories or articles, then a PUZZLE text (questions 16-20: prose clues on who does what, which day, which place). `batchOwn` asks the last comprehension batch for it. Grade 6 (601, 602) has no puzzle.
 - Daily limit: anonymous 5, signed in 20 (DAILY_LIMIT_ANON, DAILY_LIMIT_SIGNED_IN). Emails in OWNER_EMAILS (Vercel, comma-separated) have no limit when signed in.
+
+## Cost: papers on Haiku 5.5
+- Target: about 5 shillings ($0.05) a full paper. Sonnet 5.5 cost about $0.90 a paper.
+- Writing (`lib/generate.js`) uses Haiku 5.5 with light thinking (`LIGHT`); ANTHROPIC_MODEL in Vercel overrides it (Sonnet 5.5 gets between_tools).
+- The checker (`lib/checker.js`) uses Haiku 5.5 (CHECK_MODEL overrides), effort low (resolver medium), no server-side fallback (Haiku rejects it).
