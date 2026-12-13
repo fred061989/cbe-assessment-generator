@@ -233,7 +233,7 @@ export default function Generator() {
         <span className="acc-t">
           {done ? <><b>{stepSummary(n)}</b><small>{STEPS[n - 1]}</small></> : <><b>{STEPS[n - 1]}</b><small>{stepSummary(n)}</small></>}
         </span>
-        {canOpen(n) && <span className="acc-change">{done ? "Change" : "Open"}</span>}
+        {canOpen(n) && (done ? <span className="acc-change">Change</span> : <span className="acc-chev"><Icon name="down" size={18} /></span>)}
       </button>
     );
   };
@@ -267,6 +267,14 @@ export default function Generator() {
       setSampleBusy(false);
     }
   }
+  // Laptop: the empty paper space shows the sample paper, so teachers see what they will get.
+  // Phones skip it (the paper space is hidden there until a paper is made, and it saves data).
+  const [peek, setPeek] = useState(null);
+  useEffect(() => {
+    if (!window.matchMedia("(min-width: 901px)").matches) return;
+    fetch(`${BASE}/sample/english-grade9-paper1.json`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPeek(d)).catch(() => {});
+  }, []);
+  const [peekScheme, setPeekScheme] = useState(false);
   function closeSample() {
     setSample(null);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -894,6 +902,17 @@ export default function Generator() {
               <PaperView header={{ ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }} paper={sample.paper} editing={false} showScheme={showScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />
               <div className="regen-bottom"><button className="btn primary" onClick={closeSample}>Make your own paper</button></div>
             </div>
+          ) : !doc && peek ? (
+            <div className="sample-view peek">
+              <div className="peek-head">
+                <div><b>Sample paper</b><small>Grade 9 English, Paper 1. Your own paper will appear here.</small></div>
+                <div className="seg">
+                  <button className={!peekScheme ? "on" : ""} onClick={() => setPeekScheme(false)}>Paper</button>
+                  <button className={peekScheme ? "on" : ""} onClick={() => setPeekScheme(true)}>Marking scheme</button>
+                </div>
+              </div>
+              <PaperView header={{ ...peek.header, time: formatMinutes(peek.header.minutes), learningArea: areaLabel(peek.config), grade: peek.config.grade }} paper={peek.paper} editing={false} showScheme={peekScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />
+            </div>
           ) : !doc ? (
             <div className="empty">
               <div className="empty-paper" />
@@ -914,24 +933,26 @@ export default function Generator() {
                   <button className={showScheme && !editing ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(true); }}>Marking scheme</button>
                   <button className={editing ? "on" : ""} onClick={() => setEditing(true)}>Edit</button>
                 </div>
-                <div className="tool-row">
-                  <select value={exportMode} onChange={(e) => setExportMode(e.target.value)} aria-label="What to download">
-                    <option value="both">Paper + marking scheme</option>
-                    <option value="paper">Paper only</option>
-                    <option value="scheme">Marking scheme only</option>
-                    {doc.paper.sections.some((x) => x.questions.some((q) => q.type === "mcq")) && <option value="sheet">Answer sheet (multiple choice)</option>}
-                  </select>
-                  <button className="btn dl" onClick={() => doExport("pdf")} disabled={!!busy}>{busy === "pdf" ? "…" : "PDF"}</button>
-                  <button className="btn dl" onClick={() => doExport("docx")} disabled={!!busy}>{busy === "docx" ? "…" : "Word"}</button>
-                  <button className="btn wa" onClick={sharePdf} disabled={!!busy}>{busy === "share" ? "…" : "WhatsApp"}</button>
-                  <button className="btn primary" onClick={goOnline} disabled={!!busy}>{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
-                  {SCAN_ON ? <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark printed scripts"}</button>
-                    : <button className="btn" disabled title="Coming soon">📷 Mark printed scripts <small className="soon">Coming soon</small></button>}
-                </div>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
               <CheckSummary paper={doc.paper} />
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
+              <div className="toolbar bottom">
+                  <div className="tool-row action-bar">
+                    <select value={exportMode} onChange={(e) => setExportMode(e.target.value)} aria-label="What to download">
+                      <option value="both">Paper + marking scheme</option>
+                      <option value="paper">Paper only</option>
+                      <option value="scheme">Marking scheme only</option>
+                      {doc.paper.sections.some((x) => x.questions.some((q) => q.type === "mcq")) && <option value="sheet">Answer sheet (multiple choice)</option>}
+                    </select>
+                    <button className="btn dl" onClick={() => doExport("pdf")} disabled={!!busy}><Icon name="download" size={17} />{busy === "pdf" ? "…" : "PDF"}</button>
+                    <button className="btn dl" onClick={() => doExport("docx")} disabled={!!busy}><Icon name="download" size={17} />{busy === "docx" ? "…" : "Word"}</button>
+                    <button className="btn wa" onClick={sharePdf} disabled={!!busy}><Icon name="share" size={17} />{busy === "share" ? "…" : "WhatsApp"}</button>
+                    <button className="btn primary" onClick={goOnline} disabled={!!busy}><Icon name="globe" size={17} />{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
+                    {SCAN_ON ? <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark printed scripts"}</button>
+                      : <button className="btn" disabled title="Coming soon">📷 Mark printed scripts <small className="soon">Coming soon</small></button>}
+                  </div>
+              </div>
               <div className="regen-bottom">{regenButton}</div>
               <p className="muted center">Total {totalMarks(doc.paper)} marks · Always review AI-generated questions before use.</p>
             </>
@@ -962,7 +983,7 @@ function whenSaved(iso) {
 }
 
 // ---------- The form's steps ----------
-const STEPS = ["Class", "Paper type", "Questions from", "Check and make"];
+const STEPS = ["Class and learning area", "Paper type", "What you have taught", "More settings"];
 // The last step shows the usual settings; each opens in place when the teacher taps "Change".
 const PARTS = [["hard", "How hard"], ["format", "Format"], ["cover", "Cover page"]];
 const STEP_LEFT = ["4 short steps", "3 steps left", "2 steps left", "Last step"];
@@ -1229,7 +1250,7 @@ function Card({ step, title, sub, children, onNext, foot, error, wait }) {
       {error && <div className="error" role="alert">{error}</div>}
       {children}
       {foot && <div className="acc-foot last">{foot}</div>}
-      {onNext ? <div className="acc-foot"><button className="btn primary" onClick={onNext}>Next <Icon name="right" size={18} /></button></div>
+      {onNext ? <div className="acc-foot"><span className="acc-next-hint">Step {step} of {STEPS.length} · Next: {STEPS[step]}</span><button className="btn primary" onClick={onNext}>Next <Icon name="right" size={18} /></button></div>
         : wait && <p className="acc-wait">{wait}</p>}
     </section>
   );

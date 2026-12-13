@@ -13,6 +13,11 @@ const PATHS = {
   right: "M5 12h14|M13 6l6 6-6 6",
   check: "M5 12.5l4.5 4.5L19 7.5",
   user: "C12 8 4|M4 21a8 8 0 0 1 16 0",
+  download: "M12 4v11|M7 10l5 5 5-5|M5 20h14",
+  edit: "M4 20h4L19 9l-4-4L4 16z|M14 6l4 4",
+  share: "C6 12 2.5|C18 6 2.5|C18 18 2.5|M8.2 10.8l7.6-3.6|M8.2 13.2l7.6 3.6",
+  globe: "C12 12 9|M3 12h18|M12 3a14 14 0 0 1 0 18|M12 3a14 14 0 0 0 0 18",
+  down: "M6 9l6 6 6-6",
 };
 
 export default function Icon({ name, size = 20, className = "" }) {

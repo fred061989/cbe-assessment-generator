@@ -1089,3 +1089,47 @@ details.more[open] { padding-bottom: 8px; }
 .toolbar .tool-row .btn[disabled][title="Coming soon"] { min-height: 32px; font-size: 12.5px; padding: 0 10px; }
 .toolbar .tool-row select { flex-basis: 100%; }
 @media (min-width: 901px) { .toolbar .tool-row select { flex-basis: auto; } }
+
+/* ---------- Five ideas from Fredrick's design (Dec 2026) ---------- */
+/* 1. Laptop: the empty paper space shows the sample paper. */
+.peek-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--shadow-xs); }
+.peek-head b { display: block; font-size: 16px; }
+.peek-head small { color: var(--muted); font-size: 12.5px; }
+.layout.on-band .peek-head { box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+/* 2. The paper's actions in a bar that stays at the bottom while the paper is on screen. */
+.toolbar.bottom { position: sticky; top: auto; bottom: 0; z-index: 5; margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 -6px 18px rgba(16,24,40,.08); backdrop-filter: blur(4px); }
+.toolbar.bottom .tool-row .btn { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 900px) { .toolbar.bottom { margin: 12px -4px 0; border-radius: 14px 14px 0 0; } }
+/* 3. Grades in a neat grid: three groups a row on laptops, two on phones; plain labels. */
+.card .chips:has(> .chip-group) { grid-template-columns: repeat(2, 1fr); gap: 10px 14px; }
+.chip-label { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+@media (min-width: 901px) { .card .chips:has(> .chip-group) { grid-template-columns: repeat(3, 1fr); } }
+/* 4. "Step 1 of 4 · Next: Paper type" beside the Next button. */
+.acc-foot:has(.acc-next-hint) { justify-content: space-between; align-items: center; gap: 10px; }
+.acc-next-hint { color: var(--muted); font-size: 12.5px; }
+/* 5. A down arrow on steps not opened yet. */
+.acc-chev { color: var(--muted); display: inline-flex; }
+/* A faint pattern in the green band: our own diamonds, drawn here. */
+.band::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 4 L44 24 L24 44 L4 24 Z' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M24 16 L32 24 L24 32 L16 24 Z' fill='%23ffffff'/%3E%3C/svg%3E");
+  background-size: 48px 48px; -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 75%); mask-image: linear-gradient(90deg, transparent 35%, #000 75%); }
+/* Laptop: grade groups in a grid of three, name above. Phone keeps one line per group (it fits best). */
+@media (min-width: 901px) {
+  .acc-open .chips:has(> .chip-group) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
+  .acc-open .chip-group { flex-wrap: wrap; }
+  .acc-open .chip-label { width: 100%; font-size: 12.5px; margin: 0 0 2px; }
+  .acc-open .chips > .chip-group:last-child:nth-child(odd) { grid-column: auto; }
+}
+@media (max-width: 900px) {
+  .card .chips:has(> .chip-group) { grid-template-columns: minmax(0, 1fr); }
+  .acc-open .chip-label { font-size: 12px; }
+  /* The action bar: one short row that slides sideways, so it does not cover the paper. */
+  .toolbar.bottom { padding: 8px 10px; }
+  .toolbar.bottom .tool-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .toolbar.bottom .tool-row::-webkit-scrollbar { display: none; }
+  .toolbar.bottom .tool-row > * { flex: none; }
+  .toolbar.bottom .tool-row select { flex-basis: auto; max-width: 190px; order: 9; }
+  .toolbar.bottom .tool-row .btn[title="Coming soon"] { order: 10; }
+  .acc-next-hint { font-size: 12px; }
+  .acc-foot:has(.acc-next-hint) .btn { min-width: 104px; }
+}
