@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, answerLines, partLabel, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -109,9 +109,12 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {q.parts.map((p, i) => (
                       <div key={i} className="part">
-                        <div className="part-row"><span>{partLabel(q, i)} {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
+                        <div className="part-row"><span className="pre">{partLabel(q, i)} {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
                         {showScheme ? (
                           <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} color={h.colorPictures !== false} />}</div>
+                        ) : noSpace(p.answerSpace) ? null : isTable(p.answerSpace) ? (
+                          <table className="obs-table"><thead><tr>{p.answerSpace.columns.map((c, k) => <th key={k}>{c}</th>)}</tr></thead>
+                            <tbody>{p.answerSpace.rows.map((r, k) => <tr key={k}><td>{r}</td>{p.answerSpace.columns.slice(1).map((_, j) => <td key={j} />)}</tr>)}</tbody></table>
                         ) : isDrawing(p.answerSpace) ? (
                           <AnswerSpace space={p.answerSpace} />
                         ) : isWorking(p.answerSpace) ? (

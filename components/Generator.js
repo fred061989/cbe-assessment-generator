@@ -8,7 +8,7 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
-import { LIT_REST, firstPaper, hasFullPapers, isKpseaGrade, isLiterature, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
+import { LIT_REST, projectMarks, projectOf, firstPaper, hasFullPapers, isKpseaGrade, isLiterature, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
@@ -104,16 +104,16 @@ export default function Generator() {
     const p = kjseaPapers(base.grade, base.learningArea)?.[key];
     if (!p || p.soon) return;
     const on = sourcesOf(base);
-    setCfg({ ...base, kind: "full", paper: key, format: p.format, mcq: { ...p.mcq }, structured: { ...p.structured },
+    setCfg({ ...base, kind: "full", paper: key, format: p.format, mcq: { ...p.mcq }, structured: { ...p.structured }, project: p.project || undefined,
       sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
     const [name, sub] = p.title.includes(":") ? p.title.split(":").map((x) => x.trim()) : ["", ""];
-    setHead((h) => ({ ...h, minutes: p.minutes, national: true, paperCode: p.code, paperName: name, paperSub: sub, subject: p.subject || "" }));
+    setHead((h) => ({ ...h, minutes: p.minutes, national: true, paperCode: p.code, paperName: name, paperSub: sub, subject: p.subject || "", timeText: p.project?.time || "" }));
   }
   function chooseKind(k) {
     const on = sourcesOf(cfg);
     const picked = { ...cfg.picked, kind: true };
     if (k === "full") return applyPaper(cfg.paper && papers?.[cfg.paper] && !papers[cfg.paper].soon ? cfg.paper : firstPaper(papers), { ...cfg, picked });
-    setHead((h) => ({ ...h, national: false }));
+    setHead((h) => ({ ...h, national: false, timeText: "" }));
     if (k === "like") return set({ kind: "like", picked, sources: { ...on, paper: true } });
     set({ kind: "strands", picked, sources: { curriculum: on.curriculum || !on.notes, notes: on.notes, paper: false } });
   }
@@ -125,7 +125,7 @@ export default function Generator() {
     const key = ps && (ps[n.paper] && !ps[n.paper].soon ? n.paper : firstPaper(ps));
     if (key) return applyPaper(key, n);
     set({ ...patch, kind: "strands" });
-    setHead((h) => ({ ...h, national: false }));
+    setHead((h) => ({ ...h, national: false, timeText: "" }));
   }
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const topicKey = (t) => `${t.grade}|${t.strand}|${t.subStrand}`;
@@ -145,7 +145,7 @@ export default function Generator() {
   };
 
   const choice = cfg.format !== "mcq" && cfg.structured.choice && cfg.structured.count > 1;
-  const plannedTotal = isLiterature(cfg) ? (Number(cfg.structured.compMarks) || 15) + LIT_REST : (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? (cfg.structured.count - (choice ? 1 : 0)) * cfg.structured.marks : 0);
+  const plannedTotal = projectOf(cfg) ? projectMarks(cfg.project) : isLiterature(cfg) ? (Number(cfg.structured.compMarks) || 15) + LIT_REST : (cfg.format === "structured" ? 0 : cfg.mcq.count * cfg.mcq.marks) + (cfg.format !== "mcq" ? (cfg.structured.count - (choice ? 1 : 0)) * cfg.structured.marks : 0);
   const header = useMemo(
     () => ({ ...head, time: formatMinutes(head.minutes), learningArea: areaLabel(doc?.config || cfg), grade: (doc?.config || cfg).grade }),
     [head, doc, cfg]
@@ -210,7 +210,7 @@ export default function Generator() {
       return `${DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix"}${extra ? ` · ${extra} extra${extra === 1 ? "" : "s"}` : ""}`;
     }
     if (id === "format") {
-      const what = isLiterature(cfg) ? "Composition + 4 literature questions" : cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : cfg.format === "structured" ? `${cfg.structured.count} written questions` : `Section A ${cfg.mcq.count} + Section B ${cfg.structured.count}`;
+      const what = projectOf(cfg) ? `${cfg.project.tasks.length} ${cfg.project.tasks.length === 1 ? "task" : "tasks"}` : isLiterature(cfg) ? "Composition + 4 literature questions" : cfg.format === "mcq" ? `${cfg.mcq.count} multiple choice` : cfg.format === "structured" ? `${cfg.structured.count} written questions` : `Section A ${cfg.mcq.count} + Section B ${cfg.structured.count}`;
       return `${what} · ${plannedTotal} marks`;
     }
     return [head.examTitle, head.term].filter(Boolean).join(", ") || "Cover page";
@@ -855,13 +855,14 @@ export default function Generator() {
                 <p className="hint">{/Kiswahili/.test(cfg.learningArea) ? "Then fasihi simulizi 10, novela 10, tamthilia 10 and ushairi 5 marks." : "Then oral narrative 10, poem 5, play 10 and novella 10 marks."}</p>
               </>
             )}
-            {cfg.format !== "mcq" && !isLiterature(cfg) && (
+            {projectOf(cfg) && <p className="hint">{cfg.project.tasks.map((t, i) => `Task ${i + 1}${t.area ? ` (${t.area})` : ""}: ${t.marks} marks`).join(" · ")}. The tasks follow the usual layout of this paper.</p>}
+            {cfg.format !== "mcq" && !isLiterature(cfg) && !projectOf(cfg) && (
               <div className="row2">
                 <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={20} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
                 <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
               </div>
             )}
-            {cfg.format !== "mcq" && cfg.structured.count > 1 && !isLiterature(cfg) && (
+            {cfg.format !== "mcq" && cfg.structured.count > 1 && !isLiterature(cfg) && !projectOf(cfg) && (
               <label className="check"><input type="checkbox" checked={Boolean(cfg.structured.choice)} onChange={(e) => set({ structured: { ...cfg.structured, choice: e.target.checked } })} /> Give learners a choice: &quot;Answer EITHER … OR …&quot; (they answer one)</label>
             )}
             <div className="total"><span>Total</span><b>{plannedTotal} marks</b></div>
