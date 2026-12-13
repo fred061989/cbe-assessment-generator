@@ -116,3 +116,17 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - Parallel batches each get their own slice of the ticked sub-strands (round robin); a section that comes back short is topped up once.
 - Written questions: one situation per question; every part about it.
 - Logs: ai_usage lines carry stop (stop_reason) and ms; a paper_time line gives sectionA, write, check and total in ms. max_tokens 16000 for writing, 8000 for reading a past paper (Haiku thinks, and thinking counts).
+
+## Question library (lib/library.js)
+
+- Tables `question_bank` and `bank_served` are in `supabase/schema.sql`; Fredrick runs that SQL in Supabase.
+  Without them, papers are written as before (every library step fails open, with a 4-second limit).
+- Saved after the check, only when it finished: questions set from the curriculum (not notes, not past paper,
+  not typed topics), with no flag. Single questions, comprehension stories (whole, with their questions) and
+  puzzles. Oral, cloze and other passages are always written fresh. Near-copies (80% same words) are skipped.
+- Drawn before writing: at most half of a section or plan part, on the ticked sub-strands, least used first.
+  Plan papers: one story per comprehension batch (at most half its questions), half the grammar questions.
+  Puzzles are saved but not drawn yet.
+- Library questions carry `meta.bankId`, skip the AI checker, and the paper banner says how many came from the
+  library. A signed-in teacher never gets the same one twice; nothing is stored for teachers not signed in.
+- Remaking a library question marks it down (`bad`); after 2 it is not used again.

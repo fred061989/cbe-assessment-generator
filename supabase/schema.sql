@@ -54,3 +54,41 @@ on conflict (id) do nothing;
 insert into storage.buckets (id, name, public)
 values ('answers', 'answers', false)
 on conflict (id) do nothing;
+
+-- The question library (lib/library.js): checked questions from earlier papers, used again in new papers.
+-- Only questions set from the curriculum are saved (never from a teacher's notes or past paper).
+-- unit: { questions: [...], passage?: { kind, text } } — a story is saved whole with its questions.
+create table if not exists public.question_bank (
+  id          uuid primary key default gen_random_uuid(),
+  area        text not null,
+  grade       text not null,
+  lang        text not null default '',
+  kind        text not null,               -- mcq or structured
+  marks       int  not null,
+  part        text not null default '',    -- '' or grammar, comprehension, puzzle
+  story       boolean not null default false,
+  strand      text not null default '',
+  sub_strand  text not null default '',
+  difficulty  text not null default '',
+  n           int  not null default 1,     -- number of questions in the unit
+  unit        jsonb not null,
+  fp          text not null,               -- its words, to skip near-copies
+  fp_hash     text not null,
+  uses        int  not null default 0,
+  bad         int  not null default 0,     -- times teachers remade it; not used again after 2
+  created_at  timestamptz not null default now(),
+  unique (area, grade, kind, fp_hash)
+);
+create index if not exists question_bank_pick_idx on public.question_bank (area, grade, kind, marks, part, lang, uses);
+
+-- Which library questions each signed-in teacher has had, so they never get one twice.
+-- Nothing is stored for teachers who are not signed in.
+create table if not exists public.bank_served (
+  user_id  uuid not null references auth.users (id) on delete cascade,
+  bank_id  uuid not null references public.question_bank (id) on delete cascade,
+  at       timestamptz not null default now(),
+  primary key (user_id, bank_id)
+);
+
+alter table public.question_bank enable row level security;
+alter table public.bank_served   enable row level security;

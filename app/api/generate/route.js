@@ -61,7 +61,7 @@ export async function POST(req) {
     if (!rl.ok) {
       return json({ error: `You have reached today's free limit of ${rl.limit} papers${user ? "" : ". Sign in (free) to generate more"}.` }, 429);
     }
-    const paper = await generatePaper(config, { notes, model });
+    const paper = await generatePaper(config, { notes, model, userId: user?.id });
     return json({ paper });
   } catch (e) {
     console.error(e);
