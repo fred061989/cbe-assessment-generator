@@ -1,5 +1,5 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
-import { checkRateLimit, getUser, json, teacherError } from "@/lib/server";
+import { checkRateLimit, deviceCookie, deviceOf, getUser, json, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
 
 export const maxDuration = 300;
@@ -57,12 +57,18 @@ export async function POST(req) {
     }
 
     const user = await getUser(req);
-    const rl = await checkRateLimit(req, user);
+    const device = deviceOf(req);
+    const withDevice = (res) => { if (device.fresh) res.headers.append("set-cookie", deviceCookie(device)); return res; };
+    const rl = await checkRateLimit(req, user, device);
     if (!rl.ok) {
-      return json({ error: `You have reached today's free limit of ${rl.limit} papers${user ? "" : ". Sign in (free) to generate more"}.` }, 429);
+      return withDevice(json({ error: rl.daily
+        ? `You have reached today's free limit of ${rl.limit} papers. Please try again tomorrow.`
+        : `You have used your ${rl.limit} free papers for this year. Buying more papers is coming soon.`, limit: true }, 429));
     }
     const paper = await generatePaper(config, { notes, model, userId: user?.id });
-    return json({ paper });
+    // Counted only once the paper is made: a paper that fails does not use up a free paper.
+    await rl.log().catch((e) => console.error("free papers: log failed", e.message));
+    return withDevice(json({ paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}) }));
   } catch (e) {
     console.error(e);
     return json({ error: teacherError(e, "Generation failed. Please try again.") }, 500);

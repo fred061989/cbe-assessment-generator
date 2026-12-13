@@ -92,3 +92,8 @@ create table if not exists public.bank_served (
 
 alter table public.question_bank enable row level security;
 alter table public.bank_served   enable row level security;
+
+-- Free papers per year per device (lib/server.js): a hash of a random code kept in a cookie.
+alter table public.generation_log add column if not exists device text;
+create index if not exists generation_log_device_idx on public.generation_log (device, created_at desc);
+create index if not exists generation_log_user_idx on public.generation_log (user_id, created_at desc);

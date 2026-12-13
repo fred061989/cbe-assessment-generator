@@ -38,7 +38,7 @@ With **no keys at all** the app runs in demo mode with sample questions, so you 
 | `ANTHROPIC_API_KEY` | Real question generation and AI marking of structured answers (console.anthropic.com) |
 | `ANTHROPIC_MODEL` | Default `claude-sonnet-5-5` |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Sign-in, saved papers, online tests, results, rate limits |
-| `DAILY_LIMIT_ANON`, `DAILY_LIMIT_SIGNED_IN` | Free papers per 24 hours (default 5 without sign-in, 20 signed in) |
+| `FREE_PAPERS` | Free papers per year per device, signed in or not (default 2) |
 
 ## Supabase setup (about 5 minutes)
 1. Create a project at supabase.com.

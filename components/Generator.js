@@ -31,6 +31,7 @@ export default function Generator() {
   const [model, setModel] = useState({ text: "", files: [] }); // a past paper to follow: used once, never saved
   const [head, setHead] = useState(DEFAULT_HEAD);
   const [doc, setDoc] = useState(null); // { localId, id, ownerKey, isOnline, config, paper }
+  const [freeLeft, setFreeLeft] = useState(null); // free papers left this year (from the server; none for the owner)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -380,7 +381,8 @@ export default function Generator() {
     setLoading(true);
     try {
       const config = withSources(cfg);
-      const { paper } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined } });
+      const { paper, freeLeft: left } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined } });
+      setFreeLeft(left ?? null);
       const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
       made.current = true;
@@ -434,11 +436,12 @@ export default function Generator() {
     if (doc.fromPaper && !notesFilled(model)) {
       return flash("This paper followed a past paper. Add the past paper again in the form, then try again.");
     }
-    if (!window.confirm("Make a new paper with the same settings but different questions? Your current paper stays in My papers.")) return;
+    if (!window.confirm(`Make a new paper with the same settings but different questions? Your current paper stays in My papers.${freeLeft !== null ? ` This uses one of your free papers (${freeLeft} left this year).` : ""}`)) return;
     setBusy("whole");
     try {
       const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined };
-      const { paper } = await api("/api/generate", { method: "POST", body });
+      const { paper, freeLeft: left } = await api("/api/generate", { method: "POST", body });
+      setFreeLeft(left ?? null);
       const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, fromPaper: doc.fromPaper, createdAt: new Date().toISOString() };
       setDoc(d);
       setEditing(false);
@@ -955,6 +958,7 @@ export default function Generator() {
               {isIndigenous(doc.config?.learningArea) && (
                 <div className="notice">Check the language before printing. The AI is still learning {cleanLanguage(doc.config.language) || "this language"} and may make spelling or grammar mistakes. Tap Edit to fix any question.</div>
               )}
+              {freeLeft !== null && <p className="signin-nudge">{freeLeft ? `You have ${freeLeft} free paper${freeLeft === 1 ? "" : "s"} left this year.` : "This was your last free paper for this year."}</p>}
               {online && !user && downloaded && <p className="signin-nudge">Sign in free to keep all your papers on any phone. <button className="linkbtn" onClick={() => setLoginOpen(true)}>Sign in</button></p>}
               <div className="toolbar">
                 <div className="seg">
