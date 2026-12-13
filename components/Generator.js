@@ -8,7 +8,7 @@ import PaperView, { CheckSummary } from "./PaperView";
 import Camera from "./Camera";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
-import { firstPaper, hasFullPapers, isKpseaGrade, isLowerGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
+import { firstPaper, hasFullPapers, isKpseaGrade, isLowerGrade, isPreGrade, kjseaPapers, paperFacts } from "@/lib/kjsea";
 
 const thisYear = new Date().getFullYear();
 
@@ -706,7 +706,7 @@ export default function Generator() {
                 return (
                   <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => chooseKind(o.id)}>
                     <span className="src-icon"><Icon name={o.icon} size={22} /></span>
-                    <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.id === "full" && isLowerGrade(cfg.grade) ? "Short tasks out of 50 marks, with a table of levels, as Grade 1 to 3 papers are set" : o.hint}</small></span>
+                    <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.id === "full" && isLowerGrade(cfg.grade) ? "Short tasks out of 50 marks, with a table of levels, as Grade 1 to 3 papers are set" : o.id === "full" && isPreGrade(cfg.grade) ? "Picture tasks the teacher reads aloud, with a table of levels" : o.hint}</small></span>
                     <span className="tick" aria-hidden="true" />
                   </button>
                 );
