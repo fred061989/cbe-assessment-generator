@@ -1187,3 +1187,4 @@ details.more[open] { padding-bottom: 8px; }
 .linkbtn.see-sample { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto; }
 .acc-foot.last:has(.see-sample) { justify-content: center; }
 .acc-foot.last:has(.make) { flex-wrap: wrap; gap: 10px; }
+.pay-box .btn.block { width: 100%; margin-top: 10px; justify-content: center; }

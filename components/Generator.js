@@ -32,6 +32,7 @@ export default function Generator() {
   const [model, setModel] = useState({ text: "", files: [] }); // a past paper to follow: used once, never saved
   const [head, setHead] = useState(DEFAULT_HEAD);
   const [doc, setDoc] = useState(null); // { localId, id, ownerKey, isOnline, config, paper }
+  const [payOpen, setPayOpen] = useState(false); // the payment box after "Make my paper"
   const [freeLeft, setFreeLeft] = useState(null); // free papers left this year (from the server; none for the owner)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -221,7 +222,7 @@ export default function Generator() {
   // The last step ends with the button that makes the paper; the steps before it end with Next.
   const makeButton = (
     <button className="btn primary big make" onClick={generate} disabled={loading}>
-      {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Pay and make my paper</>}
+      {loading ? <><span className="spin" /> Setting your paper… (up to a minute)</> : <><Icon name="sparkle" size={18} /> Make my paper</>}
     </button>
   );
   // Step 2: once the class and paper are chosen, the teacher can see a sample of that paper before going on.
@@ -416,11 +417,8 @@ export default function Generator() {
       if (paper.demo) flash("Demo mode: sample questions shown. Add your Anthropic API key for real questions.");
       setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
     } catch (e) {
-      if (e.data?.pay) {
-        const shown = await openClassSamples(withSources(cfg));
-        setError(shown ? "" : "Setting your own paper is paid. Payment by M-Pesa is coming soon. Sample questions for this class are coming soon too.");
-        return;
-      }
+      // Setting a paper is paid: the payment box pops up on this page (M-Pesa is coming soon).
+      if (e.data?.pay) { setPayOpen(true); return; }
       setError(e.message);
     } finally {
       setLoading(false);
@@ -1025,6 +1023,7 @@ export default function Generator() {
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
+      {payOpen && <PayBox onClose={() => setPayOpen(false)} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </>
@@ -1400,6 +1399,22 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
 // Google sign-in shows once Fredrick has turned on Google in Supabase and set NEXT_PUBLIC_GOOGLE_SIGNIN=1 in Vercel.
 // Fredrick, Dec 2026: Google only once it is on. The email link is used only until then.
 const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
+
+// The payment box that pops up after "Make my paper". Paying by M-Pesa (phone number, then the PIN prompt on the
+// teacher's phone, all on this page) is coming; until then it offers the sample of the paper.
+function PayBox({ onClose, onSample }) {
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal pay-box" role="dialog" aria-label="Pay for your paper" onClick={(e) => e.stopPropagation()}>
+        <h2>Pay for your paper</h2>
+        <p>Paying by M-Pesa is coming soon. You will type your M-Pesa number here, enter your PIN on your phone, and your paper will be ready.</p>
+        <p className="muted">For now, see a sample of this paper.</p>
+        <button className="btn primary block" onClick={onSample}><Icon name="file" size={18} /> See a sample of this paper</button>
+        <button className="btn block" onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
 
 function Login({ onClose }) {
   const [email, setEmail] = useState("");
