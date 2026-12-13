@@ -132,6 +132,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     {[q.meta.subStrand, q.meta.bloom, q.meta.competency, q.meta.difficulty].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
                   </div>
                 )}
+                {(editing || showScheme) && q.meta?.outcome && <p className="outcome-line">Learning outcome: the learner should be able to {q.meta.outcome}.</p>}
                 {editing && (
                   <div className="q-tools">
                     <button className="btn sm" onClick={() => onRegenerate(si, qi)} disabled={busyKey === key}>{busyKey === key ? "Rewriting…" : "↻ New question"}</button>
@@ -181,6 +182,7 @@ export function CheckSummary({ paper }) {
       <b>{c.complete ? "✓ Checked." : c.note || "Only part of the check finished."}</b>{" "}
       {c.complete && "A second AI read every question, answered it on its own and checked the spelling and the curriculum. "}
       {fixes.length ? `It fixed ${fixes.join(", ")}. ` : c.complete ? "It found nothing to fix. " : ""}
+      {c.redone ? `It wrote ${c.redone} question${c.redone === 1 ? "" : "s"} again to match ${c.redone === 1 ? "its" : "their"} learning outcome. ` : ""}
       {c.rewritten !== undefined && (c.copyCheck === "partial"
         ? "The comparison with the paper you uploaded did not finish. "
         : c.rewritten ? `It wrote ${c.rewritten} question${c.rewritten === 1 ? "" : "s"} again because ${c.rewritten === 1 ? "it was" : "they were"} too close to the paper you uploaded. ` : "No question copies the paper you uploaded. ")}
