@@ -106,3 +106,6 @@ Fredrick makes simple outline pictures with Gemini or ChatGPT (colouring-book st
 - The checker (`lib/checker.js`) uses Haiku 5.5 (CHECK_MODEL overrides), effort low (resolver medium), no server-side fallback (Haiku rejects it).
 - The reading part of a language Paper 1 (comprehension batches: passages and the puzzle) is written by STRONG_MODEL (default Sonnet 5.5); the rest by Haiku. About 20 shillings a paper.
 - `tidyBatch` strips "Read the passage below …" / "Soma kifungu …" from stems. `batchFault` makes a batch be written again once: a poem where not allowed, an oral part with no dialogue, or a passage question with an empty stem (cloze and dialogue blanks may be empty).
+- Paper 1 names: `paperCast` shuffles WOMEN and MEN (30 each) and the reading subjects for every paper; each batch gets its own 4+4 names (`castNote`), with Mama/Bi for women and Mzee/Baba/Bwana for men.
+- Paper 1 passages have NO titles (Fredrick's rule): the prompt says so and `groupPassages(..., noTitles)` drops any title.
+- Every AI call logs `{"event":"ai_usage", step, model, input, output}` in the Vercel logs, to measure the cost of each step.
