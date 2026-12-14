@@ -1,6 +1,6 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
 import { hasSample, keepSample } from "@/lib/library";
-import { checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
+import { aiBusy, checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
 import { PRICE, payOn, payer, takePaper } from "@/lib/payments";
 
@@ -101,6 +101,11 @@ export async function POST(req) {
     return withDevice(json({ paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}) }));
   } catch (e) {
     console.error(e);
+    // Too many papers at once: the page waits about a minute and tries again (a paid paper was given back above).
+    if (aiBusy(e)) {
+      console.log(JSON.stringify({ event: "ai_busy", status: e.status }));
+      return json({ error: "Many teachers are setting papers right now. Please wait a minute.", busy: true }, 503);
+    }
     return json({ error: teacherError(e, "Generation failed. Please try again.") }, 500);
   }
 }

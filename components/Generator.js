@@ -40,6 +40,9 @@ export default function Generator() {
   const [payOpen, setPayOpen] = useState(false); // the payment box after "Make my paper"
   const [freeLeft, setFreeLeft] = useState(null); // free papers left this year (from the server; none for the owner)
   const [loading, setLoading] = useState(false);
+  // Busy minute: seconds left before the page tries again by itself (0 = not waiting).
+  const [busyWait, setBusyWait] = useState(0);
+  const busyTries = useRef(0);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [showScheme, setShowScheme] = useState(false);
@@ -238,8 +241,8 @@ export default function Generator() {
   };
   // The last step ends with the button that makes the paper; the steps before it end with Next.
   const makeButton = (
-    <button className="btn primary big make" onClick={generate} disabled={loading}>
-      {loading ? <><span className="spin" /> Setting your paper…</> : <><Icon name="sparkle" size={18} /> Make my paper</>}
+    <button className="btn primary big make" onClick={generate} disabled={loading || busyWait > 0}>
+      {busyWait > 0 ? <><span className="spin" /> Waiting for your turn…</> : loading ? <><span className="spin" /> Setting your paper…</> : <><Icon name="sparkle" size={18} /> Make my paper</>}
     </button>
   );
   // Step 2: once the class and paper are chosen, the teacher can see a sample of that paper before going on.
@@ -370,7 +373,8 @@ export default function Generator() {
       {src.on.curriculum && <p className="make-count">{ticked ? <><b>{ticked} sub-strand{ticked === 1 ? "" : "s"}</b> ticked · <b>{plannedTotal} marks</b></> : cfg.customTopics.trim() ? <>Your topics · <b>{plannedTotal} marks</b></> : <>Tick what you have taught first.</>}</p>}
       {!src.on.curriculum && <p className="make-count"><b>{plannedTotal} marks</b></p>}
       {makeButton}
-      {loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}
+      {busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
+        : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}
     </div>
   );
   const stepRow = (n) => {
@@ -539,7 +543,8 @@ export default function Generator() {
     return () => clearTimeout(t);
   }, [model, kind, layout, readFailed]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function generate() {
+  async function generate(retry) {
+    if (retry !== true) busyTries.current = 0;
     import("./PaperView").catch(() => {}); // loads while the paper is being set, so it shows at once
     setError("");
     const fail = (n, m, pt) => {
@@ -575,10 +580,26 @@ export default function Generator() {
     } catch (e) {
       // Setting a paper is paid: the payment box pops up on this page (M-Pesa is coming soon).
       if (e.data?.pay) { setPayOpen(true); return; }
+      // Many teachers at once: wait about a minute, then try again by itself (up to 3 times).
+      if (e.data?.busy && busyTries.current < 3) {
+        busyTries.current += 1;
+        waitThenRetry(45 + Math.floor(Math.random() * 30));
+        return;
+      }
       setError(e.message);
     } finally {
       setLoading(false);
     }
+  }
+
+  function waitThenRetry(secs) {
+    let left = secs;
+    setBusyWait(left);
+    const t = setInterval(() => {
+      left -= 1;
+      setBusyWait(Math.max(left, 0));
+      if (left <= 0) { clearInterval(t); generate(true); }
+    }, 1000);
   }
 
   function changePaper(paper) {
