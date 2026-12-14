@@ -1189,12 +1189,8 @@ details.more[open] { padding-bottom: 8px; }
 .acc-foot.last:has(.make) { flex-wrap: wrap; gap: 10px; }
 .pay-box .btn.block { width: 100%; margin-top: 10px; justify-content: center; }
 
-/* Computers: the form grows with the page (the page's own scroll bar); only the paper side has a scroll bar. */
-@media (min-width: 901px) {
-  .form { position: static; height: auto; }
-  .form .flip { overflow: visible; margin: 0; padding: 2px 0 12px; scrollbar-gutter: auto; }
-  .stepnav { position: sticky; bottom: 0; background: var(--bg); }
-}
+/* Computers: the steps keep their own scroll bar, in the gap between the steps and the paper (Fredrick asked
+   for it again in Dec 2026, for long lists of sub-strands). */
 .outcome-line { margin: 4px 0 0; font-size: 12.5px; color: #5b6472; font-style: italic; }
 
 /* ---------- Phone polish (Dec 2026): small fixes, same design ---------- */
@@ -1295,9 +1291,9 @@ details.more[open] { padding-bottom: 8px; }
 .layout.paper-mode { grid-template-columns: minmax(0, 1fr); max-width: 940px; }
 .layout.paper-mode .form { display: none; }
 .layout.paper-mode .preview { position: static; max-height: none; overflow: visible; margin: 0; padding-right: 0; }
-.layout.settings-mode { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
+.layout.settings-mode { grid-template-columns: minmax(0, 1fr); max-width: 620px; }
+@media (max-width: 900px) { .layout.settings-mode .form { position: static; height: auto; } }
 .layout.settings-mode .preview { display: none; }
-.layout.settings-mode .form { position: static; height: auto; }
 .view-paper { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 4px; padding: 14px; border: 0; border-radius: 14px; background: var(--green); color: #fff; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
 .view-paper:hover { background: var(--green-dark); }
 .paper-top { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
