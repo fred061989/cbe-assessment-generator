@@ -13,7 +13,6 @@ import { LIT_REST, paperSlots, projectMarks, projectOf, firstPaper, hasFullPaper
 // The paper view, the sample pages and the camera load only when they are needed, so the first page opens fast.
 const PaperView = dynamic(() => import("./PaperView"), { ssr: false, loading: () => <p className="muted"><span className="spin" /> Opening the paper…</p> });
 const CheckSummary = dynamic(() => import("./PaperView").then((m) => m.CheckSummary), { ssr: false });
-const PdfPages = dynamic(() => import("./PdfPages"), { ssr: false, loading: () => <p className="muted"><span className="spin" /> Opening the paper…</p> });
 const Camera = dynamic(() => import("./Camera"), { ssr: false });
 
 const thisYear = new Date().getFullYear();
@@ -435,7 +434,6 @@ export default function Generator() {
     return () => { stop = true; };
   }, [peekKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const peek = peekKey ? (classPeek?.key === peekKey ? classPeek.sample : null) : example;
-  const peekPdf = useMemo(() => (peek ? { header: { ...peek.header, time: formatMinutes(peek.header.minutes), learningArea: areaLabel(peek.config), grade: peek.config.grade }, paper: peek.paper } : null), [peek]);
   const [peekScheme, setPeekScheme] = useState(false);
   // Setting a paper is paid: before paying, a teacher sees free sample questions for the class they chose.
   async function openClassSamples(c) {
@@ -461,8 +459,9 @@ export default function Generator() {
       return false;
     }
   }
-  // A whole sample paper is shown as its PDF pages: exactly what a paid paper looks like when printed.
-  const samplePdf = useMemo(() => (sample?.whole ? { header: { ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }, paper: sample.paper } : null), [sample]);
+  // Sample papers are shown as the on-screen paper, view only: it opens at once, with no extra download
+  // (as PDF pages it took about 11 seconds on a slow phone, Dec 2026).
+  const readOnlyPaper = (x, scheme) => <PaperView header={{ ...x.header, time: formatMinutes(x.header.minutes), learningArea: areaLabel(x.config), grade: x.config.grade }} paper={x.paper} editing={false} showScheme={scheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />;
   function closeSample() {
     setSample(null);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -1021,8 +1020,7 @@ export default function Generator() {
                   <button className={showScheme ? "on" : ""} onClick={() => setShowScheme(true)}>Marking scheme</button>
                 </div>
               </div>
-              {samplePdf ? <PdfPages doc={samplePdf} mode={showScheme ? "scheme" : "paper"} />
-                : <PaperView header={{ ...sample.header, time: formatMinutes(sample.header.minutes), learningArea: areaLabel(sample.config), grade: sample.config.grade }} paper={sample.paper} editing={false} showScheme={showScheme} onChange={() => {}} onRegenerate={() => {}} busyKey={null} onUpload={() => {}} />}
+              {readOnlyPaper(sample, showScheme)}
               <div className="regen-bottom"><button className="btn primary" onClick={closeSample}>{sample.library ? "Close" : "Make your own paper"}</button></div>
             </div>
           ) : !doc && peek ? (
@@ -1034,7 +1032,7 @@ export default function Generator() {
                   <button className={peekScheme ? "on" : ""} onClick={() => setPeekScheme(true)}>Marking scheme</button>
                 </div>
               </div>
-              <PdfPages doc={peekPdf} mode={peekScheme ? "scheme" : "paper"} />
+              {readOnlyPaper(peek, peekScheme)}
             </div>
           ) : !doc ? (
             <div className="empty">
