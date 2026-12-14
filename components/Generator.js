@@ -363,10 +363,12 @@ export default function Generator() {
   const makeFoot = (
     <div className="make-dock">
       <button className="set-line" onClick={() => setPart("hard")}>
-        <span><b>{partSummary("hard").split(" · ")[0]} · {plannedTotal} marks</b><small>{partSummary("format").split(" · ")[0]} · {[head.school, head.examTitle, [head.term, head.year].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</small></span>
-        <span className="acc-change">Change</span>
+        <span className="set-gear" aria-hidden="true">⚙</span>
+        <span className="set-say"><b>Paper settings</b><small>How hard, marks, cover page</small></span>
+        <span className="set-change">Change ›</span>
       </button>
-      {src.on.curriculum && <p className="make-count">{ticked ? <><b>{ticked} sub-strand{ticked === 1 ? "" : "s"}</b> ticked · {plannedTotal} marks</> : cfg.customTopics.trim() ? <>Your topics · {plannedTotal} marks</> : <>Tick what you have taught first.</>}</p>}
+      {src.on.curriculum && <p className="make-count">{ticked ? <><b>{ticked} sub-strand{ticked === 1 ? "" : "s"}</b> ticked · <b>{plannedTotal} marks</b></> : cfg.customTopics.trim() ? <>Your topics · <b>{plannedTotal} marks</b></> : <>Tick what you have taught first.</>}</p>}
+      {!src.on.curriculum && <p className="make-count"><b>{plannedTotal} marks</b></p>}
       {makeButton}
       {loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}
     </div>

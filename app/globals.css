@@ -1327,12 +1327,13 @@ details.more[open] { padding-bottom: 8px; }
 #step-3 .linkbtn.add-more { display: block; margin-top: 10px; }
 .make-dock .make { width: 100%; min-height: 52px; font-size: 16px; }
 .make-dock .see-sample { justify-self: center; }
-.set-line { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font: inherit; color: var(--ink); cursor: pointer; }
-.set-line:hover { border-color: var(--green); }
-.set-line > span:first-child { flex: 1; min-width: 0; }
-.set-line b { display: block; font-size: 14.5px; }
-.set-line small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.set-line .acc-change { color: var(--green-dark); font-weight: 700; flex: none; }
+.set-line { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--green-soft); font: inherit; color: var(--green-dark); cursor: pointer; }
+.set-line:hover { background: #d9eee2; }
+.set-gear { font-size: 18px; line-height: 1; flex: none; }
+.set-say { flex: 1; min-width: 0; }
+.set-say b { display: block; font-size: 14.5px; }
+.set-say small { display: block; font-size: 12.5px; color: var(--green); opacity: .9; }
+.set-change { flex: none; font-weight: 800; font-size: 14px; white-space: nowrap; }
 .make-count { margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
 .make-count b { color: var(--ink); }
 .src-links { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
