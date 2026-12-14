@@ -1282,3 +1282,10 @@ details.more[open] { padding-bottom: 8px; }
 .info a { color: var(--green-2); }
 .info-back { display: inline-block; font-weight: 700; text-decoration: none; }
 .info-links { margin-top: 26px; font-size: 14px; }
+.pay-label { display: block; font-weight: 700; margin: 12px 0 6px; }
+.pay-box input[type="tel"] { width: 100%; font-size: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; }
+.pay-wait { font-size: 17px; line-height: 1.6; }
+.pay-wait .spin { margin-right: 8px; vertical-align: -3px; }
+.nowrap { white-space: nowrap; }
+/* Spinners on white boxes and grey loading lines (the plain one is white, for dark buttons) */
+.pay-box .spin, p.muted .spin { display: inline-block; border-color: rgba(15, 76, 92, .22); border-top-color: var(--green); }

@@ -1049,7 +1049,7 @@ export default function Generator() {
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
-      {payOpen && <PayBox onClose={() => setPayOpen(false)} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
+      {payOpen && <PayBox user={user} onClose={() => setPayOpen(false)} onSignIn={() => { setPayOpen(false); setLoginOpen(true); }} onPaid={() => { setPayOpen(false); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </>
@@ -1432,15 +1432,81 @@ const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
 
 // The payment box that pops up after "Make my paper". Paying by M-Pesa (phone number, then the PIN prompt on the
 // teacher's phone, all on this page) is coming; until then it offers the sample of the paper.
-function PayBox({ onClose, onSample }) {
+// Pay for one paper by M-Pesa (app/api/pay). The teacher types a number, enters the PIN on the phone,
+// and the paper is set as soon as PayHero says the payment went through.
+function PayBox({ user, onClose, onSample, onSignIn, onPaid }) {
+  const [info, setInfo] = useState(null); // { on, price, left }
+  const [phone, setPhone] = useState(() => prefs("payPhone") || "");
+  const [step, setStep] = useState("form"); // form | sending | waiting | paid | failed | late
+  const [err, setErr] = useState("");
+  const stop = useRef(false);
+  useEffect(() => {
+    api("/api/pay").then(setInfo).catch(() => setInfo({ on: false }));
+    return () => { stop.current = true; };
+  }, []);
+
+  async function pay() {
+    setErr("");
+    setStep("sending");
+    try {
+      const { id } = await api("/api/pay", { method: "POST", body: { phone } });
+      prefs("payPhone", phone);
+      setStep("waiting");
+      const until = Date.now() + 3 * 60_000;
+      while (!stop.current && Date.now() < until) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const r = await api(`/api/pay?id=${encodeURIComponent(id)}`).catch(() => null);
+        if (r?.status === "paid") { setStep("paid"); setTimeout(onPaid, 900); return; }
+        if (r?.status === "failed") { setStep("failed"); return; }
+      }
+      if (!stop.current) setStep("late");
+    } catch (e) {
+      if (e.data?.signIn) return onSignIn();
+      setErr(e.message);
+      setStep("form");
+    }
+  }
+
+  const price = info?.price || 30;
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" onClick={step === "waiting" ? undefined : onClose}>
       <div className="modal pay-box" role="dialog" aria-label="Pay for your paper" onClick={(e) => e.stopPropagation()}>
         <h2>Pay for your paper</h2>
-        <p>Paying by M-Pesa is coming soon. You will type your M-Pesa number here, enter your PIN on your phone, and your paper will be ready.</p>
-        <p className="muted">For now, see a sample of this paper.</p>
-        <button className="btn primary block" onClick={onSample}><Icon name="file" size={18} /> See a sample of this paper</button>
-        <button className="btn block" onClick={onClose}>Close</button>
+        {!info ? <p className="muted"><span className="spin" /> One moment…</p>
+          : !info.on ? (
+            <>
+              <p>Paying by M-Pesa is coming soon. You will type your M-Pesa number here, enter your PIN on your phone, and your paper will be ready.</p>
+              <p className="muted">For now, see a sample of this paper.</p>
+              <button className="btn primary block" onClick={onSample}><Icon name="file" size={18} /> See a sample of this paper</button>
+            </>
+          ) : !user ? (
+            <>
+              <p>One paper costs <b>KES {price}</b>, paid by M-Pesa.</p>
+              <p>First, sign in. Then your paper is kept safe on your account, even if your phone goes off.</p>
+              <button className="btn primary block" onClick={onSignIn}>Sign in to pay</button>
+            </>
+          ) : step === "waiting" ? (
+            <>
+              <p className="pay-wait"><span className="spin" /> <b>Check your phone.</b><br />Enter your <span className="nowrap">M-Pesa</span> PIN to pay KES {price}.</p>
+              <p className="muted">Keep this page open. Your paper starts as soon as the payment goes through.</p>
+            </>
+          ) : step === "paid" ? (
+            <p className="ok"><b>Paid. Thank you!</b> Setting your paper now…</p>
+          ) : (
+            <>
+              {step === "failed" && <p className="error">The payment did not go through, so no money was taken. You can try again.</p>}
+              {step === "late" && <p className="error">We have not heard from M-Pesa yet. If you got an M-Pesa message that you paid, close this and tap "Make my paper" again: your paper is waiting. If not, try again.</p>}
+              <p>One paper costs <b>KES {price}</b>. You will get an <span className="nowrap">M-Pesa</span> prompt on your phone.</p>
+              <label className="pay-label" htmlFor="pay-phone">M-Pesa number</label>
+              <input id="pay-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              {err && <p className="error">{err}</p>}
+              <button className="btn primary block" onClick={pay} disabled={step === "sending" || phone.replace(/\D/g, "").length < 9}>
+                {step === "sending" ? "Sending the prompt…" : `Pay KES ${price}`}
+              </button>
+              <button className="linkbtn see-sample" onClick={onSample}><Icon name="file" size={16} /> See a sample first</button>
+            </>
+          )}
+        {step !== "waiting" && step !== "paid" && <button className="btn block" onClick={onClose}>Close</button>}
       </div>
     </div>
   );

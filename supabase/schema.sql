@@ -117,3 +117,23 @@ create table if not exists public.sample_papers (
   unique (area, grade, lang, paper_key)
 );
 alter table public.sample_papers enable row level security;
+
+-- M-Pesa payments through PayHero (lib/payments.js). Only the server reads and writes this table.
+-- A paid row holds `papers`; `used` goes up when a paper is set and back down if setting fails.
+create table if not exists public.payments (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid references auth.users (id) on delete set null,
+  phone        text not null,
+  amount       int  not null,
+  papers       int  not null default 1,
+  used         int  not null default 0,
+  status       text not null default 'pending',  -- pending, paid or failed
+  reference    text,                             -- PayHero's reference, used to ask how the payment went
+  checkout_id  text,
+  receipt      text,                             -- the M-Pesa code
+  note         text,
+  created_at   timestamptz not null default now(),
+  paid_at      timestamptz
+);
+create index if not exists payments_user_idx on public.payments (user_id, status);
+alter table public.payments enable row level security;
