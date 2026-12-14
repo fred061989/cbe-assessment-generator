@@ -223,7 +223,6 @@ export default function Generator() {
       if (src.on.notes) parts.push(notesFilled(notes) ? "My notes" : "My notes (not added yet)");
       return parts.join(" + ") || "The past paper's topics";
     }
-    if (n === 4) return [partSummary("hard").split(" · ")[0], `${plannedTotal} marks`, partSummary("cover")].join(" · ");
     return "";
   };
   const partSummary = (id) => {
@@ -249,8 +248,129 @@ export default function Generator() {
       <Icon name="file" size={16} /> See a sample of this paper ›
     </button>
   );
-  const [part, setPart] = useState(null); // which setting is open on the last step
+  const [part, setPart] = useState(null); // which tab of the Paper settings panel is open (null: closed)
+  const [showEarlier, setShowEarlier] = useState(false);
+  useEffect(() => {
+    if (!part) return;
+    const close = (e) => { if (e.key === "Escape") setPart(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [part]);
   const notYet = (n) => (n === 3 && /not added yet|none ticked/.test(stepSummary(3))) || (n === 2 && /not added yet/.test(stepSummary(2)));
+  // The three tabs of the Paper settings panel (what the old step 4 held).
+  const settingsBody = (id) => (
+    <>
+                    {id === "hard" && <>
+            <div className="field slide">
+              {/* How hard: one line the teacher slides left (easier) or right (harder). */}
+              <input type="range" min={0} max={2} step={1} aria-label="How hard"
+                value={Math.max(0, SLIDE.indexOf(cfg.difficulty === "moderate" ? "balanced" : cfg.difficulty))}
+                onChange={(e) => set({ difficulty: SLIDE[Number(e.target.value)] })} />
+              <div className="slide-ends">{SLIDE.map((id) => <button key={id} className={cfg.difficulty === id ? "on" : ""} onClick={() => set({ difficulty: id })}>{DIFFICULTY.find((d) => d.id === id).label}</button>)}</div>
+              <p className="slide-say"><b>{DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label}:</b> {DIFF_UI[cfg.difficulty]?.say.toLowerCase()}.</p>
+            </div>
+            <div className="extras">
+              <span className="extras-label">Optional</span>
+              <Extra label="Core competencies" hint="Tag each question with the skill it measures"
+                open={showComp || cfg.competencies.length > 0} count={cfg.competencies.length}
+                onToggle={(on) => { setShowComp(on); if (!on) set({ competencies: [] }); }}>
+                <div className="chips">{CORE_COMPETENCIES.map((c) => <button key={c} className={`chip ${cfg.competencies.includes(c) ? "on" : ""}`} onClick={() => set({ competencies: toggle(cfg.competencies, c) })}>{c}</button>)}</div>
+              </Extra>
+              <Extra label="Core values" hint="Bring values into the questions through everyday Kenyan settings"
+                open={showVals || cfg.values.length > 0} count={cfg.values.length}
+                onToggle={(on) => { setShowVals(on); if (!on) set({ values: [] }); }}>
+                <div className="chips">{CORE_VALUES.map((c) => <button key={c} className={`chip ${cfg.values.includes(c) ? "on" : ""}`} onClick={() => set({ values: toggle(cfg.values, c) })}>{c}</button>)}</div>
+              </Extra>
+              <Extra label="Bloom's taxonomy levels" hint="Aim the questions at chosen thinking levels"
+                open={cfg.useBlooms} count={cfg.blooms.length}
+                onToggle={(on) => set({ useBlooms: on, blooms: on ? cfg.blooms : [] })}>
+                <div className="chips">{BLOOMS.map((b) => <button key={b.id} title={b.hint} className={`chip ${cfg.blooms.includes(b.id) ? "on" : ""}`} onClick={() => set({ blooms: toggle(cfg.blooms, b.id) })}>{b.id}</button>)}</div>
+              </Extra>
+            </div>
+                              </>}
+                    {id === "format" && <>
+            {kind === "full" && papers?.[cfg.paper] && (
+              <p className="src-summary"><Icon name="info" size={18} /><span>Set like the national {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the full-paper layout</button></span></p>
+            )}
+            <div className="formats three">
+              <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>Multiple choice</b><small>Quick to mark</small></button>
+              <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + B</b><small>Multiple choice + written</small></button>
+              <button className={`fmt ${cfg.format === "structured" ? "on" : ""}`} onClick={() => set({ format: "structured" })}><b>Written only</b><small>Structured answers</small></button>
+            </div>
+            {cfg.format !== "structured" && (
+              <div className="row2">
+                <Num label={cfg.format === "mixed" ? "Section A questions" : "Number of questions"} value={cfg.mcq.count} min={1} max={60} onChange={(v) => set({ mcq: { ...cfg.mcq, count: v } })} />
+                <Num label="Marks each" value={cfg.mcq.marks} min={1} max={5} onChange={(v) => set({ mcq: { ...cfg.mcq, marks: v } })} />
+              </div>
+            )}
+            {isLiterature(cfg) && (
+              <>
+                <div className="row2"><Num label="Composition marks" value={Number(cfg.structured.compMarks) || 15} min={5} max={30} onChange={(v) => set({ structured: { ...cfg.structured, compMarks: v } })} /></div>
+                <p className="hint">{/Kiswahili/.test(cfg.learningArea) ? "Then fasihi simulizi 10, novela 10, tamthilia 10 and ushairi 5 marks." : "Then oral narrative 10, poem 5, play 10 and novella 10 marks."}</p>
+              </>
+            )}
+            {projectOf(cfg) && <p className="hint">{cfg.project.tasks.map((t, i) => `Task ${i + 1}${t.area ? ` (${t.area})` : ""}: ${t.marks} marks`).join(" · ")}. The tasks follow the usual layout of this paper.</p>}
+            {cfg.format !== "mcq" && !isLiterature(cfg) && !projectOf(cfg) && (
+              <div className="row2">
+                <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={20} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
+                <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
+              </div>
+            )}
+            {cfg.format !== "mcq" && cfg.structured.count > 1 && !isLiterature(cfg) && !projectOf(cfg) && (
+              <label className="check"><input type="checkbox" checked={Boolean(cfg.structured.choice)} onChange={(e) => set({ structured: { ...cfg.structured, choice: e.target.checked } })} /> Give learners a choice: &quot;Answer EITHER … OR …&quot; (they answer one)</label>
+            )}
+            <div className="total"><span>Total</span><b>{plannedTotal} marks</b></div>
+            <details className="more">
+              <summary>More settings <small>style, spelling, diagrams, colour</small></summary>
+              <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and standard exam style</label>
+              <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
+              <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
+              {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
+            </details>
+                              </>}
+                    {id === "cover" && <>
+            {kind === "full" && head.paperCode && (
+              <Field label="Cover style">
+                <div className="formats">
+                  <button className={`fmt ${head.national ? "on" : ""}`} onClick={() => setHead({ ...head, national: true })}><b>National style</b><small>Candidate box, {head.paperCode}, instructions and the marks table by task</small></button>
+                  <button className={`fmt ${!head.national ? "on" : ""}`} onClick={() => setHead({ ...head, national: false })}><b>School style</b><small>Name, admission number and class</small></button>
+                </div>
+              </Field>
+            )}
+            <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
+            <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
+            <div className="row3">
+              <Field label="Term"><select value={head.term} onChange={(e) => setHead({ ...head, term: e.target.value })}>{["Term 1", "Term 2", "Term 3", ""].map((t) => <option key={t} value={t}>{t || "—"}</option>)}</select></Field>
+              <Field label="Year"><input value={head.year} onChange={(e) => setHead({ ...head, year: e.target.value })} /></Field>
+              <Num label="Time (minutes)" value={head.minutes} min={5} max={300} step={5} onChange={(v) => setHead({ ...head, minutes: v })} />
+            </div>
+            {!head.national && <>
+            <div className="checks-row">
+              {[["showName", "Learner's name"], ["showAdm", "Admission no."], ["showClass", "Class/stream"], ["showDate", "Date"]].map(([k, l]) => (
+                <label key={k} className="check"><input type="checkbox" checked={head[k] !== false && !!head[k]} onChange={(e) => setHead({ ...head, [k]: e.target.checked })} /> {l}</label>
+              ))}
+            </div>
+            <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Performance level column ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
+            </>}
+            {showOwn || head.instructions ? (
+              <Field label="Own instructions (optional, one per line)"><textarea rows={2} autoFocus={showOwn && !head.instructions} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
+            ) : <button className="linkbtn add-more" onClick={() => setShowOwn(true)}>+ Add your own instructions</button>}
+                              </>}
+    </>
+  );
+  // Step 3 ends with the settings on one line and Make my paper; on phones and laptops they stay in view.
+  const ticked = cfg.topics.length;
+  const makeFoot = (
+    <div className="make-dock">
+      <button className="set-line" onClick={() => setPart("hard")}>
+        <span><b>{partSummary("hard").split(" · ")[0]} · {plannedTotal} marks</b><small>{partSummary("format").split(" · ")[0]} · {[head.school, head.examTitle, [head.term, head.year].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</small></span>
+        <span className="acc-change">Change</span>
+      </button>
+      {src.on.curriculum && <p className="make-count">{ticked ? <><b>{ticked} sub-strand{ticked === 1 ? "" : "s"}</b> ticked · {plannedTotal} marks</> : cfg.customTopics.trim() ? <>Your topics · {plannedTotal} marks</> : <>Tick what you have taught first.</>}</p>}
+      {makeButton}
+      {loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}
+    </div>
+  );
   const stepRow = (n) => {
     const done = n < step;
     return (
@@ -264,12 +384,6 @@ export default function Generator() {
     );
   };
 
-  // Bring an opened setting on the last step into view.
-  useEffect(() => {
-    if (!part) return;
-    const el = document.getElementById(`part-${part}`);
-    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [part]);
 
   // Remember the form on this device: a teacher who leaves halfway comes back to the same step,
   // and one who made a paper before finds the same class and settings ready.
@@ -426,16 +540,21 @@ export default function Generator() {
   async function generate() {
     import("./PaperView").catch(() => {}); // loads while the paper is being set, so it shows at once
     setError("");
-    const fail = (n, m, pt) => { goStep(n); if (pt) setPart(pt); setTimeout(() => setError(m), 0); };
+    const fail = (n, m, pt) => {
+      goStep(n);
+      if (pt) setPart(pt);
+      setTimeout(() => { setError(m); if (n === step) document.getElementById(`step-${n}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 0);
+    };
     if (!chosen(1)) return fail(1, "Pick the grade and the learning area first.");
     if (!chosen(2)) return fail(2, "Pick what you want to set first.");
     if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return fail(1, "Choose the language for this paper first.");
     const src = sourcesOf(cfg);
     if (src.paper && !notesFilled(model)) return fail(2, "Add the past paper first.");
     if (src.notes && !notesFilled(notes)) return fail(3, "Add your notes first.");
-    if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(3, "Tick the sub-strands you have taught, or turn off \"Curriculum\".");
-    if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(4, "Set at least one question.", "format");
-    if (cfg.structured.count < 1 && cfg.format === "structured") return fail(4, "Set at least one question.", "format");
+    if (src.curriculum && src.notes && !src.paper && !cfg.topics.length && !cfg.customTopics.trim()) return fail(3, "Tick the sub-strands you have taught, or tap \"Use only my notes\".");
+    if (!chosen(3)) return fail(3, "Tick what you have taught first.");
+    if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(3, "Set at least one question.", "format");
+    if (cfg.structured.count < 1 && cfg.format === "structured") return fail(3, "Set at least one question.", "format");
     setLoading(true);
     try {
       const config = withSources(cfg);
@@ -734,14 +853,9 @@ export default function Generator() {
           {step !== 1 && stepRow(1)}
           {step === 1 && <Card step={1} error={error} onNext={chosen(1) ? () => goStep(2) : null} wait={cfg.picked.grade ? "Now pick the learning area." : "Pick the grade first."} title="Class and learning area" sub="Pick the grade and the learning area.">
             <Field label="Grade">
-              <div className="chips">
-                {STAGES.map((s) => (
-                  <div key={s.id} className="chip-group">
-                    <span className="chip-label">{s.name}</span>
-                    {s.grades.map((g) => (
-                      <button key={g} className={`chip ${cfg.picked.grade && cfg.grade === g ? "on" : ""}`} onClick={() => chooseGrade(g)}>{gradeChip(g)}</button>
-                    ))}
-                  </div>
+              <div className="chips grade-chips">
+                {STAGES.flatMap((s) => s.grades).map((g) => (
+                  <button key={g} className={`chip ${cfg.picked.grade && cfg.grade === g ? "on" : ""}`} onClick={() => chooseGrade(g)}>{gradeChip(g)}</button>
                 ))}
               </div>
             </Field>
@@ -760,8 +874,11 @@ export default function Generator() {
                 </datalist>
               </Field>
             )}
-            {cfg.picked.grade && cfg.picked.area && earlierGrades.length > 0 && (
-              <Field label="Also include content from earlier grades" hint="For revision and cumulative tests">
+            {cfg.picked.grade && cfg.picked.area && earlierGrades.length > 0 && !showEarlier && cfg.includeGrades.length < 2 && (
+              <button className="linkbtn add-more" onClick={() => setShowEarlier(true)}>+ Add work from earlier grades</button>
+            )}
+            {cfg.picked.grade && cfg.picked.area && earlierGrades.length > 0 && (showEarlier || cfg.includeGrades.length > 1) && (
+              <Field label="Also include work from earlier grades" hint="For revision and cumulative tests">
                 <div className="chips">
                   {earlierGrades.map((g) => (
                     <button key={g} className={`chip ${cfg.includeGrades.includes(g) ? "on" : ""}`}
@@ -775,12 +892,12 @@ export default function Generator() {
           </Card>}
 
           {step !== 2 && stepRow(2)}
-          {step === 2 && <Card step={2} error={error} onNext={chosen(2) ? () => goStep(3) : null} foot={chosen(2) ? sampleLink : null} wait="Pick one." title="What do you want to set?" sub="Pick one. You can change everything later.">
+          {step === 2 && <Card step={2} error={error} onNext={chosen(2) ? () => goStep(3) : null} foot={chosen(2) ? sampleLink : null} wait="Pick one." title="What do you want to set?" sub="Pick one.">
             <div className="src-list">
               {KINDS.filter((o) => o.id !== "full" || hasFullPapers(cfg.grade)).map((o) => {
                 const off = o.id === "full" && !papers;
                 return (
-                  <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => chooseKind(o.id)}>
+                  <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => { chooseKind(o.id); if (o.id === "strands") setTimeout(() => goStep(3), 250); }}>
                     <span className="src-icon"><Icon name={o.icon} size={22} /></span>
                     <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.id === "full" && isLowerGrade(cfg.grade) ? "Short tasks out of 50 marks, with a table of levels, as Grade 1 to 3 papers are set" : o.id === "full" && isPreGrade(cfg.grade) ? "Picture tasks the teacher reads aloud, with a table of levels" : o.hint}</small></span>
                     <span className="tick round" aria-hidden="true" />
@@ -825,7 +942,7 @@ export default function Generator() {
                       </Field>
                     )}
                     {layout.structuredCount > 0 && layout.structuredTotal % layout.structuredCount !== 0 && <p className="muted small">In the new paper, each written question gets the same marks ({cfg.structured.marks}), so the total may differ a little. You can change the marks of each part after the paper is made.</p>}
-                    <p className="muted small">We have set the number of questions, marks and time in the form. Check them in step 4, then make the paper. The questions will be new, on the same work.</p>
+                    <p className="muted small">We have set the number of questions, marks and time in the form. Check them under Paper settings in step 3, then make the paper. The questions will be new, on the same work.</p>
                   </div>
                 )}
               </div>
@@ -833,18 +950,9 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={chosen(3) ? () => goStep(4) : null} wait={chosen(3) ? null : src.on.curriculum ? "Tick what you have taught." : "Add your notes."} title={kind === "full" ? "What have you taught?" : "Where should the questions come from?"} sub={kind === "full" ? "The paper keeps its usual layout. Its questions come only from what you tick." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Choose one or both."}>
+          {step === 3 && <Card step={3} error={error} onNext={null} foot={makeFoot} title="What have you taught?" sub={kind === "full" ? "The paper keeps its usual layout. Its questions come only from what you tick." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Tick what you have taught."}>
             <>
-            <div className="src-list">
-              {SOURCES.filter((o) => o.id !== "paper").map((o) => (
-                <button key={o.id} className={`fmt src ${src.on[o.id] ? "on" : ""}`} aria-pressed={src.on[o.id]} onClick={() => toggleSource(o.id)}>
-                  <span className="src-icon"><Icon name={o.icon} size={22} /></span>
-                  <span className="src-text"><b>{o.label}</b><small>{o.hint}</small></span>
-                  <span className="tick" aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-            {(kind === "full" || src.on.notes || src.on.paper || !src.on.curriculum) && <p className="src-summary"><Icon name="info" size={18} /><span>{kind === "full" && src.on.curriculum ? "Tick the strands you have taught. The paper will cover all of them." : src.summary}</span></p>}
+            {(src.on.notes || src.on.paper || !src.on.curriculum) && <p className="src-summary"><Icon name="info" size={18} /><span>{kind === "full" && src.on.curriculum ? "Tick the strands you have taught. The paper will cover all of them." : src.summary}</span></p>}
             {src.on.curriculum && allTopics.length > 0 && <button className="linkbtn tick-all" onClick={() => set({ topics: allTicked ? cfg.topics.filter((t) => !allTopics.some((x) => topicKey(x) === topicKey(t))) : [...cfg.topics.filter((t) => !allTopics.some((x) => topicKey(x) === topicKey(t))), ...allTopics] })}>{allTicked ? "Untick all" : "Tick all"}</button>}
             {src.on.curriculum && (wholeParts
               ? wholeParts.map((p) => <div key={p.area} className="area-block"><div className="grade-tag">{p.area} ({p.count} questions)</div>{strandTree(p.area, true)}</div>)
@@ -860,122 +968,17 @@ export default function Generator() {
                 <textarea rows={2} autoFocus={showTopics && !cfg.customTopics} placeholder="e.g. Comprehension on a passage about climate change; Pronouns" value={cfg.customTopics} onChange={(e) => set({ customTopics: e.target.value })} />
               </Field>
             ) : <button className="linkbtn add-more" onClick={() => setShowTopics(true)}>+ Add other topics</button>)}
-            {src.on.notes && <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />}
+            {!src.on.curriculum && <button className="linkbtn add-more" onClick={() => toggleSource("curriculum")}>+ Tick sub-strands from the curriculum</button>}
+            {src.on.notes ? <>
+              <NotesBox notes={notes} setNotes={setNotes} other={model} onError={flash} indigenous={isIndigenous(cfg.learningArea)} both={src.on.curriculum} />
+              <div className="src-links">
+                {(src.on.curriculum || src.on.paper) && <button className="linkbtn" onClick={() => toggleSource("notes")}>Remove my notes</button>}
+                {src.on.curriculum && <button className="linkbtn" onClick={() => toggleSource("curriculum")}>Use only my notes</button>}
+              </div>
+            </> : <button className="linkbtn add-more" onClick={() => toggleSource("notes")}>+ Add my notes or photos</button>}
             </>
           </Card>}
 
-          {step !== 4 && stepRow(4)}
-          {step === 4 && <Card step={4} error={error} onNext={null} foot={<>{makeButton}{loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}</>} title="Check and make your paper" sub="These are the usual settings. Change any you want.">
-            <div className="chk">
-              {PARTS.map(([id, label]) => (
-                <div key={id} className={`chk-part${part === id ? " open" : ""}`} id={`part-${id}`}>
-                  <button className="chk-row" onClick={() => setPart(part === id ? null : id)} aria-expanded={part === id}>
-                    <span className="chk-t"><small>{label}</small><b>{partSummary(id)}</b></span>
-                    <span className="acc-change">{part === id ? "Done" : "Change"}</span>
-                  </button>
-                  {part === id && <div className="chk-body">
-                    {id === "hard" && <>
-            <div className="field slide">
-              {/* How hard: one line the teacher slides left (easier) or right (harder). */}
-              <input type="range" min={0} max={2} step={1} aria-label="How hard"
-                value={Math.max(0, SLIDE.indexOf(cfg.difficulty === "moderate" ? "balanced" : cfg.difficulty))}
-                onChange={(e) => set({ difficulty: SLIDE[Number(e.target.value)] })} />
-              <div className="slide-ends">{SLIDE.map((id) => <button key={id} className={cfg.difficulty === id ? "on" : ""} onClick={() => set({ difficulty: id })}>{DIFFICULTY.find((d) => d.id === id).label}</button>)}</div>
-              <p className="slide-say"><b>{DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label}:</b> {DIFF_UI[cfg.difficulty]?.say.toLowerCase()}.</p>
-            </div>
-            <div className="extras">
-              <span className="extras-label">Optional</span>
-              <Extra label="Core competencies" hint="Tag each question with the skill it measures"
-                open={showComp || cfg.competencies.length > 0} count={cfg.competencies.length}
-                onToggle={(on) => { setShowComp(on); if (!on) set({ competencies: [] }); }}>
-                <div className="chips">{CORE_COMPETENCIES.map((c) => <button key={c} className={`chip ${cfg.competencies.includes(c) ? "on" : ""}`} onClick={() => set({ competencies: toggle(cfg.competencies, c) })}>{c}</button>)}</div>
-              </Extra>
-              <Extra label="Core values" hint="Bring values into the questions through everyday Kenyan settings"
-                open={showVals || cfg.values.length > 0} count={cfg.values.length}
-                onToggle={(on) => { setShowVals(on); if (!on) set({ values: [] }); }}>
-                <div className="chips">{CORE_VALUES.map((c) => <button key={c} className={`chip ${cfg.values.includes(c) ? "on" : ""}`} onClick={() => set({ values: toggle(cfg.values, c) })}>{c}</button>)}</div>
-              </Extra>
-              <Extra label="Bloom's taxonomy levels" hint="Aim the questions at chosen thinking levels"
-                open={cfg.useBlooms} count={cfg.blooms.length}
-                onToggle={(on) => set({ useBlooms: on, blooms: on ? cfg.blooms : [] })}>
-                <div className="chips">{BLOOMS.map((b) => <button key={b.id} title={b.hint} className={`chip ${cfg.blooms.includes(b.id) ? "on" : ""}`} onClick={() => set({ blooms: toggle(cfg.blooms, b.id) })}>{b.id}</button>)}</div>
-              </Extra>
-            </div>
-                              </>}
-                    {id === "format" && <>
-            {kind === "full" && papers?.[cfg.paper] && (
-              <p className="src-summary"><Icon name="info" size={18} /><span>Set like the national {papers[cfg.paper].code} paper. You can change anything below. <button className="linkbtn" onClick={() => applyPaper(cfg.paper)}>Reset to the full-paper layout</button></span></p>
-            )}
-            <div className="formats three">
-              <button className={`fmt ${cfg.format === "mcq" ? "on" : ""}`} onClick={() => set({ format: "mcq" })}><b>Multiple choice</b><small>Quick to mark</small></button>
-              <button className={`fmt ${cfg.format === "mixed" ? "on" : ""}`} onClick={() => set({ format: "mixed" })}><b>Section A + B</b><small>Multiple choice + written</small></button>
-              <button className={`fmt ${cfg.format === "structured" ? "on" : ""}`} onClick={() => set({ format: "structured" })}><b>Written only</b><small>Structured answers</small></button>
-            </div>
-            {cfg.format !== "structured" && (
-              <div className="row2">
-                <Num label={cfg.format === "mixed" ? "Section A questions" : "Number of questions"} value={cfg.mcq.count} min={1} max={60} onChange={(v) => set({ mcq: { ...cfg.mcq, count: v } })} />
-                <Num label="Marks each" value={cfg.mcq.marks} min={1} max={5} onChange={(v) => set({ mcq: { ...cfg.mcq, marks: v } })} />
-              </div>
-            )}
-            {isLiterature(cfg) && (
-              <>
-                <div className="row2"><Num label="Composition marks" value={Number(cfg.structured.compMarks) || 15} min={5} max={30} onChange={(v) => set({ structured: { ...cfg.structured, compMarks: v } })} /></div>
-                <p className="hint">{/Kiswahili/.test(cfg.learningArea) ? "Then fasihi simulizi 10, novela 10, tamthilia 10 and ushairi 5 marks." : "Then oral narrative 10, poem 5, play 10 and novella 10 marks."}</p>
-              </>
-            )}
-            {projectOf(cfg) && <p className="hint">{cfg.project.tasks.map((t, i) => `Task ${i + 1}${t.area ? ` (${t.area})` : ""}: ${t.marks} marks`).join(" · ")}. The tasks follow the usual layout of this paper.</p>}
-            {cfg.format !== "mcq" && !isLiterature(cfg) && !projectOf(cfg) && (
-              <div className="row2">
-                <Num label={cfg.format === "mixed" ? "Section B questions" : "Number of questions"} value={cfg.structured.count} min={1} max={20} onChange={(v) => set({ structured: { ...cfg.structured, count: v } })} />
-                <Num label="Marks each" value={cfg.structured.marks} min={2} max={30} onChange={(v) => set({ structured: { ...cfg.structured, marks: v } })} />
-              </div>
-            )}
-            {cfg.format !== "mcq" && cfg.structured.count > 1 && !isLiterature(cfg) && !projectOf(cfg) && (
-              <label className="check"><input type="checkbox" checked={Boolean(cfg.structured.choice)} onChange={(e) => set({ structured: { ...cfg.structured, choice: e.target.checked } })} /> Give learners a choice: &quot;Answer EITHER … OR …&quot; (they answer one)</label>
-            )}
-            <div className="total"><span>Total</span><b>{plannedTotal} marks</b></div>
-            <details className="more">
-              <summary>More settings <small>style, spelling, diagrams, colour</small></summary>
-              <label className="check"><input type="checkbox" checked={cfg.kicdAligned} onChange={(e) => set({ kicdAligned: e.target.checked })} /> Align to the curriculum and standard exam style</label>
-              <label className="check"><input type="checkbox" checked={cfg.britishEnglish} onChange={(e) => set({ britishEnglish: e.target.checked })} /> British English spelling (colour, organise, centre)</label>
-              <label className="check"><input type="checkbox" checked={cfg.diagrams !== false} onChange={(e) => set({ diagrams: e.target.checked })} /> Include diagrams, graphs, tables and drawing questions where useful</label>
-              {cfg.diagrams !== false && <label className="check"><input type="checkbox" checked={head.colorPictures !== false} onChange={(e) => setHead({ ...head, colorPictures: e.target.checked })} /> Pictures in colour (untick for black and white, best for photocopying)</label>}
-            </details>
-                              </>}
-                    {id === "cover" && <>
-            {kind === "full" && head.paperCode && (
-              <Field label="Cover style">
-                <div className="formats">
-                  <button className={`fmt ${head.national ? "on" : ""}`} onClick={() => setHead({ ...head, national: true })}><b>National style</b><small>Candidate box, {head.paperCode}, instructions and the marks table by task</small></button>
-                  <button className={`fmt ${!head.national ? "on" : ""}`} onClick={() => setHead({ ...head, national: false })}><b>School style</b><small>Name, admission number and class</small></button>
-                </div>
-              </Field>
-            )}
-            <Field label="School name"><input value={head.school} placeholder="e.g. Midida Junior School" onChange={(e) => setHead({ ...head, school: e.target.value })} /></Field>
-            <Field label="Assessment title"><input value={head.examTitle} onChange={(e) => setHead({ ...head, examTitle: e.target.value })} /></Field>
-            <div className="row3">
-              <Field label="Term"><select value={head.term} onChange={(e) => setHead({ ...head, term: e.target.value })}>{["Term 1", "Term 2", "Term 3", ""].map((t) => <option key={t} value={t}>{t || "—"}</option>)}</select></Field>
-              <Field label="Year"><input value={head.year} onChange={(e) => setHead({ ...head, year: e.target.value })} /></Field>
-              <Num label="Time (minutes)" value={head.minutes} min={5} max={300} step={5} onChange={(v) => setHead({ ...head, minutes: v })} />
-            </div>
-            {!head.national && <>
-            <div className="checks-row">
-              {[["showName", "Learner's name"], ["showAdm", "Admission no."], ["showClass", "Class/stream"], ["showDate", "Date"]].map(([k, l]) => (
-                <label key={k} className="check"><input type="checkbox" checked={head[k] !== false && !!head[k]} onChange={(e) => setHead({ ...head, [k]: e.target.checked })} /> {l}</label>
-              ))}
-            </div>
-            <label className="check"><input type="checkbox" checked={head.showRubric !== false} onChange={(e) => setHead({ ...head, showRubric: e.target.checked })} /> Performance level column ({levelsFor(cfg.grade).length === 8 ? "EE1 to BE2" : "EE, ME, AE, BE"})</label>
-            </>}
-            {showOwn || head.instructions ? (
-              <Field label="Own instructions (optional, one per line)"><textarea rows={2} autoFocus={showOwn && !head.instructions} value={head.instructions} onChange={(e) => setHead({ ...head, instructions: e.target.value })} /></Field>
-            ) : <button className="linkbtn add-more" onClick={() => setShowOwn(true)}>+ Add your own instructions</button>}
-                              </>}
-                    <div className="chk-done"><button className="btn" onClick={() => setPart(null)}><Icon name="check" size={16} /> Done</button></div>
-                  </div>}
-                </div>
-              ))}
-            </div>
-          </Card>}
           </div>
           {doc && !paperOnly && <button className="view-paper" onClick={showPaper}><Icon name="file" size={18} /> View paper</button>}
         </div>
@@ -1075,6 +1078,15 @@ export default function Generator() {
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
       {payOpen && <PayBox onClose={() => setPayOpen(false)} onPaid={() => { setPayOpen(false); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
+      {part && (
+        <div className="set-shade" onClick={() => setPart(null)}>
+          <div className="set-panel" role="dialog" aria-modal="true" aria-label="Paper settings" onClick={(e) => e.stopPropagation()}>
+            <div className="set-head"><b>Paper settings</b><button className="btn primary" onClick={() => setPart(null)}>Done</button></div>
+            <div className="seg set-tabs">{PARTS.map(([id, label]) => <button key={id} className={part === id ? "on" : ""} onClick={() => setPart(id)}>{label}</button>)}</div>
+            <div className="set-body">{settingsBody(part)}</div>
+          </div>
+        </div>
+      )}
       {toast && <div className="toast">{toast}</div>}
     </>
   );
@@ -1095,10 +1107,10 @@ function whenSaved(iso) {
 }
 
 // ---------- The form's steps ----------
-const STEPS = ["Class and learning area", "Paper type", "What you have taught", "Check and make"];
-// The last step shows the usual settings; each opens in place when the teacher taps "Change".
-const PARTS = [["hard", "How hard"], ["format", "Format"], ["cover", "Cover page"]];
-const STEP_LEFT = ["4 short steps", "3 steps left", "2 steps left", "Last step"];
+const STEPS = ["Class and learning area", "Paper type", "What you have taught"];
+// The usual settings sit on one line above Make my paper; "Change" opens them in a panel with three tabs.
+const PARTS = [["hard", "How hard"], ["format", "Marks"], ["cover", "Cover page"]];
+const STEP_LEFT = ["3 short steps", "2 steps left", "Last step"];
 // Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
 // set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.
 const SCAN_ON = process.env.NEXT_PUBLIC_SCAN === "1";
@@ -1120,9 +1132,9 @@ const SOURCES = [
   { id: "paper", label: "Past paper", hint: "Same layout, new questions", icon: "paper" },
 ];
 const KINDS = [
-  { id: "full", label: "Full paper", hint: "Paper 1 or Paper 2, set out like the national assessment", icon: "paper" },
-  { id: "strands", label: "My own test", hint: "From strands you pick, or from your notes or photos. You choose the questions and marks", icon: "book" },
-  { id: "like", label: "A paper like my past paper", hint: "Upload or snap a past paper: same layout, new questions", icon: "notes" },
+  { id: "strands", label: "My own test", hint: "On the sub-strands you have taught", icon: "book" },
+  { id: "full", label: "Full paper", hint: "Set out like the national paper", icon: "paper" },
+  { id: "like", label: "A paper like my past paper", hint: "Snap a past paper: same layout, new questions", icon: "notes" },
 ];
 // Papers saved before step 2 existed have no "kind".
 function kindOf(cfg) {

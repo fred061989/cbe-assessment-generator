@@ -1318,3 +1318,36 @@ details.more[open] { padding-bottom: 8px; }
   .layout.paper-mode .toolbar.bottom .tool-row { gap: 6px; }
   .layout.paper-mode .toolbar.bottom .tool-row .btn { padding-left: 12px; padding-right: 12px; }
 }
+
+/* ---------- Three steps: settings on one line, Make my paper always in view (Dec 2026) ---------- */
+.chips.grade-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.card .chips.grade-chips .chip { min-width: 52px; justify-content: center; }
+.acc-foot.last:has(.make-dock) { position: sticky; bottom: 0; z-index: 4; display: block; margin: 14px -16px -16px; padding: 12px 16px 14px; background: #fff; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; box-shadow: 0 -8px 18px -10px rgba(16,24,40,.18); }
+.make-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+#step-3 .linkbtn.add-more { display: block; margin-top: 10px; }
+.make-dock .make { width: 100%; min-height: 52px; font-size: 16px; }
+.make-dock .see-sample { justify-self: center; }
+.set-line { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font: inherit; color: var(--ink); cursor: pointer; }
+.set-line:hover { border-color: var(--green); }
+.set-line > span:first-child { flex: 1; min-width: 0; }
+.set-line b { display: block; font-size: 14.5px; }
+.set-line small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-line .acc-change { color: var(--green-dark); font-weight: 700; flex: none; }
+.make-count { margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+.make-count b { color: var(--ink); }
+.src-links { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
+/* The Paper settings panel: slides up from the bottom on phones, in the middle on computers. */
+.set-shade { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .45); display: flex; align-items: flex-end; justify-content: center; }
+.set-panel { width: 100%; max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.2); animation: set-up .2s ease-out; }
+@keyframes set-up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+.set-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+.set-head b { font-size: 18px; }
+.set-head .btn { min-width: 84px; }
+.seg.set-tabs { display: flex; align-self: stretch; margin: 0 16px 6px; }
+.seg.set-tabs button { flex: 1; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.set-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px 22px; }
+@media (min-width: 701px) {
+  .set-shade { align-items: center; }
+  .set-panel { width: min(600px, 92vw); max-height: 84vh; max-height: 84dvh; border-radius: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+}
+@media (prefers-reduced-motion: reduce) { .set-panel { animation: none; } }
