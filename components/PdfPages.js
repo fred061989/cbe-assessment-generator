@@ -11,6 +11,13 @@ import { useFullScreen } from "@/lib/fullScreen";
 // about as big as on a printed page.
 const ZOOMS = [1, 1.75, 2.5];
 
+// The page reader's helper starts downloading at once, while the PDF is still being made. One for the whole visit.
+let worker = null;
+function readerWorker() {
+  try { worker ||= new Worker(`${BASE}/pdf.worker.min.mjs`, { type: "module" }); } catch { worker = null; }
+  return worker;
+}
+
 async function draw(page, width) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   const base = page.getViewport({ scale: 1 });
@@ -37,8 +44,11 @@ export default function PdfPages({ doc, mode }) {
       try {
         setState("loading");
         setOpen(null);
-        const [{ prepareImages }, { buildPdf }, pdfjs] = await Promise.all([import("@/lib/rasterize"), import("@/lib/exportPdf"), import("pdfjs-dist")]);
-        pdfjs.GlobalWorkerOptions.workerSrc = `${BASE}/pdf.worker.min.mjs`;
+        // Everything the viewer needs downloads at the same time: the PDF maker, its fonts and the page reader.
+        const port = readerWorker();
+        const [{ prepareImages }, { buildPdf }, pdfjs] = await Promise.all([import("@/lib/rasterize"), import("@/lib/exportPdf").then((m) => { m.loadFonts().catch(() => {}); return m; }), import("pdfjs-dist")]);
+        if (port) pdfjs.GlobalWorkerOptions.workerPort = port;
+        else pdfjs.GlobalWorkerOptions.workerSrc = `${BASE}/pdf.worker.min.mjs`;
         const images = await prepareImages(doc.paper, { color: doc.header?.colorPictures !== false });
         const { blob } = await buildPdf({ ...doc, images }, mode);
         const pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;

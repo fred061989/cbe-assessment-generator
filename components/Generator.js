@@ -1,15 +1,20 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { levelsFor } from "@/lib/rubric";
-import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, INDIGENOUS_LANGUAGES, isIndigenous, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, hasDesign, stageOfGrade, strandsFor } from "@/lib/curriculum";
+import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, isIndigenous, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, stageOfGrade } from "@/lib/curriculumBasics";
+import { INDIGENOUS_LANGUAGES, hasDesign, strandsFor } from "@/lib/strands";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
-import PaperView, { CheckSummary } from "./PaperView";
-import PdfPages from "./PdfPages";
-import Camera from "./Camera";
+import dynamic from "next/dynamic";
 import Icon from "./Icon";
 import { BASE } from "@/lib/base";
 import { LIT_REST, paperSlots, projectMarks, projectOf, firstPaper, hasFullPapers, isKpseaGrade, isLiterature, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
+
+// The paper view, the sample pages and the camera load only when they are needed, so the first page opens fast.
+const PaperView = dynamic(() => import("./PaperView"), { ssr: false, loading: () => <p className="muted"><span className="spin" /> Opening the paper…</p> });
+const CheckSummary = dynamic(() => import("./PaperView").then((m) => m.CheckSummary), { ssr: false });
+const PdfPages = dynamic(() => import("./PdfPages"), { ssr: false, loading: () => <p className="muted"><span className="spin" /> Opening the paper…</p> });
+const Camera = dynamic(() => import("./Camera"), { ssr: false });
 
 const thisYear = new Date().getFullYear();
 
@@ -406,6 +411,7 @@ export default function Generator() {
   }, [model, kind, layout, readFailed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function generate() {
+    import("./PaperView").catch(() => {}); // loads while the paper is being set, so it shows at once
     setError("");
     const fail = (n, m, pt) => { goStep(n); if (pt) setPart(pt); setTimeout(() => setError(m), 0); };
     if (!chosen(1)) return fail(1, "Pick the grade and the learning area first.");

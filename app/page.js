@@ -1,9 +1,12 @@
 "use client";
 // One page, three views: generator (default), ?take=<id> for learners, ?results=<id>&key=<k> for teachers.
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Generator from "@/components/Generator";
-import TakeTest from "@/components/TakeTest";
-import Results from "@/components/Results";
+// The learner's test and the results load only when their link is opened, so the teacher's page opens fast.
+const wait = () => <p className="muted" style={{ textAlign: "center", marginTop: 40 }}><span className="spin" /> Opening…</p>;
+const TakeTest = dynamic(() => import("@/components/TakeTest"), { ssr: false, loading: wait });
+const Results = dynamic(() => import("@/components/Results"), { ssr: false, loading: wait });
 
 export default function Page() {
   const [view, setView] = useState(null);
