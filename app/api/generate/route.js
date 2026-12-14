@@ -30,7 +30,12 @@ function readNotes(notes) {
 
 export async function POST(req) {
   try {
-    const { config, regenerate, analyze, notes: rawNotes, model: rawModel } = await req.json();
+    const { config, regenerate, analyze, notes: rawNotes, model: rawModel, recent: rawRecent } = await req.json();
+    // The questions of the teacher's last papers for this class (from their device), so the new paper is different.
+    const recent = (Array.isArray(rawRecent) ? rawRecent : []).slice(0, 150).map((r) => ({
+      s: String(r?.s || "").slice(0, 120), t: String(r?.t || "").replace(/\s+/g, " ").slice(0, 150),
+      ...(typeof r?.b === "string" || typeof r?.b === "number" ? { b: r.b } : {}),
+    })).filter((r) => r.t);
     if (!config?.learningArea || !config?.grade) return json({ error: "Choose a grade and learning area first." }, 400);
     if (isIndigenous(config.learningArea) && !cleanLanguage(config.language)) return json({ error: "Choose the language for this paper first." }, 400);
 
@@ -84,7 +89,7 @@ export async function POST(req) {
       // The owner's first paper from the curriculum for a class becomes its free sample paper (read only).
       const fromCurriculum = !notes && !model && (config.source || "curriculum") === "curriculum" && !String(config.customTopics || "").trim();
       const sample = isOwner(user) && fromCurriculum && !(await hasSample(config));
-      paper = await generatePaper(config, { notes, model, userId: user?.id, sample });
+      paper = await generatePaper(config, { notes, model, userId: user?.id, sample, recent: sample ? [] : recent });
       if (sample) await keepSample(config, paper).catch(() => {});
     } catch (e) {
       // Setting failed: the paid paper is given back, so the teacher can try again.

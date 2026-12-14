@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { levelsFor } from "@/lib/rubric";
 import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, isIndigenous, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, stageOfGrade } from "@/lib/curriculumBasics";
 import { INDIGENOUS_LANGUAGES, hasDesign, strandsFor } from "@/lib/strands";
-import { api, downloadBlob, formatMinutes, loadLocal, prefs, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
+import { api, downloadBlob, formatMinutes, loadLocal, prefs, recentFor, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
 import dynamic from "next/dynamic";
 import Icon from "./Icon";
@@ -426,7 +426,7 @@ export default function Generator() {
     setLoading(true);
     try {
       const config = withSources(cfg);
-      const { paper, freeLeft: left } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined } });
+      const { paper, freeLeft: left } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined, recent: recentFor(config) } });
       setFreeLeft(left ?? null);
       const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
@@ -486,7 +486,7 @@ export default function Generator() {
     if (!window.confirm(`Make a new paper with the same settings but different questions? Your current paper stays in My papers.${freeLeft !== null ? ` This uses one of your free papers (${freeLeft} left this year).` : ""}`)) return;
     setBusy("whole");
     try {
-      const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined };
+      const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined, recent: recentFor(doc.config) };
       const { paper, freeLeft: left } = await api("/api/generate", { method: "POST", body });
       setFreeLeft(left ?? null);
       const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, fromPaper: doc.fromPaper, createdAt: new Date().toISOString() };
