@@ -10,7 +10,7 @@ export default function Privacy() {
 
       <h2>If you are not signed in</h2>
       <ul>
-        <li>We keep no personal data about you: no name, no email and no phone number.</li>
+        <li>We keep no personal data about you: no name, no email and no phone number. (If you pay, see "When you pay" below.)</li>
         <li>To count free papers and stop misuse, we keep a random code on your device (a cookie) and a scrambled form of your internet address. Neither can tell us who you are.</li>
         <li>Your choices on the form, and your recent papers, are saved on your own phone or computer, not on our servers.</li>
       </ul>
@@ -22,7 +22,7 @@ export default function Privacy() {
       </ul>
 
       <h2>When you pay</h2>
-      <p>Payments go through PayHero by M-Pesa. We keep a record of each payment: the phone number, the amount, the M-Pesa code and the date. We need this record to add your papers and to help you if something goes wrong. We never see your M-Pesa PIN.</p>
+      <p>Payments go through PayHero by M-Pesa. You do not need to sign in to pay. We keep a short record of each payment: the amount, the date, the M-Pesa code and only the last 3 digits of the phone number. We need this record to give you your paper and to help you if something goes wrong. We never see your M-Pesa PIN. PayHero keeps its own record of the payment, as every M-Pesa payment service must.</p>
 
       <h2>Your notes, photos and past papers</h2>
       <p>Notes, photos and past papers you add are used only to set that one paper. We do not keep them.</p>

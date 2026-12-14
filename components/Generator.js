@@ -1049,7 +1049,7 @@ export default function Generator() {
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
-      {payOpen && <PayBox user={user} onClose={() => setPayOpen(false)} onSignIn={() => { setPayOpen(false); setLoginOpen(true); }} onPaid={() => { setPayOpen(false); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
+      {payOpen && <PayBox onClose={() => setPayOpen(false)} onPaid={() => { setPayOpen(false); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </>
@@ -1434,7 +1434,7 @@ const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
 // teacher's phone, all on this page) is coming; until then it offers the sample of the paper.
 // Pay for one paper by M-Pesa (app/api/pay). The teacher types a number, enters the PIN on the phone,
 // and the paper is set as soon as PayHero says the payment went through.
-function PayBox({ user, onClose, onSample, onSignIn, onPaid }) {
+function PayBox({ onClose, onSample, onPaid }) {
   const [info, setInfo] = useState(null); // { on, price, left }
   const [phone, setPhone] = useState(() => prefs("payPhone") || "");
   const [step, setStep] = useState("form"); // form | sending | waiting | paid | failed | late
@@ -1461,7 +1461,6 @@ function PayBox({ user, onClose, onSample, onSignIn, onPaid }) {
       }
       if (!stop.current) setStep("late");
     } catch (e) {
-      if (e.data?.signIn) return onSignIn();
       setErr(e.message);
       setStep("form");
     }
@@ -1479,12 +1478,6 @@ function PayBox({ user, onClose, onSample, onSignIn, onPaid }) {
               <p className="muted">For now, see a sample of this paper.</p>
               <button className="btn primary block" onClick={onSample}><Icon name="file" size={18} /> See a sample of this paper</button>
             </>
-          ) : !user ? (
-            <>
-              <p>One paper costs <b>KES {price}</b>, paid by M-Pesa.</p>
-              <p>First, sign in. Then your paper is kept safe on your account, even if your phone goes off.</p>
-              <button className="btn primary block" onClick={onSignIn}>Sign in to pay</button>
-            </>
           ) : step === "waiting" ? (
             <>
               <p className="pay-wait"><span className="spin" /> <b>Check your phone.</b><br />Enter your <span className="nowrap">M-Pesa</span> PIN to pay KES {price}.</p>
@@ -1495,7 +1488,7 @@ function PayBox({ user, onClose, onSample, onSignIn, onPaid }) {
           ) : (
             <>
               {step === "failed" && <p className="error">The payment did not go through, so no money was taken. You can try again.</p>}
-              {step === "late" && <p className="error">We have not heard from M-Pesa yet. If you got an M-Pesa message that you paid, close this and tap "Make my paper" again: your paper is waiting. If not, try again.</p>}
+              {step === "late" && <p className="error">We have not heard from M-Pesa yet. If you got an M-Pesa message that you paid, close this and tap "Make my paper" again on this phone: your paper is waiting. If not, try again.</p>}
               <p>One paper costs <b>KES {price}</b>. You will get an <span className="nowrap">M-Pesa</span> prompt on your phone.</p>
               <label className="pay-label" htmlFor="pay-phone">M-Pesa number</label>
               <input id="pay-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} />

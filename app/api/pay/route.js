@@ -1,31 +1,37 @@
-// M-Pesa payments for papers (see lib/payments.js).
+// M-Pesa payments for papers (see lib/payments.js). No sign-in needed: a payment belongs to this device
+// (and to the account too, when signed in).
 //   GET                → { on, price, left }        is paying on, the price, papers already paid for
 //   POST { phone }     → { id }                     sends the M-Pesa prompt to the phone
 //   GET  ?id=<id>      → { status, left }           pending | paid | failed (asks PayHero while pending)
-import { getUser, json } from "@/lib/server";
-import { PRICE, cleanPhone, confirmPayment, papersLeft, payOn, paymentFor, startPayment } from "@/lib/payments";
+import { deviceCookie, deviceOf, getUser, json } from "@/lib/server";
+import { PRICE, cleanPhone, confirmPayment, papersLeft, payOn, payer, paymentFor, startPayment } from "@/lib/payments";
 
 export const maxDuration = 30;
 
+function withDevice(device, res) {
+  if (device.fresh) res.headers.append("set-cookie", deviceCookie(device));
+  return res;
+}
+
 export async function GET(req) {
-  const user = await getUser(req);
+  const device = deviceOf(req);
+  const who = payer(await getUser(req), device);
   const id = new URL(req.url).searchParams.get("id");
-  if (!id) return json({ on: payOn(), price: PRICE, left: user ? await papersLeft(user) : 0 });
-  if (!user) return json({ error: "Sign in first." }, 401);
-  const row = await confirmPayment(await paymentFor(user, id));
+  if (!id) return withDevice(device, json({ on: payOn(), price: PRICE, left: device.fresh ? 0 : await papersLeft(who) }));
+  const row = await confirmPayment(await paymentFor(who, id));
   if (!row) return json({ error: "Payment not found." }, 404);
-  return json({ status: row.status, left: await papersLeft(user) });
+  return json({ status: row.status, left: await papersLeft(who) });
 }
 
 export async function POST(req) {
   if (!payOn()) return json({ error: "Paying by M-Pesa is coming soon." }, 503);
-  const user = await getUser(req);
-  if (!user) return json({ error: "Sign in first, so your paper is kept on your account.", signIn: true }, 401);
+  const device = deviceOf(req);
+  const who = payer(await getUser(req), device);
   const { phone: raw } = await req.json().catch(() => ({}));
   const phone = cleanPhone(raw);
   if (!phone) return json({ error: "Type a Safaricom M-Pesa number, like 0712 345 678." }, 400);
   try {
-    return json({ id: await startPayment(user, phone, new URL(req.url).origin) });
+    return withDevice(device, json({ id: await startPayment(who, phone, new URL(req.url).origin) }));
   } catch (e) {
     return json({ error: e.message }, 502);
   }

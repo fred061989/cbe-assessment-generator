@@ -2,7 +2,7 @@ import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/genera
 import { hasSample, keepSample } from "@/lib/library";
 import { checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
-import { PRICE, payOn, takePaper } from "@/lib/payments";
+import { PRICE, payOn, payer, takePaper } from "@/lib/payments";
 
 export const maxDuration = 300;
 
@@ -70,8 +70,7 @@ export async function POST(req) {
     let giveBack = null;
     if (paid) {
       if (!payOn()) return withDevice(json({ error: "Setting your own paper is paid. Payment by M-Pesa is coming soon. For now, see a sample paper for your class.", pay: true }, 402));
-      if (!user) return withDevice(json({ error: `Sign in, then pay KES ${PRICE} by M-Pesa to set your paper.`, pay: true, signIn: true, price: PRICE }, 402));
-      giveBack = await takePaper(user);
+      giveBack = device.fresh ? null : await takePaper(payer(user, device));
       if (!giveBack) return withDevice(json({ error: `One paper costs KES ${PRICE}. Pay by M-Pesa to set it.`, pay: true, price: PRICE }, 402));
     }
     let paper, rl;

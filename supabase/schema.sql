@@ -120,9 +120,11 @@ alter table public.sample_papers enable row level security;
 
 -- M-Pesa payments through PayHero (lib/payments.js). Only the server reads and writes this table.
 -- A paid row holds `papers`; `used` goes up when a paper is set and back down if setting fails.
+-- No sign-in needed: `device` is the scrambled device code (as in generation_log). `phone` keeps only the last 3 digits.
 create table if not exists public.payments (
   id           uuid primary key default gen_random_uuid(),
   user_id      uuid references auth.users (id) on delete set null,
+  device       text,
   phone        text not null,
   amount       int  not null,
   papers       int  not null default 1,
@@ -136,4 +138,5 @@ create table if not exists public.payments (
   paid_at      timestamptz
 );
 create index if not exists payments_user_idx on public.payments (user_id, status);
+create index if not exists payments_device_idx on public.payments (device, status);
 alter table public.payments enable row level security;
