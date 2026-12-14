@@ -46,6 +46,19 @@ export default function Generator() {
   const [exportMode, setExportMode] = useState("both");
   const [busyKey, setBusyKey] = useState("");
   const [busy, setBusy] = useState("");
+  // After a paper is made (or opened) it gets the whole screen; "Back to settings" or the phone's back button
+  // shows the steps again, and "View paper" returns to it (Fredrick, Dec 2026: the page was too busy).
+  const [paperOnly, setPaperOnly] = useState(false);
+  const [dlOpen, setDlOpen] = useState(false);
+  const showPaper = () => { setPaperOnly(true); setDlOpen(false); setTimeout(() => window.scrollTo({ top: 0 }), 50); };
+  const leavePaper = () => { setDlOpen(false); if (window.history.state?.elimuPaper) window.history.back(); else setPaperOnly(false); };
+  useEffect(() => {
+    if (!paperOnly) return;
+    if (!window.history.state?.elimuPaper) window.history.pushState({ ...(window.history.state || {}), elimuPaper: true }, "");
+    const onPop = () => { setPaperOnly(false); setDlOpen(false); setTimeout(() => window.scrollTo({ top: 0 }), 50); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [paperOnly]);
   const [toast, setToast] = useState("");
   const [drawer, setDrawer] = useState(false);
   const [publish, setPublish] = useState(null);
@@ -437,7 +450,7 @@ export default function Generator() {
       keepLocal(d);
       if (user) saveRemote(d, false, true);
       if (paper.demo) flash("Demo mode: sample questions shown. Add your Anthropic API key for real questions.");
-      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+      showPaper();
     } catch (e) {
       // Setting a paper is paid: the payment box pops up on this page (M-Pesa is coming soon).
       if (e.data?.pay) { setPayOpen(true); return; }
@@ -496,7 +509,7 @@ export default function Generator() {
       keepLocal(d);
       if (user) saveRemote(d, false, true);
       flash("New paper ready. Your old paper is still in My papers.");
-      setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+      showPaper();
     } catch (e) {
       flash(e.message);
     } finally {
@@ -605,7 +618,7 @@ export default function Generator() {
     if (d.config) setCfg((c) => { const n = { ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config, picked: { grade: true, area: true, kind: true } }; return { ...n, sources: sourcesOf(n) }; });
     setDrawer(false);
     setEditing(false);
-    setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+    showPaper();
   }
 
   // Same settings, fresh questions: shown above and below the paper.
@@ -701,7 +714,7 @@ export default function Generator() {
           </div>
         </section>
       )}
-      <main className={`layout${step === 1 && !doc && !sample ? " on-band" : ""}`}>
+      <main className={`layout${step === 1 && !doc && !sample ? " on-band" : ""}${doc && !sample ? (paperOnly ? " paper-mode" : " settings-mode") : ""}`}>
         <div className="form" ref={formRef}>
 
 
@@ -964,7 +977,7 @@ export default function Generator() {
             </div>
           </Card>}
           </div>
-
+          {doc && !paperOnly && <button className="view-paper" onClick={showPaper}><Icon name="file" size={18} /> View paper</button>}
         </div>
 
         <div className={`preview${doc || sample ? "" : " is-empty"}`} ref={previewRef}>
@@ -1013,6 +1026,10 @@ export default function Generator() {
               )}
               {freeLeft !== null && <p className="signin-nudge">{freeLeft ? `You have ${freeLeft} free paper${freeLeft === 1 ? "" : "s"} left this year.` : "This was your last free paper for this year."}</p>}
               {online && !user && downloaded && <p className="signin-nudge">Sign in free to keep all your papers on any phone. <button className="linkbtn" onClick={() => setLoginOpen(true)}>Sign in</button></p>}
+              {paperOnly && <div className="paper-top">
+                <button className="btn back-btn" onClick={leavePaper} aria-label="Back to settings"><Icon name="left" size={18} /><span>Back to settings</span></button>
+                <div className="paper-what"><b>{gradeName(doc.config?.grade)} · {areaLabel(doc.config || {})}</b><small>{doc.paper.sections.reduce((n, x) => n + x.questions.length, 0)} questions · {totalMarks(doc.paper)} marks{header.examTitle ? ` · ${header.examTitle}` : ""}</small></div>
+              </div>}
               <div className="toolbar">
                 <div className="seg">
                   <button className={!editing && !showScheme ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(false); }}>Paper</button>
@@ -1025,18 +1042,25 @@ export default function Generator() {
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
               <div className="toolbar bottom">
                   <div className="tool-row action-bar">
-                    <select value={exportMode} onChange={(e) => setExportMode(e.target.value)} aria-label="What to download">
-                      <option value="both">Paper + marking scheme</option>
-                      <option value="paper">Paper only</option>
-                      <option value="scheme">Marking scheme only</option>
-                      {doc.paper.sections.some((x) => x.questions.some((q) => q.type === "mcq")) && <option value="sheet">Answer sheet (multiple choice)</option>}
-                    </select>
-                    <button className="btn dl" onClick={() => doExport("pdf")} disabled={!!busy}><Icon name="download" size={17} />{busy === "pdf" ? "…" : "PDF"}</button>
-                    <button className="btn dl" onClick={() => doExport("docx")} disabled={!!busy}><Icon name="download" size={17} />{busy === "docx" ? "…" : "Word"}</button>
+                    <div className="dl-wrap">
+                      <button className="btn dl" onClick={() => setDlOpen((o) => !o)} disabled={!!busy} aria-expanded={dlOpen}><Icon name="download" size={17} />{busy === "pdf" || busy === "docx" ? "…" : "Download"}<Icon name="down" size={15} /></button>
+                      {dlOpen && <>
+                        <div className="dl-shade" onClick={() => setDlOpen(false)} />
+                        <div className="dl-menu" role="menu">
+                          <p className="dl-h">What to download</p>
+                          {[["both", "Paper + marking scheme"], ["paper", "Paper only"], ["scheme", "Marking scheme only"],
+                            ...(doc.paper.sections.some((x) => x.questions.some((q) => q.type === "mcq")) ? [["sheet", "Answer sheet (multiple choice)"]] : [])].map(([v, l]) => (
+                            <label key={v} className="dl-opt"><input type="radio" name="dl-what" checked={exportMode === v} onChange={() => setExportMode(v)} /> {l}</label>
+                          ))}
+                          <p className="dl-h">File</p>
+                          <button className="dl-file" onClick={() => { setDlOpen(false); doExport("pdf"); }}><b>PDF</b> <small>for printing</small></button>
+                          {exportMode !== "sheet" && <button className="dl-file" onClick={() => { setDlOpen(false); doExport("docx"); }}><b>Word</b> <small>to change it yourself</small></button>}
+                        </div>
+                      </>}
+                    </div>
                     <button className="btn wa" onClick={sharePdf} disabled={!!busy}><Icon name="share" size={17} />{busy === "share" ? "…" : "WhatsApp"}</button>
-                    <button className="btn primary" onClick={goOnline} disabled={!!busy}><Icon name="globe" size={17} />{busy === "publish" ? "…" : doc.isOnline ? "Online test link" : "Give test online"}</button>
-                    {SCAN_ON ? <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark printed scripts"}</button>
-                      : <button className="btn" disabled title="Coming soon">📷 Mark printed scripts <small className="soon">Coming soon</small></button>}
+                    <button className="btn primary" onClick={goOnline} disabled={!!busy}><Icon name="globe" size={17} />{busy === "publish" ? "…" : <>Test<span className="wide-only"> online</span></>}</button>
+                    {SCAN_ON && <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark scripts"}</button>}
                   </div>
               </div>
               <div className="regen-bottom">{regenButton}</div>
