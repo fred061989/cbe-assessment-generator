@@ -1045,6 +1045,7 @@ export default function Generator() {
           )}
         </div>
       </main>
+      <footer className="site-foot"><a href={`${BASE}/terms`}>Terms of use</a> · <a href={`${BASE}/privacy`}>Privacy</a></footer>
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
@@ -1480,6 +1481,7 @@ function Login({ onClose }) {
             <button className="btn primary" onClick={send} disabled={!email.includes("@")}>Email me a sign-in link</button>
           </>
         ))}
+        <p className="muted small-print">By signing in, you agree to our <a href={`${BASE}/terms`} target="_blank" rel="noreferrer">Terms of use</a> and <a href={`${BASE}/privacy`} target="_blank" rel="noreferrer">Privacy</a> rules.</p>
         <button className="link" onClick={onClose}>Close</button>
       </div>
     </div>

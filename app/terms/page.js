@@ -1,0 +1,60 @@
+// Terms of use, with the payment and refund rule. Plain English for teachers.
+import InfoPage from "@/components/InfoPage";
+import { BASE } from "@/lib/base";
+
+export const metadata = { title: "Terms of use — Elimu AI" };
+
+export default function Terms() {
+  return (
+    <InfoPage title="Terms of use">
+      <p>These terms explain how you may use Elimu AI. By using Elimu AI, you agree to them. Please read them.</p>
+
+      <h2>What Elimu AI does</h2>
+      <p>Elimu AI helps teachers in Kenya set assessment papers and marking schemes for CBE classes. An AI writes the questions from the strands you choose, or from your own notes, and another AI checks them.</p>
+      <p>Elimu AI is a private service. It is not part of the Government or of any exam body.</p>
+
+      <h2>Always read the paper before you use it</h2>
+      <p>AI can make mistakes, even after checking. A question can be unclear, or an answer in the marking scheme can be wrong. Read every paper and its marking scheme before you give it to learners, and correct anything that is wrong. You are responsible for the papers you give your learners.</p>
+
+      <h2>Your account</h2>
+      <ul>
+        <li>You can sign in with your email or your Google account. Keep your email and Google account safe.</li>
+        <li>One account is for one teacher. Do not share it.</li>
+      </ul>
+
+      <h2>Paying for papers</h2>
+      <ul>
+        <li>You can look at sample papers for free. Setting your own papers is paid.</li>
+        <li>You pay by M-Pesa. The price in Kenya shillings is shown before you pay. You confirm the payment with your M-Pesa PIN on your own phone.</li>
+        <li>The papers you pay for are added to your account. You need to be signed in to buy and use them.</li>
+        <li>Prices may change. A change never affects papers you have already paid for.</li>
+      </ul>
+
+      <h2>If something goes wrong (refunds)</h2>
+      <ul>
+        <li><b>A paper is only counted once it is made.</b> If setting a paper fails, nothing is used up. Try again until your paper is made.</li>
+        <li>Once a paper has been made, it counts as used, and we do not give the money back.</li>
+        <li>If you paid by M-Pesa but the papers did not appear in your account, contact us with your M-Pesa message (the code at the start). We will check and add your papers.</li>
+      </ul>
+
+      <h2>Using the papers</h2>
+      <ul>
+        <li>You may print, share and use the papers you make, in your school and with your learners.</li>
+        <li>If you add your own notes, photos or past papers, make sure you are allowed to use them.</li>
+        <li>New questions are written fresh. They are not copied from exam papers or books.</li>
+      </ul>
+
+      <h2>Online tests</h2>
+      <p>If you give a test online, share the link only with your own learners. Learners give only their name and admission number. See our <a href={`${BASE}/privacy`}>Privacy page</a> for how we look after them.</p>
+
+      <h2>Fair use</h2>
+      <p>Do not try to break Elimu AI, overload it, or use it for anything unlawful. We may stop an account that does this.</p>
+
+      <h2>Changes to the service and these terms</h2>
+      <p>We keep improving Elimu AI, so some parts may change. If we change these terms, we will update the date at the top of this page.</p>
+
+      <h2>The law</h2>
+      <p>These terms are under the laws of Kenya.</p>
+    </InfoPage>
+  );
+}

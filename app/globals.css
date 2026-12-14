@@ -1269,3 +1269,16 @@ details.more[open] { padding-bottom: 8px; }
 .pz-page { width: max-content; margin: 0 auto; }
 .pz-page .pdf-page { box-shadow: 0 4px 18px rgba(0, 0, 0, .4); }
 .pz-wait { position: absolute; top: 40%; left: 0; right: 0; text-align: center; margin: 0; }
+
+/* Terms and Privacy pages, and the links to them */
+.site-foot { text-align: center; font-size: 13.5px; color: var(--muted, #667); padding: 18px 12px 28px; }
+.site-foot a, .info-links a, .small-print a { color: inherit; text-decoration: underline; }
+.small-print { font-size: 12.5px; margin: 10px 0 0; }
+.info { max-width: 720px; margin: 0 auto; padding: 20px 18px 40px; line-height: 1.6; font-size: 16px; }
+.info h1 { font-size: 1.7rem; margin: 14px 0 2px; }
+.info h2 { font-size: 1.15rem; margin: 26px 0 6px; }
+.info ul { padding-left: 1.2em; }
+.info li { margin: 6px 0; }
+.info a { color: var(--green-2); }
+.info-back { display: inline-block; font-weight: 700; text-decoration: none; }
+.info-links { margin-top: 26px; font-size: 14px; }
