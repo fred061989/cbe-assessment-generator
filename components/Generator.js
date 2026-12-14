@@ -683,6 +683,18 @@ export default function Generator() {
     }
   }
 
+  // A made paper is usually downloaded: fetch the PDF tools quietly while the teacher reads it
+  // (on a slow phone the PDF took about 6.6 seconds after the tap without this, Dec 2026).
+  const hasPaper = !!doc?.paper;
+  useEffect(() => {
+    if (!hasPaper) return;
+    const t = setTimeout(() => {
+      import("@/lib/rasterize").catch(() => {});
+      import("@/lib/exportPdf").then((m) => m.warmPdf()).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [hasPaper]);
+
   async function exportDoc() {
     const { prepareImages } = await import("@/lib/rasterize");
     return { header, id: doc.id, paper: doc.paper, images: await prepareImages(doc.paper, { color: header.colorPictures !== false }) };
@@ -692,8 +704,9 @@ export default function Generator() {
     if (kind === "docx" && exportMode === "sheet") return flash("The answer sheet comes as a PDF. Tap PDF.");
     setBusy(kind);
     try {
-      const d = await exportDoc();
-      const { blob, name } = kind === "pdf" ? await (await import("@/lib/exportPdf")).buildPdf(d, exportMode) : await (await import("@/lib/exportDocx")).buildDocx(d, exportMode);
+      // The file maker downloads while the pictures are prepared.
+      const [d, maker] = await Promise.all([exportDoc(), kind === "pdf" ? import("@/lib/exportPdf") : import("@/lib/exportDocx")]);
+      const { blob, name } = kind === "pdf" ? await maker.buildPdf(d, exportMode) : await maker.buildDocx(d, exportMode);
       downloadBlob(blob, name);
       setDownloaded(true);
     } catch (e) {
@@ -707,7 +720,8 @@ export default function Generator() {
   async function sharePdf() {
     setBusy("share");
     try {
-      const { blob, name } = await (await import("@/lib/exportPdf")).buildPdf(await exportDoc(), exportMode);
+      const [d, maker] = await Promise.all([exportDoc(), import("@/lib/exportPdf")]);
+      const { blob, name } = await maker.buildPdf(d, exportMode);
       const file = new File([blob], name, { type: "application/pdf" });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: name, text: `${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}` });
