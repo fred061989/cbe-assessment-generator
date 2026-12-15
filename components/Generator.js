@@ -1517,33 +1517,50 @@ function PayBox({ start, user, onSignIn, onClose, onSample, onPaid }) {
   const [step, setStep] = useState("form"); // form | sending | waiting | paid | failed | late
   const [plan, setPlan] = useState(() => (user && prefs("payPlan") === "bundle" ? "bundle" : "one")); // one paper, or 5 papers
   const [err, setErr] = useState("");
+  const [canLeave, setCanLeave] = useState(false); // after 15 seconds of waiting: "Didn't get the prompt? Try again"
   const stop = useRef(false);
+  const attempt = useRef(0); // a new try stops the old one from waiting
   useEffect(() => {
     if (!info) api("/api/pay").then(setInfo).catch(() => setInfo({ on: false }));
     return () => { stop.current = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function pay() {
+    const mine = ++attempt.current;
+    const gone = () => stop.current || attempt.current !== mine;
     setErr("");
+    setCanLeave(false);
     setStep("sending");
     try {
       const { id } = await api("/api/pay", { method: "POST", body: { phone, plan } });
       prefs("payPhone", phone);
       prefs("payPlan", plan);
+      if (gone()) return;
       setStep("waiting");
-      const until = Date.now() + 3 * 60_000;
-      // The server waits for the answer (up to 20 seconds a time), so the paper starts the moment the payment is in.
-      while (!stop.current && Date.now() < until) {
-        const r = await api(`/api/pay?id=${encodeURIComponent(id)}&wait=1`).catch(() => null);
+      setTimeout(() => { if (!gone()) setCanLeave(true); }, 15_000);
+      // The M-Pesa prompt expires after about a minute, so the page waits 90 seconds at most.
+      // The server holds each check until the answer comes (up to 20 seconds), so the paper starts at once.
+      const until = Date.now() + 90_000;
+      while (!gone() && Date.now() < until) {
+        const wait = Math.max(1, Math.min(20, Math.round((until - Date.now()) / 1000)));
+        const r = await api(`/api/pay?id=${encodeURIComponent(id)}&wait=${wait}`).catch(() => null);
+        if (gone()) return;
         if (r?.status === "paid") { setStep("paid"); onPaid(); return; }
         if (r?.status === "failed") { setStep("failed"); return; }
         if (!r) await new Promise((res) => setTimeout(res, 2000));
       }
-      if (!stop.current) setStep("late");
+      if (!gone()) setStep("late");
     } catch (e) {
+      if (gone()) return;
       setErr(e.message);
       setStep("form");
     }
+  }
+  // Back to the number box: check the number, or send a new prompt.
+  function tryAgain() {
+    attempt.current++;
+    setCanLeave(false);
+    setStep("form");
   }
 
   const price = info?.price || 40;
@@ -1565,13 +1582,14 @@ function PayBox({ start, user, onSignIn, onClose, onSample, onPaid }) {
             <>
               <p className="pay-wait"><span className="spin" /> <b>Check your phone.</b><br />Enter your <span className="nowrap">M-Pesa</span> PIN to pay KES {amount}.</p>
               <p className="muted">Keep this page open. Your paper starts as soon as the payment goes through.</p>
+              {canLeave && <button className="linkbtn pay-again" onClick={tryAgain}>Didn't get the prompt? Try again</button>}
             </>
           ) : step === "paid" ? (
             <p className="ok"><b>Paid. Thank you!</b> Setting your paper now…</p>
           ) : (
             <>
               {step === "failed" && <p className="error">The payment did not go through, so no money was taken. You can try again.</p>}
-              {step === "late" && <p className="error">We have not heard from M-Pesa yet. If you got an M-Pesa message that you paid, close this and tap "Make my paper" again on this phone: your paper is waiting. If not, try again.</p>}
+              {step === "late" && <p className="error">We did not get your payment. No money was taken. Try again.<br /><small>If M-Pesa sends you a message that you paid, tap "Make my paper" again on this phone: your paper is waiting.</small></p>}
               <div className="pay-plans" role="radiogroup" aria-label="How many papers">
                 <label className={`pay-plan${plan === "one" ? " on" : ""}`}>
                   <input type="radio" name="pay-plan" checked={plan === "one"} onChange={() => setPlan("one")} />

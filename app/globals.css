@@ -1361,3 +1361,4 @@ details.more[open] { padding-bottom: 8px; }
 .pay-plan span { flex: 1; display: flex; flex-direction: column; }
 .pay-plan small { color: var(--muted, #667); font-size: 13px; }
 .pay-amt { white-space: nowrap; }
+.pay-box .pay-again { display: block; margin: 14px auto 0; }

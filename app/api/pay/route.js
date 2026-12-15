@@ -2,7 +2,7 @@
 // (and to the account too, when signed in).
 //   GET                → { on, price, left }        is paying on, the price, papers already paid for
 //   POST { phone, plan } → { id }    plan: "one" or "bundle" (5 papers, signed in only)                     sends the M-Pesa prompt to the phone
-//   GET  ?id=<id>      → { status, left }           pending | paid | failed (asks PayHero while pending; &wait=1 waits up to 20 s)
+//   GET  ?id=<id>      → { status, left }           pending | paid | failed (asks PayHero while pending; &wait=<seconds> waits up to 20 s)
 import { deviceCookie, deviceOf, getUser, json } from "@/lib/server";
 import { BUNDLE, PRICE, cleanPhone, confirmPayment, papersLeft, payOn, payer, paymentFor, startPayment } from "@/lib/payments";
 
@@ -20,9 +20,9 @@ export async function GET(req) {
   if (!id) return withDevice(device, json({ on: payOn(), price: PRICE, bundle: BUNDLE, left: device.fresh ? 0 : await papersLeft(who) }));
   let row = await confirmPayment(await paymentFor(who, id));
   if (!row) return json({ error: "Payment not found." }, 404);
-  // wait=1: hold the answer up to 20 seconds and check again every 1.5 seconds, so the page hears
+  // wait=<seconds> (20 at most): hold the answer and check again every 1.5 seconds, so the page hears
   // "paid" the moment PayHero says so (one slow phone request instead of many).
-  const until = Date.now() + (new URL(req.url).searchParams.get("wait") ? 20_000 : 0);
+  const until = Date.now() + Math.min(20, Math.max(0, Number(new URL(req.url).searchParams.get("wait")) || 0)) * 1000;
   while (row.status === "pending" && Date.now() < until) {
     await new Promise((r) => setTimeout(r, 1500));
     row = await confirmPayment((await paymentFor(who, id)) || row);
