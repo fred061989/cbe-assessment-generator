@@ -366,16 +366,21 @@ export default function Generator() {
   const makeFoot = (
     <div className="make-dock">
       {src.on.curriculum && !ticked && !cfg.customTopics.trim() && <p className="make-count">Tick what you have taught first.</p>}
-      <div className="dock-row">
-        <button className="set-chip" onClick={() => setPart("hard")} aria-label={`Paper settings: ${plannedTotal} marks. Change`}>
-          <span className="set-gear" aria-hidden="true">⚙</span>
-          <span className="set-say"><b>Settings</b><small>{plannedTotal} marks</small></span>
-        </button>
-        {makeButton}
-      </div>
+      {makeButton}
       {busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
-        : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}
+        : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : null}
     </div>
+  );
+  // Paper settings: a row under step 3, like the steps above it, but with a gear instead of a number.
+  const settingsRow = (
+    <>
+      <button className="acc-row set-row" onClick={() => setPart("hard")} aria-label={`Paper settings: ${plannedTotal} marks. Change`}>
+        <span className="acc-n set-n" aria-hidden="true">⚙</span>
+        <span className="acc-t"><b>Paper settings</b><small>{plannedTotal} marks · {DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix"}</small></span>
+        <span className="acc-change">Change</span>
+      </button>
+      <div className="set-sample">{sampleLink}</div>
+    </>
   );
   const stepRow = (n) => {
     const done = n < step;
@@ -1004,7 +1009,7 @@ export default function Generator() {
           </Card>}
 
           {step !== 3 && stepRow(3)}
-          {step === 3 && <Card step={3} error={error} onNext={null} foot={makeFoot} title="What have you taught?" sub={kind === "full" ? "The paper keeps its usual layout. Its questions come only from what you tick." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Tick what you have taught."}>
+          {step === 3 && <Card step={3} error={error} onNext={null} title="What have you taught?" sub={kind === "full" ? "The paper keeps its usual layout. Its questions come only from what you tick." : kind === "like" ? "Optional: tick strands or add notes. Leave both off to use the past paper's own topics." : "Tick what you have taught."}>
             <>
             {(src.on.notes || src.on.paper || !src.on.curriculum) && <p className="src-summary"><Icon name="info" size={18} /><span>{kind === "full" && src.on.curriculum ? "Tick the strands you have taught. The paper will cover all of them." : src.summary}</span></p>}
             {src.on.curriculum && allTopics.length > 0 && <button className="linkbtn tick-all" onClick={() => set({ topics: allTicked ? cfg.topics.filter((t) => !allTopics.some((x) => topicKey(x) === topicKey(t))) : [...cfg.topics.filter((t) => !allTopics.some((x) => topicKey(x) === topicKey(t))), ...allTopics] })}>{allTicked ? "Untick all" : "Tick all"}</button>}
@@ -1032,6 +1037,8 @@ export default function Generator() {
             </> : <button className="linkbtn add-more" onClick={() => toggleSource("notes")}>+ Add my notes or photos</button>}
             </>
           </Card>}
+          {step === 3 && settingsRow}
+          {step === 3 && <div className="make-bar">{makeFoot}</div>}
 
           </div>
           {doc && !paperOnly && <button className="view-paper" onClick={showPaper}><Icon name="file" size={18} /> View paper</button>}
