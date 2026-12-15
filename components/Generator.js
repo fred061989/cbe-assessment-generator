@@ -365,14 +365,14 @@ export default function Generator() {
   const ticked = cfg.topics.length;
   const makeFoot = (
     <div className="make-dock">
-      <button className="set-line" onClick={() => setPart("hard")}>
-        <span className="set-gear" aria-hidden="true">⚙</span>
-        <span className="set-say"><b>Paper settings</b><small>How hard, marks, cover page</small></span>
-        <span className="set-change">Change ›</span>
-      </button>
-      {src.on.curriculum && <p className="make-count">{ticked ? <><b>{ticked} sub-strand{ticked === 1 ? "" : "s"}</b> ticked · <b>{plannedTotal} marks</b></> : cfg.customTopics.trim() ? <>Your topics · <b>{plannedTotal} marks</b></> : <>Tick what you have taught first.</>}</p>}
-      {!src.on.curriculum && <p className="make-count"><b>{plannedTotal} marks</b></p>}
-      {makeButton}
+      {src.on.curriculum && !ticked && !cfg.customTopics.trim() && <p className="make-count">Tick what you have taught first.</p>}
+      <div className="dock-row">
+        <button className="set-chip" onClick={() => setPart("hard")} aria-label={`Paper settings: ${plannedTotal} marks. Change`}>
+          <span className="set-gear" aria-hidden="true">⚙</span>
+          <span className="set-say"><b>Settings</b><small>{plannedTotal} marks</small></span>
+        </button>
+        {makeButton}
+      </div>
       {busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
         : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : sampleLink}
     </div>

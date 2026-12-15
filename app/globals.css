@@ -1471,3 +1471,16 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .login-or { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; color: var(--muted); font-size: 12.5px; font-weight: 650; }
 .login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .pay-signed { margin: 0 0 12px; background: #dff2e8; color: #16683f; border-radius: 12px; padding: 10px 12px; font-weight: 750; font-size: 14px; }
+
+/* Slim bottom box (Dec 2026): settings and Make my paper on one row, so the list stays in view */
+.acc-foot.last:has(.make-dock) { padding: 10px 14px 8px; margin-top: 12px; }
+.make-dock { gap: 4px; }
+.dock-row { display: flex; gap: 8px; align-items: stretch; }
+.set-chip { flex: none; display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 10px; border: 1.5px solid #cfe0e4; border-radius: 12px; background: var(--green-soft); font: inherit; color: var(--green-dark); cursor: pointer; text-align: left; }
+.set-chip:hover { background: #d9eae0; }
+.set-chip .set-say b { display: block; font-size: 13.5px; line-height: 1.2; }
+.set-chip .set-say small { display: block; font-size: 12px; color: var(--green); white-space: nowrap; }
+.dock-row .make, .acc-foot.last .dock-row .make { flex: 1; width: auto; min-height: 48px; font-size: 16px; }
+.make-dock .see-sample { font-size: 13.5px; padding: 2px 0; }
+.make-dock .make-count { margin: 0 0 2px; }
+.make-dock .make-wait { margin: 2px 0 0; font-size: 12.5px; text-align: center; }
