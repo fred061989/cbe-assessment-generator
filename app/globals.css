@@ -1352,3 +1352,12 @@ details.more[open] { padding-bottom: 8px; }
   .set-panel { width: min(600px, 92vw); max-height: 84vh; max-height: 84dvh; border-radius: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
 }
 @media (prefers-reduced-motion: reduce) { .set-panel { animation: none; } }
+
+/* Pay box: 1 paper or 5 papers */
+.pay-plans { display: grid; gap: 8px; margin: 12px 0 4px; }
+.pay-plan { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.pay-plan.on { border-color: var(--green); background: var(--green-soft); }
+.pay-plan input { width: 18px; height: 18px; accent-color: var(--green); }
+.pay-plan span { flex: 1; display: flex; flex-direction: column; }
+.pay-plan small { color: var(--muted, #667); font-size: 13px; }
+.pay-amt { white-space: nowrap; }

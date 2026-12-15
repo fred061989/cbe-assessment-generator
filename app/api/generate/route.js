@@ -2,7 +2,7 @@ import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/genera
 import { hasSample, keepSample } from "@/lib/library";
 import { aiBusy, checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
-import { PRICE, payOn, payer, takePaper } from "@/lib/payments";
+import { BUNDLE, PRICE, papersLeft, payOn, payer, takePaper } from "@/lib/payments";
 
 export const maxDuration = 300;
 
@@ -76,7 +76,7 @@ export async function POST(req) {
     if (paid) {
       if (!payOn()) return withDevice(json({ error: "Setting your own paper is paid. Payment by M-Pesa is coming soon. For now, see a sample paper for your class.", pay: true }, 402));
       giveBack = device.fresh ? null : await takePaper(payer(user, device));
-      if (!giveBack) return withDevice(json({ error: `One paper costs KES ${PRICE}. Pay by M-Pesa to set it.`, pay: true, price: PRICE }, 402));
+      if (!giveBack) return withDevice(json({ error: `One paper costs KES ${PRICE}. Pay by M-Pesa to set it.`, pay: true, price: PRICE, bundle: BUNDLE }, 402));
     }
     let paper, rl;
     try {
@@ -98,7 +98,9 @@ export async function POST(req) {
     }
     // Counted only once the paper is made: a paper that fails does not use up a free paper.
     await rl.log().catch((e) => console.error("free papers: log failed", e.message));
-    return withDevice(json({ paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}) }));
+    // Paid papers still left (from a 5-paper bundle), so the teacher knows.
+    const paidLeft = giveBack ? await papersLeft(payer(user, device)).catch(() => null) : null;
+    return withDevice(json({ paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}), ...(paidLeft ? { paidLeft } : {}) }));
   } catch (e) {
     console.error(e);
     // Too many papers at once: the page waits about a minute and tries again (a paid paper was given back above).

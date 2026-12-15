@@ -26,7 +26,9 @@ export default function Terms() {
       <ul>
         <li>You can look at sample papers for free. Setting your own papers is paid.</li>
         <li>You pay by M-Pesa. The price in Kenya shillings is shown before you pay. You confirm the payment with your M-Pesa PIN on your own phone.</li>
-        <li>You do not need to sign in to pay. A paper you pay for is kept on the phone or computer you paid on (and on your account too, if you are signed in). Set it on the same phone or computer.</li>
+        <li>You can pay for one paper without signing in. It is kept on the phone or computer you paid on (and on your account too, if you are signed in). Set it on the same phone or computer.</li>
+        <li>To buy 5 papers at once, sign in first. The papers are kept on your account, so you can use them on any phone or computer.</li>
+        <li>Putting a test online for learners needs sign-in, so their results stay in your account.</li>
         <li>Prices may change. A change never affects papers you have already paid for.</li>
       </ul>
 

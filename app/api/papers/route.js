@@ -47,6 +47,8 @@ export async function POST(req) {
     updated_at: new Date().toISOString(),
   };
   if (typeof body.online === "boolean") row.is_online = body.online;
+  // Online tests are for signed-in teachers: results stay with the account.
+  if (body.online === true && !user) return json({ error: "Sign in first to put a test online.", signIn: true }, 401);
 
   if (body.id) {
     const { data: existing } = await supa.from("assessments").select("owner_key, user_id").eq("id", body.id).maybeSingle();

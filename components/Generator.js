@@ -66,6 +66,7 @@ export default function Generator() {
   const [publish, setPublish] = useState(null);
   const [user, setUser] = useState(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [loginWhy, setLoginWhy] = useState(""); // why sign-in is asked for, shown in the box
   // Only one strand list is open at a time. undefined = the teacher has not opened or closed one yet.
   const [openStrand, setOpenStrand] = useState(undefined);
   // When a strand opens, the one above it may close. Keep the tapped strand where the finger was: no jump.
@@ -564,7 +565,7 @@ export default function Generator() {
     setLoading(true);
     try {
       const config = withSources(cfg);
-      const { paper, freeLeft: left } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined, recent: recentFor(config) } });
+      const { paper, freeLeft: left, paidLeft } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined, recent: recentFor(config) } });
       setFreeLeft(left ?? null);
       const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
@@ -575,11 +576,12 @@ export default function Generator() {
       keepLocal(d);
       if (user) saveRemote(d, false, true);
       if (paper.demo) flash("Demo mode: sample questions shown. Add your Anthropic API key for real questions.");
+      else if (paidLeft) flash(`Your paper is ready. You have ${paidLeft} paid paper${paidLeft === 1 ? "" : "s"} left.`);
       showPaper();
     } catch (e) {
       // Setting a paper is paid: the payment box pops up on this page (M-Pesa is coming soon).
       // The answer already says if paying is on and the price, so the box opens ready (no second wait).
-      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price }); return; }
+      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle }); return; }
       // Many teachers at once: wait about a minute, then try again by itself (up to 3 times).
       if (e.data?.busy && busyTries.current < 3) {
         busyTries.current += 1;
@@ -642,7 +644,7 @@ export default function Generator() {
     setBusy("whole");
     try {
       const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined, recent: recentFor(doc.config) };
-      const { paper, freeLeft: left } = await api("/api/generate", { method: "POST", body });
+      const { paper, freeLeft: left, paidLeft } = await api("/api/generate", { method: "POST", body });
       setFreeLeft(left ?? null);
       const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, fromPaper: doc.fromPaper, createdAt: new Date().toISOString() };
       setDoc(d);
@@ -650,9 +652,10 @@ export default function Generator() {
       setShowScheme(false);
       keepLocal(d);
       if (user) saveRemote(d, false, true);
-      flash("New paper ready. Your old paper is still in My papers.");
+      flash(`New paper ready. Your old paper is still in My papers.${paidLeft ? ` You have ${paidLeft} paid paper${paidLeft === 1 ? "" : "s"} left.` : ""}`);
       showPaper();
     } catch (e) {
+      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle }); return; }
       flash(e.message);
     } finally {
       setBusy("");
@@ -756,6 +759,8 @@ export default function Generator() {
 
   async function goOnline() {
     if (!online) return flash("Online tests need Supabase keys — see the README.");
+    // Online tests are for signed-in teachers, so the results stay with their account.
+    if (!user) { setLoginWhy("Sign in to put a test online. Your learners' results stay in your account."); setLoginOpen(true); return; }
     setBusy("publish");
     try {
       const d = await saveRemote(doc, true);
@@ -1111,8 +1116,8 @@ export default function Generator() {
       <footer className="site-foot"><a href={`${BASE}/terms`}>Terms of use</a> · <a href={`${BASE}/privacy`}>Privacy</a></footer>
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
-      {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
-      {payOpen && <PayBox start={payOpen} onClose={() => setPayOpen(false)} onPaid={() => { setPayOpen(false); flash("Paid. Thank you! Setting your paper now."); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
+      {loginOpen && <Login why={loginWhy} onClose={() => { setLoginOpen(false); setLoginWhy(""); }} />}
+      {payOpen && <PayBox start={payOpen} user={user} onSignIn={() => { setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} onClose={() => setPayOpen(false)} onPaid={() => { setPayOpen(false); flash("Paid. Thank you! Setting your paper now."); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {part && (
         <div className="set-shade" onClick={() => setPart(null)}>
@@ -1506,10 +1511,11 @@ const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
 // teacher's phone, all on this page) is coming; until then it offers the sample of the paper.
 // Pay for one paper by M-Pesa (app/api/pay). The teacher types a number, enters the PIN on the phone,
 // and the paper is set as soon as PayHero says the payment went through.
-function PayBox({ start, onClose, onSample, onPaid }) {
+function PayBox({ start, user, onSignIn, onClose, onSample, onPaid }) {
   const [info, setInfo] = useState(start?.price ? start : null); // { on, price, left }
   const [phone, setPhone] = useState(() => prefs("payPhone") || "");
   const [step, setStep] = useState("form"); // form | sending | waiting | paid | failed | late
+  const [plan, setPlan] = useState(() => (user && prefs("payPlan") === "bundle" ? "bundle" : "one")); // one paper, or 5 papers
   const [err, setErr] = useState("");
   const stop = useRef(false);
   useEffect(() => {
@@ -1521,8 +1527,9 @@ function PayBox({ start, onClose, onSample, onPaid }) {
     setErr("");
     setStep("sending");
     try {
-      const { id } = await api("/api/pay", { method: "POST", body: { phone } });
+      const { id } = await api("/api/pay", { method: "POST", body: { phone, plan } });
       prefs("payPhone", phone);
+      prefs("payPlan", plan);
       setStep("waiting");
       const until = Date.now() + 3 * 60_000;
       // Asks every 2 seconds; once paid, the paper starts at once.
@@ -1539,7 +1546,10 @@ function PayBox({ start, onClose, onSample, onPaid }) {
     }
   }
 
-  const price = info?.price || 30;
+  const price = info?.price || 40;
+  const bundle = info?.bundle || { price: 150, papers: 5 };
+  const amount = plan === "bundle" ? bundle.price : price;
+  const save = price * bundle.papers - bundle.price;
   return (
     <div className="overlay" onClick={step === "waiting" ? undefined : onClose}>
       <div className="modal pay-box" role="dialog" aria-label="Pay for your paper" onClick={(e) => e.stopPropagation()}>
@@ -1553,7 +1563,7 @@ function PayBox({ start, onClose, onSample, onPaid }) {
             </>
           ) : step === "waiting" ? (
             <>
-              <p className="pay-wait"><span className="spin" /> <b>Check your phone.</b><br />Enter your <span className="nowrap">M-Pesa</span> PIN to pay KES {price}.</p>
+              <p className="pay-wait"><span className="spin" /> <b>Check your phone.</b><br />Enter your <span className="nowrap">M-Pesa</span> PIN to pay KES {amount}.</p>
               <p className="muted">Keep this page open. Your paper starts as soon as the payment goes through.</p>
             </>
           ) : step === "paid" ? (
@@ -1562,12 +1572,22 @@ function PayBox({ start, onClose, onSample, onPaid }) {
             <>
               {step === "failed" && <p className="error">The payment did not go through, so no money was taken. You can try again.</p>}
               {step === "late" && <p className="error">We have not heard from M-Pesa yet. If you got an M-Pesa message that you paid, close this and tap "Make my paper" again on this phone: your paper is waiting. If not, try again.</p>}
-              <p>One paper costs <b>KES {price}</b>. You will get an <span className="nowrap">M-Pesa</span> prompt on your phone.</p>
+              <div className="pay-plans" role="radiogroup" aria-label="How many papers">
+                <label className={`pay-plan${plan === "one" ? " on" : ""}`}>
+                  <input type="radio" name="pay-plan" checked={plan === "one"} onChange={() => setPlan("one")} />
+                  <span><b>1 paper</b><small>This paper</small></span><b className="pay-amt">KES {price}</b>
+                </label>
+                <label className={`pay-plan${plan === "bundle" ? " on" : ""}`}>
+                  <input type="radio" name="pay-plan" checked={plan === "bundle"} onChange={() => (user ? setPlan("bundle") : onSignIn())} />
+                  <span><b>{bundle.papers} papers</b><small>{save > 0 ? `Save KES ${save}. ` : ""}{user ? "Use them any time." : "Sign in first."}</small></span><b className="pay-amt">KES {bundle.price}</b>
+                </label>
+              </div>
+              <p className="muted">You will get an <span className="nowrap">M-Pesa</span> prompt on your phone.</p>
               <label className="pay-label" htmlFor="pay-phone">M-Pesa number</label>
               <input id="pay-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} />
               {err && <p className="error">{err}</p>}
               <button className="btn primary block" onClick={pay} disabled={step === "sending" || phone.replace(/\D/g, "").length < 9}>
-                {step === "sending" ? "Sending the prompt…" : `Pay KES ${price}`}
+                {step === "sending" ? "Sending the prompt…" : `Pay KES ${amount}`}
               </button>
               <button className="linkbtn see-sample" onClick={onSample}><Icon name="file" size={16} /> See a sample first</button>
             </>
@@ -1578,7 +1598,7 @@ function PayBox({ start, onClose, onSample, onPaid }) {
   );
 }
 
-function Login({ onClose }) {
+function Login({ why, onClose }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
@@ -1599,6 +1619,7 @@ function Login({ onClose }) {
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>Sign in — free</h2>
+        {why ? <p><b>{why}</b></p> : null}
         <p className="muted">Keep every paper you make and see online test results on any phone or computer. No password needed.</p>
         {GOOGLE_ON && (
           <button className="btn google-btn" onClick={google} disabled={going}>
