@@ -1762,17 +1762,32 @@ function PublishModal({ links, title, minutes, onClose }) {
   const [copied, setCopied] = useState("");
   const copy = (t, k) => { navigator.clipboard?.writeText(t); setCopied(k); setTimeout(() => setCopied(""), 2000); };
   const msg = `📝 ${title}\nTime: ${formatMinutes(minutes)}\nOpen this link, write your name and admission number, then answer all questions:\n${links.take}`;
+  const short = (u) => u.replace(/^https?:\/\//, "");
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Your test is online</h2>
-        <p className="muted">Learners open this link — no app or account needed. Answers are marked automatically.</p>
-        <div className="linkbox"><code>{links.take}</code><button className="btn sm" onClick={() => copy(links.take, "t")}>{copied === "t" ? "Copied" : "Copy"}</button></div>
-        <a className="btn wa block" href={whatsappLink(msg)} target="_blank" rel="noreferrer">Send link on WhatsApp</a>
-        <h3>Results (keep this private)</h3>
-        <div className="linkbox"><code>{links.results}</code><button className="btn sm" onClick={() => copy(links.results, "r")}>{copied === "r" ? "Copied" : "Copy"}</button></div>
-        <a className="btn block" href={links.results} target="_blank" rel="noreferrer">Open results</a>
-        <button className="link" onClick={onClose}>Close</button>
+    <div className="overlay pay-overlay" onClick={onClose}>
+      <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="Your test is online" onClick={(e) => e.stopPropagation()}>
+        <div className="pay-head">
+          <span className="pay-grab" aria-hidden="true" />
+          <h2>Your test is online</h2>
+          <span className="pay-what"><Icon name="file" size={13} /> {title} · {formatMinutes(minutes)}</span>
+          <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+        <div className="pay-body">
+          <p className="pub-h"><span className="pub-n">1</span> Send this link to your learners</p>
+          <div className="pub-link">
+            <span className="pub-url">{short(links.take)}</span>
+            <button className="pub-copy" onClick={() => copy(links.take, "t")}>{copied === "t" ? "✓ Copied" : "Copy"}</button>
+          </div>
+          <a className="pub-wa" href={whatsappLink(msg)} target="_blank" rel="noreferrer"><Icon name="share" size={18} /> Send on WhatsApp</a>
+          <p className="pay-help">Learners need no app and no account. Their answers are marked for you.</p>
+          <p className="pub-h"><span className="pub-n">2</span> See the results <span className="pub-private">🔒 Keep private</span></p>
+          <div className="pub-link">
+            <span className="pub-url">{short(links.results)}</span>
+            <button className="pub-copy" onClick={() => copy(links.results, "r")}>{copied === "r" ? "✓ Copied" : "Copy"}</button>
+          </div>
+          <a className="pay-btn2 pub-open" href={links.results} target="_blank" rel="noreferrer">Open results</a>
+          <p className="pay-tip">Do not share the results link with learners. You can also find it later in My papers.</p>
+        </div>
       </div>
     </div>
   );
