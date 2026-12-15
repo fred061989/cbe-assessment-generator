@@ -1532,12 +1532,12 @@ function PayBox({ start, user, onSignIn, onClose, onSample, onPaid }) {
       prefs("payPlan", plan);
       setStep("waiting");
       const until = Date.now() + 3 * 60_000;
-      // Asks every 2 seconds; once paid, the paper starts at once.
+      // The server waits for the answer (up to 20 seconds a time), so the paper starts the moment the payment is in.
       while (!stop.current && Date.now() < until) {
-        await new Promise((r) => setTimeout(r, 2000));
-        const r = await api(`/api/pay?id=${encodeURIComponent(id)}`).catch(() => null);
+        const r = await api(`/api/pay?id=${encodeURIComponent(id)}&wait=1`).catch(() => null);
         if (r?.status === "paid") { setStep("paid"); onPaid(); return; }
         if (r?.status === "failed") { setStep("failed"); return; }
+        if (!r) await new Promise((res) => setTimeout(res, 2000));
       }
       if (!stop.current) setStep("late");
     } catch (e) {
