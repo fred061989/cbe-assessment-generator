@@ -578,7 +578,8 @@ export default function Generator() {
       showPaper();
     } catch (e) {
       // Setting a paper is paid: the payment box pops up on this page (M-Pesa is coming soon).
-      if (e.data?.pay) { setPayOpen(true); return; }
+      // The answer already says if paying is on and the price, so the box opens ready (no second wait).
+      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price }); return; }
       // Many teachers at once: wait about a minute, then try again by itself (up to 3 times).
       if (e.data?.busy && busyTries.current < 3) {
         busyTries.current += 1;
@@ -1111,7 +1112,7 @@ export default function Generator() {
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login onClose={() => setLoginOpen(false)} />}
-      {payOpen && <PayBox onClose={() => setPayOpen(false)} onPaid={() => { setPayOpen(false); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
+      {payOpen && <PayBox start={payOpen} onClose={() => setPayOpen(false)} onPaid={() => { setPayOpen(false); flash("Paid. Thank you! Setting your paper now."); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {part && (
         <div className="set-shade" onClick={() => setPart(null)}>
@@ -1505,16 +1506,16 @@ const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
 // teacher's phone, all on this page) is coming; until then it offers the sample of the paper.
 // Pay for one paper by M-Pesa (app/api/pay). The teacher types a number, enters the PIN on the phone,
 // and the paper is set as soon as PayHero says the payment went through.
-function PayBox({ onClose, onSample, onPaid }) {
-  const [info, setInfo] = useState(null); // { on, price, left }
+function PayBox({ start, onClose, onSample, onPaid }) {
+  const [info, setInfo] = useState(start?.price ? start : null); // { on, price, left }
   const [phone, setPhone] = useState(() => prefs("payPhone") || "");
   const [step, setStep] = useState("form"); // form | sending | waiting | paid | failed | late
   const [err, setErr] = useState("");
   const stop = useRef(false);
   useEffect(() => {
-    api("/api/pay").then(setInfo).catch(() => setInfo({ on: false }));
+    if (!info) api("/api/pay").then(setInfo).catch(() => setInfo({ on: false }));
     return () => { stop.current = true; };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function pay() {
     setErr("");
@@ -1524,10 +1525,11 @@ function PayBox({ onClose, onSample, onPaid }) {
       prefs("payPhone", phone);
       setStep("waiting");
       const until = Date.now() + 3 * 60_000;
+      // Asks every 2 seconds; once paid, the paper starts at once.
       while (!stop.current && Date.now() < until) {
-        await new Promise((r) => setTimeout(r, 3000));
+        await new Promise((r) => setTimeout(r, 2000));
         const r = await api(`/api/pay?id=${encodeURIComponent(id)}`).catch(() => null);
-        if (r?.status === "paid") { setStep("paid"); setTimeout(onPaid, 900); return; }
+        if (r?.status === "paid") { setStep("paid"); onPaid(); return; }
         if (r?.status === "failed") { setStep("failed"); return; }
       }
       if (!stop.current) setStep("late");
