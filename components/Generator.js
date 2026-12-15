@@ -1675,14 +1675,26 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
   );
 }
 
+// The sign-in box, in the same style as the payment pop-up (styles: .pay-* and .login-*).
+const MailIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7l8 6 8-6" /></svg>
+);
+const GoogleLogo = () => (
+  <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+);
+
 function Login({ why, onClose }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
   const [going, setGoing] = useState(false);
+  const ok = /\S+@\S+\.\S+/.test(email.trim());
   async function send() {
     setErr("");
-    const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + BASE } });
+    setSending(true);
+    const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + BASE } });
+    setSending(false);
     if (error) setErr(error.message); else setSent(true);
   }
   async function google() {
@@ -1693,26 +1705,54 @@ function Login({ why, onClose }) {
     if (error) { setGoing(false); setErr("Google sign-in did not work. Please try again."); }
   }
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Sign in — free</h2>
-        {why ? <p><b>{why}</b></p> : null}
-        <p className="muted">Keep every paper you make and see online test results on any phone or computer. No password needed.</p>
-        {GOOGLE_ON && (
-          <button className="btn google-btn" onClick={google} disabled={going}>
-            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-            <span>{going ? "Opening Google…" : "Continue with Google"}</span>
-          </button>
-        )}
-        {err && <p className="error">{err}</p>}
-        {!GOOGLE_ON && (sent ? <p className="ok">Check {email} and tap the link to sign in.</p> : (
-          <>
-            <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className="btn primary" onClick={send} disabled={!email.includes("@")}>Email me a sign-in link</button>
-          </>
-        ))}
-        <p className="muted small-print">By signing in, you agree to our <a href={`${BASE}/terms`} target="_blank" rel="noreferrer">Terms of use</a> and <a href={`${BASE}/privacy`} target="_blank" rel="noreferrer">Privacy</a> rules.</p>
-        <button className="link" onClick={onClose}>Close</button>
+    <div className="overlay pay-overlay" onClick={onClose}>
+      <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}>
+        <div className="pay-head">
+          <span className="pay-grab" aria-hidden="true" />
+          <h2>Sign in, free</h2>
+          <span className="pay-what">🔑 No password needed</span>
+          <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+        <div className="pay-body">
+          {sent ? (
+            <div className="pay-center">
+              <div className="login-mail" aria-hidden="true"><MailIcon size={40} /></div>
+              <p className="pay-title">Check your email</p>
+              <p className="pay-msg">We sent a sign-in link to <b>{email.trim()}</b>. Open it on this phone or computer.</p>
+              <p className="pay-tip">Not there after a minute? Look in Spam or Promotions.</p>
+              <button className="pay-btn2" onClick={() => setSent(false)}>Use a different email</button>
+            </div>
+          ) : (
+            <>
+              {why && <p className="login-why"><span aria-hidden="true">🔒</span><span>{why}</span></p>}
+              <ul className="login-good">
+                <li>Keep every paper you make, on any phone</li>
+                <li>Buy 5 papers and save money</li>
+                <li>Put tests online and see your learners' results</li>
+              </ul>
+              {GOOGLE_ON ? (
+                <button className="login-google" onClick={google} disabled={going}>
+                  {going ? <span className="spin" /> : <GoogleLogo />}
+                  <span>{going ? "Opening Google…" : "Continue with Google"}</span>
+                </button>
+              ) : (
+                <>
+                  <label className="pay-label" htmlFor="login-email">Your email</label>
+                  <div className="pay-field">
+                    <span className="pay-ic"><MailIcon /></span>
+                    <input id="login-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ok && !sending && send()} />
+                  </div>
+                  <p className="pay-help">We email you a link. Tap it to sign in.</p>
+                  <button className="pay-cta" onClick={send} disabled={!ok || sending}>
+                    {sending ? <><span className="spin" /> Sending…</> : <>Email me a sign-in link <span aria-hidden="true">→</span></>}
+                  </button>
+                </>
+              )}
+              {err && <p className="error">{err}</p>}
+              <p className="pay-tip login-terms">By signing in, you agree to our <a href={`${BASE}/terms`} target="_blank" rel="noreferrer">Terms of use</a> and <a href={`${BASE}/privacy`} target="_blank" rel="noreferrer">Privacy</a> rules.</p>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
