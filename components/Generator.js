@@ -467,6 +467,18 @@ export default function Generator() {
     setSample(null);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
   }
+  // Signed in (code, Google or email link): close the sign-in box, and if the teacher
+  // was buying 5 papers, open the payment box again with 5 papers picked.
+  useEffect(() => {
+    if (!user || !ready) return;
+    setLoginOpen(false);
+    setLoginWhy("");
+    const w = prefs("wantBundle");
+    if (!w?.at) return;
+    prefs("wantBundle", null);
+    if (Date.now() - w.at > 2 * 60 * 60 * 1000) return;
+    setPayOpen({ on: true, price: w.price, bundle: w.bundle, at: Date.now(), plan: "bundle", signedIn: true });
+  }, [user, ready]);
   const made = useRef(false);
   useEffect(() => {
     const d = prefs("draft");
@@ -1116,8 +1128,8 @@ export default function Generator() {
       <footer className="site-foot"><a href={`${BASE}/terms`}>Terms of use</a> · <a href={`${BASE}/privacy`}>Privacy</a></footer>
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
-      {loginOpen && <Login why={loginWhy} onClose={() => { setLoginOpen(false); setLoginWhy(""); }} />}
-      {payOpen && <PayBox key={payOpen.at || 0} start={payOpen} user={user} onSignIn={() => { setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} what={`${gradeName(cfg.grade)} · ${areaLabel(cfg)} · ${plannedTotal} marks`} onClose={() => setPayOpen(false)} onPaid={() => { const was = payOpen; generate(); setTimeout(() => setPayOpen((o) => (o === was ? false : o)), 1800); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
+      {loginOpen && <Login why={loginWhy} onClose={(sent) => { if (!sent) prefs("wantBundle", null); setLoginOpen(false); setLoginWhy(""); }} />}
+      {payOpen && <PayBox key={payOpen.at || 0} start={payOpen} user={user} onSignIn={() => { prefs("wantBundle", { at: Date.now(), price: payOpen.price, bundle: payOpen.bundle }); setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} what={`${gradeName(cfg.grade)} · ${areaLabel(cfg)} · ${plannedTotal} marks`} onClose={() => setPayOpen(false)} onPaid={() => { const was = payOpen; generate(); setTimeout(() => setPayOpen((o) => (o === was ? false : o)), 1800); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {part && (
         <div className="set-shade" onClick={() => setPart(null)}>
@@ -1525,7 +1537,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
   const [info, setInfo] = useState(start?.price ? start : null); // { on, price, bundle }
   const [phone, setPhone] = useState(() => prefs("payPhone") || "");
   const [step, setStep] = useState("form"); // form | sending | waiting | paid | failed | late
-  const [plan, setPlan] = useState(() => (user && prefs("payPlan") === "bundle" ? "bundle" : "one")); // one paper, or 5 papers
+  const [plan, setPlan] = useState(() => (user && (start?.plan === "bundle" || prefs("payPlan") === "bundle") ? "bundle" : "one")); // one paper, or 5 papers
   const [err, setErr] = useState("");
   const [canLeave, setCanLeave] = useState(false); // after 15 seconds of waiting: "Didn't get the prompt? Try again"
   const stop = useRef(false);
@@ -1637,6 +1649,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
               </div>
             ) : (
               <>
+                {start?.signedIn && user && <p className="pay-signed">✓ You're signed in. Now pay for your {bundle.papers} papers.</p>}
                 <div className="pay-plans" role="radiogroup" aria-label="How many papers">
                   <label className={`pay-plan${plan === "one" ? " on" : ""}`}>
                     <input type="radio" name="pay-plan" checked={plan === "one"} onChange={() => setPlan("one")} />
@@ -1682,19 +1695,52 @@ const GoogleLogo = () => (
   <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
 );
 
+const CODE_LEN = 6;
 function Login({ why, onClose }) {
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [step, setStep] = useState("email"); // email | code
   const [sending, setSending] = useState(false);
+  const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
   const [err, setErr] = useState("");
   const [going, setGoing] = useState(false);
+  const [wait, setWait] = useState(0); // seconds before a new code can be sent
+  const codeRef = useRef(null);
   const ok = /\S+@\S+\.\S+/.test(email.trim());
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
   async function send() {
     setErr("");
     setSending(true);
+    // One email with a 6-digit code (and a link, if the email still has one).
     const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + BASE } });
     setSending(false);
-    if (error) setErr(error.message); else setSent(true);
+    if (error) return setErr(/rate|seconds|too many/i.test(error.message) ? "Please wait a minute, then try again." : error.message);
+    setCode("");
+    setWait(60);
+    setStep("code");
+    setTimeout(() => codeRef.current?.focus(), 50);
+  }
+  async function check(token) {
+    setErr("");
+    setChecking(true);
+    const { error } = await supabase().auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    setChecking(false);
+    // On success the page sees the sign-in and closes this box.
+    if (error) {
+      setErr("That code did not work. Check the email and try again, or send a new code.");
+      setCode("");
+      codeRef.current?.focus();
+    }
+  }
+  function typed(v) {
+    const d = v.replace(/\D/g, "").slice(0, CODE_LEN);
+    setCode(d);
+    if (err) setErr("");
+    if (d.length === CODE_LEN && !checking) check(d);
   }
   async function google() {
     setErr("");
@@ -1703,22 +1749,32 @@ function Login({ why, onClose }) {
     const { error } = await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + BASE } });
     if (error) { setGoing(false); setErr("Google sign-in did not work. Please try again."); }
   }
+  const close = () => onClose(step === "code");
   return (
-    <div className="overlay pay-overlay" onClick={onClose}>
+    <div className="overlay pay-overlay" onClick={close}>
       <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}>
         <div className="pay-head">
-          <h2>Sign in, free</h2>
-          <span className="pay-what">🔑 No password needed</span>
-          <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>
+          <h2>{step === "code" ? "Enter your code" : "Sign in, free"}</h2>
+          <span className="pay-what">{step === "code" ? <>Sent to {email.trim()}</> : "🔑 No password needed"}</span>
+          <button className="pay-x" onClick={close} aria-label="Close">✕</button>
         </div>
         <div className="pay-body">
-          {sent ? (
+          {step === "code" ? (
             <div className="pay-center">
-              <div className="login-mail" aria-hidden="true"><MailIcon size={40} /></div>
-              <p className="pay-title">Check your email</p>
-              <p className="pay-msg">We sent a sign-in link to <b>{email.trim()}</b>. Open it on this phone or computer.</p>
-              <p className="pay-tip">Not there after a minute? Look in Spam or Promotions.</p>
-              <button className="pay-btn2" onClick={() => setSent(false)}>Use a different email</button>
+              <p className="pay-msg">Type the {CODE_LEN}-digit code from your email.</p>
+              <label className="code-boxes" onClick={() => codeRef.current?.focus()}>
+                <input ref={codeRef} id="login-code" className="code-input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={CODE_LEN} value={code} onChange={(e) => typed(e.target.value)} disabled={checking} aria-label="Sign-in code" />
+                {Array.from({ length: CODE_LEN }, (_, i) => (
+                  <span key={i} className={i < code.length ? "f" : i === code.length && !checking ? "cur" : ""} aria-hidden="true">{code[i] || ""}</span>
+                ))}
+              </label>
+              {checking ? <p className="pay-msg"><span className="spin" /> Signing you in…</p>
+                : err ? <p className="error">{err}</p> : null}
+              <p className="pay-tip">No email? Look in Spam or Promotions.{" "}
+                {wait > 0 ? <span>New code in {wait}s</span> : <button className="linkbtn" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send a new code"}</button>}
+              </p>
+              <p className="pay-tip">Got a link, not a code? Tap the link in the email, on this phone.</p>
+              <button className="linkbtn" onClick={() => { setStep("email"); setErr(""); setCode(""); }}>Use a different email</button>
             </div>
           ) : (
             <>
@@ -1728,24 +1784,24 @@ function Login({ why, onClose }) {
                 <li>Buy 5 papers and save money</li>
                 <li>Put tests online and see your learners' results</li>
               </ul>
-              {GOOGLE_ON ? (
-                <button className="login-google" onClick={google} disabled={going}>
-                  {going ? <span className="spin" /> : <GoogleLogo />}
-                  <span>{going ? "Opening Google…" : "Continue with Google"}</span>
-                </button>
-              ) : (
+              {GOOGLE_ON && (
                 <>
-                  <label className="pay-label" htmlFor="login-email">Your email</label>
-                  <div className="pay-field">
-                    <span className="pay-ic"><MailIcon /></span>
-                    <input id="login-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ok && !sending && send()} />
-                  </div>
-                  <p className="pay-help">We email you a link. Tap it to sign in.</p>
-                  <button className="pay-cta" onClick={send} disabled={!ok || sending}>
-                    {sending ? <><span className="spin" /> Sending…</> : <>Email me a sign-in link <span aria-hidden="true">→</span></>}
+                  <button className="login-google" onClick={google} disabled={going}>
+                    {going ? <span className="spin" /> : <GoogleLogo />}
+                    <span>{going ? "Opening Google…" : "Continue with Google"}</span>
                   </button>
+                  <p className="login-or"><span>or use your email</span></p>
                 </>
               )}
+              <label className="pay-label" htmlFor="login-email">Your email</label>
+              <div className="pay-field">
+                <span className="pay-ic"><MailIcon /></span>
+                <input id="login-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ok && !sending && send()} />
+              </div>
+              <p className="pay-help">We email you a {CODE_LEN}-digit code.</p>
+              <button className={GOOGLE_ON ? "pay-btn2" : "pay-cta"} onClick={send} disabled={!ok || sending}>
+                {sending ? <><span className="spin" /> Sending…</> : <>Send me a code <span aria-hidden="true">→</span></>}
+              </button>
               {err && <p className="error">{err}</p>}
               <p className="pay-tip login-terms">By signing in, you agree to our <a href={`${BASE}/terms`} target="_blank" rel="noreferrer">Terms of use</a> and <a href={`${BASE}/privacy`} target="_blank" rel="noreferrer">Privacy</a> rules.</p>
             </>
