@@ -1584,7 +1584,6 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
     <div className="overlay pay-overlay" onClick={busy ? undefined : onClose}>
       <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="Pay for your paper" onClick={(e) => e.stopPropagation()}>
         <div className="pay-head">
-          <span className="pay-grab" aria-hidden="true" />
           <h2>Pay for your paper</h2>
           {what && <span className="pay-what"><Icon name="file" size={13} /> {what}</span>}
           {!busy && <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>}
@@ -1708,7 +1707,6 @@ function Login({ why, onClose }) {
     <div className="overlay pay-overlay" onClick={onClose}>
       <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}>
         <div className="pay-head">
-          <span className="pay-grab" aria-hidden="true" />
           <h2>Sign in, free</h2>
           <span className="pay-what">🔑 No password needed</span>
           <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>
@@ -1767,7 +1765,6 @@ function PublishModal({ links, title, minutes, onClose }) {
     <div className="overlay pay-overlay" onClick={onClose}>
       <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="Your test is online" onClick={(e) => e.stopPropagation()}>
         <div className="pay-head">
-          <span className="pay-grab" aria-hidden="true" />
           <h2>Your test is online</h2>
           <span className="pay-what"><Icon name="file" size={13} /> {title} · {formatMinutes(minutes)}</span>
           <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>
