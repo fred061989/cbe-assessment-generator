@@ -581,7 +581,7 @@ export default function Generator() {
     } catch (e) {
       // Setting a paper is paid: the payment box pops up on this page (M-Pesa is coming soon).
       // The answer already says if paying is on and the price, so the box opens ready (no second wait).
-      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle }); return; }
+      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle, at: Date.now() }); return; }
       // Many teachers at once: wait about a minute, then try again by itself (up to 3 times).
       if (e.data?.busy && busyTries.current < 3) {
         busyTries.current += 1;
@@ -655,7 +655,7 @@ export default function Generator() {
       flash(`New paper ready. Your old paper is still in My papers.${paidLeft ? ` You have ${paidLeft} paid paper${paidLeft === 1 ? "" : "s"} left.` : ""}`);
       showPaper();
     } catch (e) {
-      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle }); return; }
+      if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle, at: Date.now() }); return; }
       flash(e.message);
     } finally {
       setBusy("");
@@ -1117,7 +1117,7 @@ export default function Generator() {
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login why={loginWhy} onClose={() => { setLoginOpen(false); setLoginWhy(""); }} />}
-      {payOpen && <PayBox start={payOpen} user={user} onSignIn={() => { setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} onClose={() => setPayOpen(false)} onPaid={() => { setPayOpen(false); flash("Paid. Thank you! Setting your paper now."); generate(); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
+      {payOpen && <PayBox key={payOpen.at || 0} start={payOpen} user={user} onSignIn={() => { setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} what={`${gradeName(cfg.grade)} · ${areaLabel(cfg)} · ${plannedTotal} marks`} onClose={() => setPayOpen(false)} onPaid={() => { const was = payOpen; generate(); setTimeout(() => setPayOpen((o) => (o === was ? false : o)), 1800); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {part && (
         <div className="set-shade" onClick={() => setPart(null)}>
@@ -1511,8 +1511,18 @@ const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
 // teacher's phone, all on this page) is coming; until then it offers the sample of the paper.
 // Pay for one paper by M-Pesa (app/api/pay). The teacher types a number, enters the PIN on the phone,
 // and the paper is set as soon as PayHero says the payment went through.
-function PayBox({ start, user, onSignIn, onClose, onSample, onPaid }) {
-  const [info, setInfo] = useState(start?.price ? start : null); // { on, price, left }
+// The payment pop-up: choose 1 or 5 papers, type the M-Pesa number, pay, then "Check your phone".
+// On phones it slides up from the bottom; on laptops it sits in the middle (styles: .pay-*).
+const PhoneIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>
+);
+const ShieldIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" strokeLinecap="round" /></svg>
+);
+const masked = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 9 ? `${d.slice(0, 4)} ••• ${d.slice(-3)}` : p; };
+
+function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
+  const [info, setInfo] = useState(start?.price ? start : null); // { on, price, bundle }
   const [phone, setPhone] = useState(() => prefs("payPhone") || "");
   const [step, setStep] = useState("form"); // form | sending | waiting | paid | failed | late
   const [plan, setPlan] = useState(() => (user && prefs("payPlan") === "bundle" ? "bundle" : "one")); // one paper, or 5 papers
@@ -1557,7 +1567,7 @@ function PayBox({ start, user, onSignIn, onClose, onSample, onPaid }) {
     }
   }
   // Back to the number box: check the number, or send a new prompt.
-  function tryAgain() {
+  function backToForm() {
     attempt.current++;
     setCanLeave(false);
     setStep("form");
@@ -1567,50 +1577,99 @@ function PayBox({ start, user, onSignIn, onClose, onSample, onPaid }) {
   const bundle = info?.bundle || { price: 150, papers: 5 };
   const amount = plan === "bundle" ? bundle.price : price;
   const save = price * bundle.papers - bundle.price;
+  const each = Math.round(bundle.price / bundle.papers);
+  const busy = step === "waiting" || step === "paid";
+  const ready = phone.replace(/\D/g, "").length >= 9;
   return (
-    <div className="overlay" onClick={step === "waiting" ? undefined : onClose}>
-      <div className="modal pay-box" role="dialog" aria-label="Pay for your paper" onClick={(e) => e.stopPropagation()}>
-        <h2>Pay for your paper</h2>
-        {!info ? <p className="muted"><span className="spin" /> One moment…</p>
-          : !info.on ? (
-            <>
-              <p>Paying by M-Pesa is coming soon. You will type your M-Pesa number here, enter your PIN on your phone, and your paper will be ready.</p>
-              <p className="muted">For now, see a sample of this paper.</p>
-              <button className="btn primary block" onClick={onSample}><Icon name="file" size={18} /> See a sample of this paper</button>
-            </>
-          ) : step === "waiting" ? (
-            <>
-              <p className="pay-wait"><span className="spin" /> <b>Check your phone.</b><br />Enter your <span className="nowrap">M-Pesa</span> PIN to pay KES {amount}.</p>
-              <p className="muted">Keep this page open. Your paper starts as soon as the payment goes through.</p>
-              {canLeave && <button className="linkbtn pay-again" onClick={tryAgain}>Didn't get the prompt? Try again</button>}
-            </>
-          ) : step === "paid" ? (
-            <p className="ok"><b>Paid. Thank you!</b> Setting your paper now…</p>
-          ) : (
-            <>
-              {step === "failed" && <p className="error">The payment did not go through, so no money was taken. You can try again.</p>}
-              {step === "late" && <p className="error">We did not get your payment. No money was taken. Try again.<br /><small>If M-Pesa sends you a message that you paid, tap "Make my paper" again on this phone: your paper is waiting.</small></p>}
-              <div className="pay-plans" role="radiogroup" aria-label="How many papers">
-                <label className={`pay-plan${plan === "one" ? " on" : ""}`}>
-                  <input type="radio" name="pay-plan" checked={plan === "one"} onChange={() => setPlan("one")} />
-                  <span><b>1 paper</b><small>This paper</small></span><b className="pay-amt">KES {price}</b>
-                </label>
-                <label className={`pay-plan${plan === "bundle" ? " on" : ""}`}>
-                  <input type="radio" name="pay-plan" checked={plan === "bundle"} onChange={() => (user ? setPlan("bundle") : onSignIn())} />
-                  <span><b>{bundle.papers} papers</b><small>{save > 0 ? `Save KES ${save}. ` : ""}{user ? "Use them any time." : "Sign in first."}</small></span><b className="pay-amt">KES {bundle.price}</b>
-                </label>
+    <div className="overlay pay-overlay" onClick={busy ? undefined : onClose}>
+      <div className="pay-sheet" role="dialog" aria-modal="true" aria-label="Pay for your paper" onClick={(e) => e.stopPropagation()}>
+        <div className="pay-head">
+          <span className="pay-grab" aria-hidden="true" />
+          <h2>Pay for your paper</h2>
+          {what && <span className="pay-what"><Icon name="file" size={13} /> {what}</span>}
+          {!busy && <button className="pay-x" onClick={onClose} aria-label="Close">✕</button>}
+        </div>
+        <div className="pay-body">
+          {!info ? <p className="muted pay-center"><span className="spin" /> One moment…</p>
+            : !info.on ? (
+              <>
+                <p>Paying by M-Pesa is coming soon. You will type your M-Pesa number here, enter your PIN on your phone, and your paper will be ready.</p>
+                <button className="pay-cta" onClick={onSample}>See a sample of this paper</button>
+              </>
+            ) : step === "waiting" ? (
+              <div className="pay-center">
+                <div className="pay-phone-pic" aria-hidden="true">
+                  <svg width="74" height="118" viewBox="0 0 74 118"><rect x="2" y="2" width="70" height="114" rx="12" fill="#fff" stroke="#0f4c5c" strokeWidth="3" /><rect x="28" y="8" width="18" height="3" rx="1.5" fill="#0f4c5c" /><rect x="10" y="30" width="54" height="50" rx="6" fill="#e5f0f2" /><text x="37" y="45" fontSize="8" fontWeight="800" textAnchor="middle" fill="#0f4c5c">PAY KES {amount}</text><text x="37" y="56" fontSize="6.5" textAnchor="middle" fill="#5d6879">Enter PIN</text><g fill="#0f4c5c"><circle className="pin p1" cx="25" cy="68" r="3" /><circle className="pin p2" cx="33" cy="68" r="3" /><circle className="pin p3" cx="41" cy="68" r="3" /><circle className="pin p4" cx="49" cy="68" r="3" /></g><rect x="20" y="90" width="34" height="10" rx="5" fill="#e4572e" /></svg>
+                </div>
+                <p className="pay-title">Check your phone</p>
+                <p className="pay-msg">Enter your <span className="nowrap">M-Pesa</span> PIN to pay <b>KES {amount}</b>.</p>
+                <p className="pay-to">Sent to {masked(phone)} <button className="linkbtn" onClick={backToForm}>Change</button></p>
+                <ol className="pay-steps">
+                  <li className="done"><i>✓</i>Prompt sent</li>
+                  <li className="now"><i /><span><b>Enter your PIN</b><small>Keep this page open</small></span></li>
+                  <li className="next"><i />Your paper starts</li>
+                </ol>
+                {canLeave && <button className="linkbtn pay-again" onClick={backToForm}>Didn't get the prompt? Try again</button>}
               </div>
-              <p className="muted">You will get an <span className="nowrap">M-Pesa</span> prompt on your phone.</p>
-              <label className="pay-label" htmlFor="pay-phone">M-Pesa number</label>
-              <input id="pay-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              {err && <p className="error">{err}</p>}
-              <button className="btn primary block" onClick={pay} disabled={step === "sending" || phone.replace(/\D/g, "").length < 9}>
-                {step === "sending" ? "Sending the prompt…" : `Pay KES ${amount}`}
-              </button>
-              <button className="linkbtn see-sample" onClick={onSample}><Icon name="file" size={16} /> See a sample first</button>
-            </>
-          )}
-        {step !== "waiting" && step !== "paid" && <button className="btn block" onClick={onClose}>Close</button>}
+            ) : step === "paid" ? (
+              <div className="pay-center">
+                <div className="pay-done" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div>
+                <p className="pay-title">Paid. Thank you!</p>
+                <p className="pay-msg">Setting your paper now…</p>
+                <div className="pay-bar"><i /></div>
+                <dl className="pay-rec">
+                  <div><dt>Amount</dt><dd>KES {amount}</dd></div>
+                  <div><dt>From</dt><dd>{masked(phone)}</dd></div>
+                  {plan === "bundle" && <div><dt>Papers</dt><dd>{bundle.papers} (1 used now)</dd></div>}
+                </dl>
+                {plan === "bundle" && <p className="pay-left">⭐ {bundle.papers - 1} papers left in your account</p>}
+              </div>
+            ) : step === "failed" || step === "late" ? (
+              <div className="pay-center">
+                <div className="pay-warn" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#b45309" strokeWidth="2.4" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><circle cx="12" cy="16.5" r=".6" fill="#b45309" /></svg></div>
+                <p className="pay-title">Payment not completed</p>
+                <p className="pay-msg">{step === "failed" ? "The prompt was cancelled or did not go through." : "We did not hear back from M-Pesa."}</p>
+                <p className="pay-safe">✓ No money was taken</p>
+                <button className="pay-cta" onClick={pay}>Try again ↻</button>
+                <button className="pay-btn2" onClick={backToForm}>Use a different number</button>
+                {step === "late"
+                  ? <p className="pay-tip">If M-Pesa sends you a message that you paid, tap "Make my paper" again on this phone: your paper is waiting.</p>
+                  : <p className="pay-tip">Keep your phone on, with network, and check you have enough money in <span className="nowrap">M-Pesa</span>.</p>}
+              </div>
+            ) : (
+              <>
+                <div className="pay-plans" role="radiogroup" aria-label="How many papers">
+                  <label className={`pay-plan${plan === "one" ? " on" : ""}`}>
+                    <input type="radio" name="pay-plan" checked={plan === "one"} onChange={() => setPlan("one")} />
+                    <i className="pay-tick" aria-hidden="true" />
+                    <span className="pay-n">1 paper</span>
+                    <span className="pay-p"><small>KES</small>{price}</span>
+                    <span className="pay-e">This paper</span>
+                  </label>
+                  <label className={`pay-plan${plan === "bundle" ? " on" : ""}`}>
+                    <input type="radio" name="pay-plan" checked={plan === "bundle"} onChange={() => (user ? setPlan("bundle") : onSignIn())} />
+                    {save > 0 && <span className="pay-ribbon">SAVE KES {save}</span>}
+                    <i className="pay-tick" aria-hidden="true" />
+                    <span className="pay-n">{bundle.papers} papers {!user && <span className="pay-lock">🔒 sign in</span>}</span>
+                    <span className="pay-p"><small>KES</small>{bundle.price}</span>
+                    <span className="pay-e">KES {each} each</span>
+                  </label>
+                </div>
+                <label className="pay-label" htmlFor="pay-phone">M-Pesa number</label>
+                <div className="pay-field">
+                  <span className="pay-ic"><PhoneIcon /></span>
+                  <input id="pay-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ready && step !== "sending" && pay()} />
+                </div>
+                <p className="pay-help">We send the <span className="nowrap">M-Pesa</span> prompt to this number.</p>
+                {err && <p className="error">{err}</p>}
+                <button className="pay-cta" onClick={pay} disabled={step === "sending" || !ready}>
+                  {step === "sending" ? <><span className="spin" /> Sending the prompt…</> : <>Pay KES {amount} <span aria-hidden="true">→</span></>}
+                </button>
+                <p className="pay-trust"><ShieldIcon /><span>{plan === "bundle" ? `This paper is made now. The other ${bundle.papers - 1} wait in your account.` : "You confirm with your own M-Pesa PIN. If your paper fails, you can make it again for free."}</span></p>
+                <button className="linkbtn pay-sample" onClick={onSample}>See a sample first</button>
+              </>
+            )}
+        </div>
       </div>
     </div>
   );
