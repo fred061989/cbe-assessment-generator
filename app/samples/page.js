@@ -79,6 +79,36 @@ export default function SamplesPage() {
     }
   }
 
+  // Check every ready sample with the paper checks (lib/guard.js), all grades at once (Fredrick, Dec 2026:
+  // "ensure every paper the tool makes is of quality"). Nothing is changed: a sample with problems can be redone.
+  const [checks, setChecks] = useState({}); // key -> { why: [] } or { error }
+  const [checking, setChecking] = useState(false);
+  async function checkAll() {
+    setChecking(true);
+    const { paperFaults, fixTables } = await import("@/lib/guard");
+    const todo = list.filter((c) => c.done);
+    for (let i = 0; i < todo.length; i += 4) {
+      await Promise.all(todo.slice(i, i + 4).map(async (c) => {
+        try {
+          const s = await api(`/api/samples/make?open=${encodeURIComponent(keyOf(c))}`);
+          fixTables(s.paper);
+          const qs = s.paper.sections.flatMap((x) => x.questions);
+          const why = paperFaults(s.paper, s.config).map((f) => `Question ${qs.indexOf(f.q) + 1}: ${f.why}`);
+          setChecks((x) => ({ ...x, [keyOf(c)]: { why } }));
+        } catch (e) {
+          setChecks((x) => ({ ...x, [keyOf(c)]: { error: e.message } }));
+        }
+      }));
+    }
+    setChecking(false);
+  }
+  const checkMark = (c) => {
+    const k = checks[keyOf(c)];
+    if (!k) return null;
+    if (k.error) return <span className="smp-bad"> · could not check</span>;
+    return k.why.length ? <span className="smp-bad" title={k.why.join("\n")}> · ⚠ {k.why.length} problem{k.why.length === 1 ? "" : "s"}: redo</span> : <span> · ✓ passes the checks</span>;
+  };
+
   if (error) {
     return (
       <main className="smp">
@@ -96,7 +126,7 @@ export default function SamplesPage() {
     const st = state[keyOf(c)];
     if (st?.s === "making") return <span className="smp-now">{st.msg || "making… about 2 min"}</span>;
     if (st?.s === "failed") return <span className="smp-bad" title={st.msg}>✗ failed · <button className="linkbtn" onClick={() => make(c, c.done)}>try again</button></span>;
-    if (c.done) return <span className="smp-ok">✓ ready · <button className="linkbtn" onClick={() => look(c)}>open</button> · <button className="linkbtn" disabled={!!saving} onClick={() => download(c)}>{saving === keyOf(c) ? "saving…" : "download"}</button> · <button className="linkbtn" onClick={() => { if (window.confirm(`Make a new sample for ${c.label}? The old one is replaced.`)) make(c, true); }}>redo</button></span>;
+    if (c.done) return <span className="smp-ok">✓ ready · <button className="linkbtn" onClick={() => look(c)}>open</button> · <button className="linkbtn" disabled={!!saving} onClick={() => download(c)}>{saving === keyOf(c) ? "saving…" : "download"}</button> · <button className="linkbtn" onClick={() => { if (window.confirm(`Make a new sample for ${c.label}? The old one is replaced.`)) make(c, true); }}>redo</button>{checkMark(c)}</span>;
     return <button className="btn smp-make" onClick={() => make(c)}>Make</button>;
   };
   const failed = Object.values(state).find((v) => v.s === "failed")?.msg;
@@ -116,6 +146,9 @@ export default function SamplesPage() {
             {shown.map((c) => <li key={keyOf(c)}><span>{c.area}</span>{right(c)}</li>)}
           </ul>
           {failed && <p className="error">Problem: {failed}</p>}
+          <p><button className="btn" disabled={checking || !ready} onClick={checkAll}>{checking ? "Checking…" : "Check all papers"}</button>{" "}
+            {Object.keys(checks).length > 0 && !checking && <span className="muted">{Object.values(checks).filter((k) => k.why && !k.why.length).length} of {Object.keys(checks).length} ready papers pass the checks. {list.filter((c) => checks[keyOf(c)]?.why?.length).map((c) => `${c.area} ${c.grade}`).join(", ")}</span>}</p>
+          {(() => { const bad = shown.filter((c) => checks[keyOf(c)]?.why?.length); return bad.length ? <ul className="smp-why">{bad.flatMap((c) => checks[keyOf(c)].why.map((w) => <li key={c.area + w}>{c.area}: {w}</li>))}</ul> : null; })()}
           <p className="smp-tip">Tap <b>Make</b> on any subject. It takes about 2 minutes; keep this page open. When it says <b>✓ ready</b>, teachers see it free. One paper costs about 1–3 shillings (English and Kiswahili about 10–20). {ready} of {list.length} classes are ready. Indigenous languages are not here: make those on the main page, one for each language.</p>
         </div>
       </div>
