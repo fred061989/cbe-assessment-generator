@@ -1485,3 +1485,8 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .make-bar .btn.primary.make:hover:not(:disabled) { background: var(--orange-dark); border-color: var(--orange-dark); }
 .make-bar .make-count { margin: 0 0 2px; text-align: center; font-size: 13px; color: var(--muted); }
 .make-bar .make-wait { margin: 4px 0 0; font-size: 12.5px; text-align: center; }
+
+/* Settings shown on one small line just above Make my paper, so no one misses them */
+.set-line-mini { display: block; margin: 0 auto 4px; padding: 3px 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--line); font: inherit; font-size: 13px; font-weight: 650; color: var(--green-dark); cursor: pointer; }
+.set-line-mini u { color: var(--green-2); text-underline-offset: 2px; }
+.set-line-mini:hover { background: var(--green-soft); }

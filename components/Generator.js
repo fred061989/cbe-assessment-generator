@@ -365,7 +365,8 @@ export default function Generator() {
   const ticked = cfg.topics.length;
   const makeFoot = (
     <div className="make-dock">
-      {src.on.curriculum && !ticked && !cfg.customTopics.trim() && <p className="make-count">Tick what you have taught first.</p>}
+      {src.on.curriculum && !ticked && !cfg.customTopics.trim() ? <p className="make-count">Tick what you have taught first.</p>
+        : <button className="set-line-mini" onClick={() => setPart("hard")}><span aria-hidden="true">⚙</span> {plannedTotal} marks · {DIFFICULTY.find((d) => d.id === cfg.difficulty)?.label || "Balanced mix"} · <u>Change</u></button>}
       {makeButton}
       {busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
         : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : null}
