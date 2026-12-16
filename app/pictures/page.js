@@ -21,6 +21,7 @@ const SCIENCE = [
   { title: "Longitudinal wave", fig: { type: "wave", kind: "longitudinal" }, labelled: true },
   { title: "Food chain", fig: { type: "food_web", links: [["Grass", "Grasshopper"], ["Grasshopper", "Frog"], ["Frog", "Snake"], ["Snake", "Hawk"]] } },
   { title: "Food web", fig: { type: "food_web", links: [["Grass", "Zebra"], ["Grass", "Gazelle"], ["Grass", "Grasshopper"], ["Grasshopper", "Bird"], ["Zebra", "Lion"], ["Gazelle", "Lion"], ["Gazelle", "Cheetah"], ["Bird", "Hawk"]] } },
+  { title: "Clocks", fig: { type: "clock", clocks: [{ hour: 3, minute: 0, label: "3 o'clock" }, { hour: 6, minute: 30, label: "half past 6" }, { hour: 9, minute: 15, label: "quarter past 9" }, { hour: 11, minute: 45, label: "quarter to 12" }] } },
 ];
 
 const MAPS = [
