@@ -3,13 +3,14 @@
 // Fredrick, Dec 2026: "I should be able to choose the sample paper i want to make": pick a grade, tap Make.
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { api } from "@/lib/client";
+import { api, downloadBlob } from "@/lib/client";
 import { BASE } from "@/lib/base";
 
 const PaperView = dynamic(() => import("@/components/PaperView"), { ssr: false });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const keyOf = (c) => `${c.area}|${c.grade}`;
 
+const SAMPLE_HEAD = { school: "", examTitle: "Sample paper", term: "", year: "", minutes: 0, time: "", showName: false, showAdm: false, showClass: false, showDate: false, showRubric: true, colorPictures: true, instructions: "" };
 const GRADES = ["PP1", "PP2", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 export default function SamplesPage() {
@@ -58,6 +59,24 @@ export default function SamplesPage() {
     }
   }
 
+  // Download a ready sample as a PDF (paper and marking scheme), to read it or send it on.
+  const [saving, setSaving] = useState("");
+  async function download(c) {
+    setSaving(keyOf(c));
+    try {
+      const s = await api(`/api/samples/make?open=${encodeURIComponent(keyOf(c))}`);
+      const header = { ...SAMPLE_HEAD, learningArea: s.config.learningArea, grade: s.config.grade };
+      const [{ prepareImages }, { buildPdf }] = await Promise.all([import("@/lib/rasterize"), import("@/lib/exportPdf")]);
+      const images = await prepareImages(s.paper, { color: true });
+      const { blob } = await buildPdf({ header, paper: s.paper, images }, "both");
+      downloadBlob(blob, `Sample ${c.label.replace(" · ", " ")}.pdf`);
+    } catch (e) {
+      alert("Could not download: " + e.message);
+    } finally {
+      setSaving("");
+    }
+  }
+
   if (error) {
     return (
       <main className="smp">
@@ -75,7 +94,7 @@ export default function SamplesPage() {
     const st = state[keyOf(c)];
     if (st?.s === "making") return <span className="smp-now">{st.msg || "making… about 2 min"}</span>;
     if (st?.s === "failed") return <span className="smp-bad" title={st.msg}>✗ failed · <button className="linkbtn" onClick={() => make(c, c.done)}>try again</button></span>;
-    if (c.done) return <span className="smp-ok">✓ ready · <button className="linkbtn" onClick={() => look(c)}>open</button> · <button className="linkbtn" onClick={() => { if (window.confirm(`Make a new sample for ${c.label}? The old one is replaced.`)) make(c, true); }}>redo</button></span>;
+    if (c.done) return <span className="smp-ok">✓ ready · <button className="linkbtn" onClick={() => look(c)}>open</button> · <button className="linkbtn" disabled={!!saving} onClick={() => download(c)}>{saving === keyOf(c) ? "saving…" : "download"}</button> · <button className="linkbtn" onClick={() => { if (window.confirm(`Make a new sample for ${c.label}? The old one is replaced.`)) make(c, true); }}>redo</button></span>;
     return <button className="btn smp-make" onClick={() => make(c)}>Make</button>;
   };
   const failed = Object.values(state).find((v) => v.s === "failed")?.msg;
@@ -101,7 +120,7 @@ export default function SamplesPage() {
       {open && (
         <div id="smp-paper" className="smp-paper">
           <div className="smp-paper-head"><b>{open.label}</b><button className="btn ghost" onClick={() => setOpen(null)}>Close</button></div>
-          <PaperView header={{ examTitle: "Sample paper", learningArea: open.config.learningArea, grade: open.config.grade, time: "", showName: false, showAdm: false, showClass: false, showDate: false, showRubric: false }} paper={open.paper} showScheme={false} />
+          <PaperView header={{ ...SAMPLE_HEAD, learningArea: open.config.learningArea, grade: open.config.grade }} paper={open.paper} showScheme={false} />
         </div>
       )}
     </main>
