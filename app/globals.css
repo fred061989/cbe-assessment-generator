@@ -1506,3 +1506,15 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .welcome > p:first-of-type { padding-right: 32px; }
 .welcome-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: #8a4b08; font-size: 15px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
 .welcome-x:hover { background: #f6e3b4; }
+
+/* Phones and small tablets: everything 10% smaller (Fredrick, Dec 2026). The paper itself keeps its size. */
+@media (max-width: 900px) {
+  .topbar, .layout > .form, .site-foot, .pay-sheet, .set-panel { zoom: .9; }
+}
+/* iPhones zoom in on a box whose text is under 16px, so keep typing boxes at 16px after the 10%. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 900px) {
+    .layout > .form input, .layout > .form select, .layout > .form textarea,
+    .pay-sheet input, .set-panel input, .set-panel select, .set-panel textarea { font-size: 17.8px; }
+  }
+}
