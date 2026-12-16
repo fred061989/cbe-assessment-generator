@@ -22,6 +22,7 @@ const SCIENCE = [
   { title: "Food chain", fig: { type: "food_web", links: [["Grass", "Grasshopper"], ["Grasshopper", "Frog"], ["Frog", "Snake"], ["Snake", "Hawk"]] } },
   { title: "Food web", fig: { type: "food_web", links: [["Grass", "Zebra"], ["Grass", "Gazelle"], ["Grass", "Grasshopper"], ["Grasshopper", "Bird"], ["Zebra", "Lion"], ["Gazelle", "Lion"], ["Gazelle", "Cheetah"], ["Bird", "Hawk"]] } },
   { title: "Clocks", fig: { type: "clock", clocks: [{ hour: 3, minute: 0, label: "3 o'clock" }, { hour: 6, minute: 30, label: "half past 6" }, { hour: 9, minute: 15, label: "quarter past 9" }, { hour: 11, minute: 45, label: "quarter to 12" }] } },
+  { title: "Halves and quarters", fig: { type: "fraction", shapes: [{ shape: "circle", parts: 2, shaded: 1, label: "a half" }, { shape: "square", parts: 4, shaded: 1, label: "a quarter" }, { shape: "rectangle", parts: 4, shaded: 3, label: "three quarters" }, { shape: "circle", unequal: true, shaded: 1, label: "not halves" }] } },
 ];
 
 const MAPS = [
