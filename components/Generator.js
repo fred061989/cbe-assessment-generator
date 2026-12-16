@@ -366,7 +366,7 @@ export default function Generator() {
   const makeFoot = (
     <div className="make-dock">
       {src.on.curriculum && !ticked && !cfg.customTopics.trim() ? <p className="make-count">Tick what you have taught first.</p>
-        : <button className="set-line-mini" onClick={() => setPart("hard")}><span aria-hidden="true">⚙</span> Paper settings · {plannedTotal} marks · <u>Change</u></button>}
+        : <button className="set-line-mini" onClick={() => setPart("cover")}><span className="slm-ic" aria-hidden="true">⚙</span><span>Cover page · Settings</span><span className="slm-change">Change ›</span></button>}
       {makeButton}
       {busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
         : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : null}
@@ -1158,7 +1158,7 @@ function whenSaved(iso) {
 // ---------- The form's steps ----------
 const STEPS = ["Class and learning area", "Paper type", "What you have taught"];
 // The usual settings sit on one line above Make my paper; "Change" opens them in a panel with three tabs.
-const PARTS = [["hard", "How hard"], ["format", "Marks"], ["cover", "Cover page"]];
+const PARTS = [["cover", "Cover page"], ["hard", "How hard"], ["format", "Marks"]];
 const STEP_LEFT = ["3 short steps", "2 steps left", "Last step"];
 // Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
 // set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.

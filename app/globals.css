@@ -1496,3 +1496,9 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .s3-top .tick-all { margin: 0; }
 .s3-top .s3-sample { margin-left: auto; }
 .s3-top .see-sample { font-size: 13.5px; }
+
+/* More visible settings line: a full-width soft bar above Make my paper */
+.make-bar .set-line-mini { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 8px; padding: 10px 14px; border: 1.5px solid #b9d3d9; border-radius: 12px; background: var(--green-soft); box-shadow: none; font-size: 15px; font-weight: 750; color: var(--green-dark); text-align: left; }
+.make-bar .set-line-mini:hover { background: #d6e9ed; border-color: var(--green); }
+.make-bar .set-line-mini .slm-ic { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 15px; flex: none; }
+.make-bar .set-line-mini .slm-change { margin-left: auto; color: var(--green); font-weight: 800; }
