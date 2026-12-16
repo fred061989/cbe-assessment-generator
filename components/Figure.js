@@ -1,8 +1,16 @@
 "use client";
 // Shows a question's figure: a drawn diagram (SVG from data) or a teacher-uploaded image.
+import { useEffect, useState } from "react";
 import { answerSpaceSvg, renderFigure, safeImageSrc, svgSize } from "@/lib/figures";
+import { drawnIds, loadDrawn } from "@/lib/pictures";
 
 export default function Figure({ fig, maxWidth = 420, color = true }) {
+  // A young-class drawing is fetched the first time it is shown, then the figure draws again.
+  const [, setLoaded] = useState(0);
+  const need = drawnIds(fig).join(",");
+  useEffect(() => {
+    if (need) loadDrawn(need.split(",")).then(() => setLoaded((n) => n + 1));
+  }, [need]);
   if (!fig) return null;
   if (fig.kind === "upload") {
     const src = safeImageSrc(fig.src);
