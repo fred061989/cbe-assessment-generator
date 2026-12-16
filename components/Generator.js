@@ -266,7 +266,7 @@ export default function Generator() {
                     {id === "hard" && <>
             <div className="field slide">
               {/* How hard: one line the teacher slides left (easier) or right (harder). */}
-              <input type="range" min={0} max={2} step={1} aria-label="How hard"
+              <input type="range" min={0} max={2} step={1} aria-label="Level"
                 value={Math.max(0, SLIDE.indexOf(cfg.difficulty === "moderate" ? "balanced" : cfg.difficulty))}
                 onChange={(e) => set({ difficulty: SLIDE[Number(e.target.value)] })} />
               <div className="slide-ends">{SLIDE.map((id) => <button key={id} className={cfg.difficulty === id ? "on" : ""} onClick={() => set({ difficulty: id })}>{DIFFICULTY.find((d) => d.id === id).label}</button>)}</div>
@@ -1158,7 +1158,7 @@ function whenSaved(iso) {
 // ---------- The form's steps ----------
 const STEPS = ["Class and learning area", "Paper type", "What you have taught"];
 // The usual settings sit on one line above Make my paper; "Change" opens them in a panel with three tabs.
-const PARTS = [["cover", "Cover page"], ["format", "Marks"], ["hard", "How hard"]];
+const PARTS = [["cover", "Cover page"], ["format", "Marks"], ["hard", "Level"]];
 const STEP_LEFT = ["3 short steps", "2 steps left", "Last step"];
 // Scan-and-mark is built but switched off ("Coming soon") until Fredrick turns it on:
 // set NEXT_PUBLIC_SCAN=1 and SCAN_ENABLED=1 in Vercel, then redeploy.
