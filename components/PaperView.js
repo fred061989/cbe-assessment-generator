@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, twoColumnMcq, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, twoColumnMcq, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks, paperWords, sectionHead } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -52,37 +52,38 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
     onChange(next);
   };
 
+  const w = paperWords(h);
   return (
     <div className="paper" id="paper">
       {h.national ? <NationalHead h={h} paper={paper} /> : <div className="paper-head">
         <div className="ph-school">{(h.school || "SCHOOL NAME").toUpperCase()}</div>
         <div className="ph-title">{[h.examTitle, [h.term, h.year].filter(Boolean).join(" ")].filter(Boolean).join(" — ").toUpperCase()}</div>
-        <div className="ph-title">{(h.learningArea || "").toUpperCase()} — {gradeName(h.grade).toUpperCase()}</div>
-        <div className="ph-row"><span><b>Time:</b> {h.time}</span><span><b>Total marks:</b> {total}</span></div>
+        <div className="ph-title">{(h.learningArea || "").toUpperCase()} — {w.grade(h.grade).toUpperCase()}</div>
+        <div className="ph-row"><span><b>{w.time}</b> {h.time}</span><span><b>{w.totalMarks}</b> {total}</span></div>
         <div className="ph-box">
-          {h.showName !== false && <div><b>Name:</b> <span className="blank wide" /></div>}
+          {h.showName !== false && <div><b>{w.name}</b> <span className="blank wide" /></div>}
           <div className="ph-inline">
-            {h.showAdm !== false && <span><b>Adm No:</b> <span className="blank" /></span>}
-            {h.showClass !== false && <span><b>Class/Stream:</b> <span className="blank" /></span>}
-            {h.showDate && <span><b>Date:</b> <span className="blank" /></span>}
+            {h.showAdm !== false && <span><b>{w.adm}</b> <span className="blank" /></span>}
+            {h.showClass !== false && <span><b>{w.cls}</b> <span className="blank" /></span>}
+            {h.showDate && <span><b>{w.date}</b> <span className="blank" /></span>}
           </div>
         </div>
         <div className="ph-instr">
-          <b>INSTRUCTIONS TO LEARNERS</b>
+          <b>{w.instr}</b>
           <ol>{defaultInstructions(h, paper).map((t, i) => <li key={i}>{t}</li>)}</ol>
         </div>
-        <ExaminerTable sections={sections} total={total} grade={h.grade} levels={h.showRubric !== false} />
+        <ExaminerTable sections={sections} total={total} grade={h.grade} levels={h.showRubric !== false} w={w} />
       </div>}
 
       {sections.map((s, si) => (
         <section key={si} className={`p-section ${twoColumnMcq(h) && !mcqWorkingSpace(h) && !editing && s.questions.length && s.questions.every((q) => q.type === "mcq" && !q.passageId) ? "two-col" : ""}`}>
-          {s.name && <h3>{s.name}{s.title ? ` — ${s.title.toUpperCase()}` : ""} <small>({s.total} marks)</small></h3>}
-          {s.instructions && <p className="p-sinstr">{s.instructions}</p>}
+          {s.name && <h3>{sectionHead(s, h)}</h3>}
+          {s.instructions && <p className="p-sinstr">{w.sectionText(s.instructions)}</p>}
           {s.questions.map((q, qi) => {
             const key = `${si}-${qi}`;
             return (
               <div key={key} className={`q ${editing ? "q-edit" : ""}`}>
-                {q.or && qi > 0 && <div className="q-or">OR</div>}
+                {q.or && qi > 0 && <div className="q-or">{w.or}</div>}
                 <PassageLead lead={q.lead} editing={editing} value={paper.sections[si].passages?.[q.passageId]?.text || ""} onChange={(t) => setPassage(si, q.passageId, t)} />
                 {editing ? (
                   <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
@@ -109,7 +110,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {q.parts.map((p, i) => (
                       <div key={i} className="part">
-                        <div className="part-row"><span className="pre">{partLabel(q, i)} {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
+                        <div className="part-row"><span className="pre">{partLabel(q, i)} {p.text}</span><span className="mk">{marksLabel(p.marks, h)}</span></div>
                         {showScheme ? (
                           <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} color={h.colorPictures !== false} />}</div>
                         ) : noSpace(p.answerSpace) ? null : isTable(p.answerSpace) ? (
@@ -367,18 +368,18 @@ function NationalHead({ h, paper }) {
 }
 
 // "For Examiner's Use Only": marks per section, and a column for the performance level (rubric).
-function ExaminerTable({ sections, total, grade, levels }) {
+function ExaminerTable({ sections, total, grade, levels, w }) {
   return (
     <div className="exam-use">
-      <b>For Examiner&apos;s Use Only</b>
+      <b>{w.examiner}</b>
       <table className="rubric-tbl">
-        <thead><tr><th>Section</th><th>Maximum score</th><th>Learner&apos;s score</th>{levels && <th>Performance level</th>}</tr></thead>
+        <thead><tr><th>{w.section}</th><th>{w.max}</th><th>{w.score}</th>{levels && <th>{w.level}</th>}</tr></thead>
         <tbody>
-          {sections.map((s, i) => <tr key={i}><td>{s.name || "Paper"}</td><td>{s.total}</td><td />{levels && <td />}</tr>)}
-          <tr><td><b>TOTAL</b></td><td><b>{total}</b></td><td />{levels && <td />}</tr>
+          {sections.map((s, i) => <tr key={i}><td>{s.name ? w.sectionName(s.name) : w.paper}</td><td>{s.total}</td><td />{levels && <td />}</tr>)}
+          <tr><td><b>{w.total}</b></td><td><b>{total}</b></td><td />{levels && <td />}</tr>
         </tbody>
       </table>
-      {levels && <div className="rubric-foot">Levels: {levelKey(grade)}</div>}
+      {levels && <div className="rubric-foot">{w.levels}{w.key(levelKey(grade))}</div>}
     </div>
   );
 }

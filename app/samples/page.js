@@ -10,6 +10,8 @@ const PaperView = dynamic(() => import("@/components/PaperView"), { ssr: false }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const keyOf = (c) => `${c.area}|${c.grade}`;
 
+// "Sample paper", in Kiswahili on Kiswahili papers.
+const sampleHead = (area, grade) => ({ ...SAMPLE_HEAD, learningArea: area, grade, ...(/Kiswahili/i.test(area || "") ? { examTitle: "Karatasi ya Mfano" } : {}) });
 const SAMPLE_HEAD = { school: "", examTitle: "Sample paper", term: "", year: "", minutes: 0, time: "", showName: false, showAdm: false, showClass: false, showDate: false, showRubric: true, colorPictures: true, instructions: "" };
 const GRADES = ["PP1", "PP2", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -65,7 +67,7 @@ export default function SamplesPage() {
     setSaving(keyOf(c));
     try {
       const s = await api(`/api/samples/make?open=${encodeURIComponent(keyOf(c))}`);
-      const header = { ...SAMPLE_HEAD, learningArea: s.config.learningArea, grade: s.config.grade };
+      const header = sampleHead(s.config.learningArea, s.config.grade);
       const [{ prepareImages }, { buildPdf }] = await Promise.all([import("@/lib/rasterize"), import("@/lib/exportPdf")]);
       const images = await prepareImages(s.paper, { color: true });
       const { blob } = await buildPdf({ header, paper: s.paper, images }, "both");
@@ -120,7 +122,7 @@ export default function SamplesPage() {
       {open && (
         <div id="smp-paper" className="smp-paper">
           <div className="smp-paper-head"><b>{open.label}</b><button className="btn ghost" onClick={() => setOpen(null)}>Close</button></div>
-          <PaperView header={{ ...SAMPLE_HEAD, learningArea: open.config.learningArea, grade: open.config.grade }} paper={open.paper} showScheme={false} />
+          <PaperView header={sampleHead(open.config.learningArea, open.config.grade)} paper={open.paper} showScheme={false} />
         </div>
       )}
     </main>
