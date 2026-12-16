@@ -512,7 +512,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; box-sha
    Step bar on top and Back/Next at the bottom stay put; only the step in between scrolls. ---------- */
 @media (min-width: 901px) {
   .layout { padding-top: 20px; padding-bottom: 0; }
-  .form { position: sticky; top: 85px; height: calc(100vh - 105px); height: calc(100dvh - 105px); gap: 12px; }
+  .form { position: sticky; top: 85px; height: calc(100vh - 91px); height: calc(100dvh - 91px); gap: 12px; }
   .stepbar { position: static; margin: 0; padding: 2px 0 4px; background: none; }
   .form .flip {
     flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -1093,8 +1093,12 @@ details.more[open] { padding-bottom: 8px; }
 /* ---------- Five ideas from Fredrick's design (Dec 2026) ---------- */
 /* 1. Laptop: the empty paper space shows the sample paper. */
 .peek-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--shadow-xs); }
-.peek-head b { display: block; font-size: 16px; }
-.peek-head small { color: var(--muted); font-size: 12.5px; }
+/* The sample's title, class and the Paper / Marking scheme switch on one line. */
+.peek-head { padding: 6px 8px 6px 14px; }
+.peek-head .peek-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.peek-head b { font-size: 15px; }
+.peek-head small { color: var(--muted); font-size: 13px; }
+.peek-head .seg { flex: none; }
 .layout.on-band .peek-head { box-shadow: 0 6px 18px rgba(0,0,0,.08); }
 /* 2. The paper's actions in a bar that stays at the bottom while the paper is on screen. */
 .toolbar.bottom { position: sticky; top: auto; bottom: 0; z-index: 5; margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 -6px 18px rgba(16,24,40,.08); backdrop-filter: blur(4px); }
@@ -1479,9 +1483,9 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .acc-row.set-row .acc-t small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acc-row.set-row .acc-change { color: var(--green-2); font-weight: 600; }
 .set-sample { text-align: center; margin: 2px 0 6px; }
-.make-bar { position: sticky; bottom: 0; z-index: 4; margin: 4px -4px 0; padding: 14px 4px 12px; background: linear-gradient(to bottom, rgba(247,244,238,0), #f7f4ee 14px); }
+.make-bar { position: sticky; bottom: 0; z-index: 4; margin: 0 -4px 0; padding: 8px 4px 6px; background: linear-gradient(to bottom, rgba(247,244,238,0), #f7f4ee 8px); }
 .make-bar .make-dock { gap: 4px; }
-.make-bar .btn.primary.make { width: 100%; min-height: 52px; font-size: 16.5px; background: var(--orange); border-color: var(--orange); box-shadow: 0 8px 18px rgba(228, 87, 46, .28); }
+.make-bar .btn.primary.make { width: 100%; min-height: 48px; font-size: 16.5px; background: var(--orange); border-color: var(--orange); box-shadow: 0 8px 18px rgba(228, 87, 46, .28); }
 .make-bar .btn.primary.make:hover:not(:disabled) { background: var(--orange-dark); border-color: var(--orange-dark); }
 .make-bar .make-count { margin: 0 0 2px; text-align: center; font-size: 13px; color: var(--muted); }
 .make-bar .make-wait { margin: 4px 0 0; font-size: 12.5px; text-align: center; }

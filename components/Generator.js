@@ -1101,7 +1101,7 @@ export default function Generator() {
           ) : !doc && peek ? (
             <div className="sample-view peek view-only" onCopy={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
               <div className="peek-head">
-                <div><b>{peekKey ? "Sample paper" : "Example paper"}</b><small>{gradeName(peek.config.grade)} {areaLabel(peek.config)}{peekKey ? "" : ", Paper 1"} · view only. Your own paper will appear here.</small></div>
+                <div className="peek-title" title="View only. Your own paper will appear here."><b>{peekKey ? "Sample paper" : "Example paper"}</b><small> · {gradeName(peek.config.grade)} {areaLabel(peek.config)}{peekKey ? "" : ", Paper 1"} · view only</small></div>
                 <div className="seg">
                   <button className={!peekScheme ? "on" : ""} onClick={() => setPeekScheme(false)}>Paper</button>
                   <button className={peekScheme ? "on" : ""} onClick={() => setPeekScheme(true)}>Marking scheme</button>
