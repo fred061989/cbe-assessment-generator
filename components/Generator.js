@@ -619,6 +619,8 @@ export default function Generator() {
     try {
       const config = withSources(cfg);
       const { paper, freeLeft: left, paidLeft } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined, recent: recentFor(config) } });
+      // No paper in the answer (it was cut off on the way): say so plainly instead of a code error.
+      if (!paper?.sections) throw new Error("The paper did not reach your phone or computer. Please try again.");
       setFreeLeft(left ?? null);
       const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
       setDoc(d);
@@ -698,6 +700,7 @@ export default function Generator() {
     try {
       const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined, recent: recentFor(doc.config) };
       const { paper, freeLeft: left, paidLeft } = await api("/api/generate", { method: "POST", body });
+      if (!paper?.sections) throw new Error("The paper did not reach your phone or computer. Please try again.");
       setFreeLeft(left ?? null);
       const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, fromPaper: doc.fromPaper, createdAt: new Date().toISOString() };
       setDoc(d);
