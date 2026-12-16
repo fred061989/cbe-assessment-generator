@@ -1476,9 +1476,11 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
   const [local, setLocal] = useState([]);
   const [remote, setRemote] = useState(null);
   const [err, setErr] = useState("");
+  const [owner, setOwner] = useState(false); // the owner also sees "Sample papers" (app/samples)
   useEffect(() => {
     setLocal(loadLocal());
     if (user) api("/api/papers?mine=1").then((r) => setRemote(r.papers)).catch((e) => setErr(e.message));
+    if (user) api("/api/samples/make?check=1").then((r) => setOwner(!!r.owner)).catch(() => {});
   }, [user]);
 
   const row = (d, key, isLocal) => (
@@ -1511,6 +1513,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
         )}
         <h3>On this device</h3>
         {local.length === 0 ? <p className="muted">No papers yet.</p> : <ul className="paper-list">{local.map((d) => row(d, d.localId, true))}</ul>}
+        {owner && <a className="btn smp-link" href={`${BASE}/samples`}>Sample papers <small>owner only</small></a>}
         {user && <div className="drawer-foot"><span>Signed in as <b>{user.email}</b></span><button className="btn ghost" onClick={onSignOut}>Sign out</button></div>}
       </aside>
     </div>
