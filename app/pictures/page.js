@@ -25,6 +25,8 @@ const SCIENCE = [
   { title: "Rhythm in bars", fig: { type: "rhythm", time: "4/4", names: true, bars: [["crotchet", "crotchet", "minim"], ["quaver_pair", "crotchet", "rest_crotchet", "crotchet"], ["semiquavers", "quaver_pair", "minim"], ["semibreve"]] } },
   { title: "Find the missing note", fig: { type: "rhythm", time: "3/4", bars: [["dotted_minim"], ["crotchet", "quaver_pair", "crotchet"], ["minim", "?"], ["crotchet", "rest_crotchet", "crotchet"]] } },
   { title: "Add the bar lines", fig: { type: "rhythm", time: "2/4", nobars: true, bars: [["crotchet", "crotchet", "minim", "quaver_pair", "crotchet", "dotted_crotchet", "quaver"]] } },
+  { title: "A tune in G major", fig: { type: "melody", key: "G", time: "3/4", bars: [["G4 crotchet", "A4 crotchet", "B4 crotchet"], ["D5 dotted minim"], ["C5 minim", "?"], ["B4 quaver", "A4 quaver", "G4 minim"]] } },
+  { title: "Notes and their letter names", fig: { type: "melody", key: "C", time: "4/4", names: true, bars: [["C4 crotchet", "D4 crotchet", "E4 crotchet", "F4 crotchet"], ["G4 crotchet", "A4 crotchet", "B4 crotchet", "C5 crotchet"]] } },
   { title: "Halves and quarters", fig: { type: "fraction", shapes: [{ shape: "circle", parts: 2, shaded: 1, label: "a half" }, { shape: "square", parts: 4, shaded: 1, label: "a quarter" }, { shape: "rectangle", parts: 4, shaded: 3, label: "three quarters" }, { shape: "circle", unequal: true, shaded: 1, label: "not halves" }] } },
 ];
 
