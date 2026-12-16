@@ -1546,3 +1546,15 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .smp-tip { background: #fff7e6; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; color: #6b5320; margin-top: 12px; }
 .smp-paper { margin-top: 22px; }
 .smp-paper-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+/* Computers: the page itself does not scroll, so the form (with Make my paper at its foot) reaches the
+   bottom of the window. Terms and Privacy sit small in the bottom corner, under the paper. */
+@media (min-width: 901px) {
+  .site-foot { position: fixed; right: 18px; bottom: 3px; z-index: 3; padding: 0; font-size: 12px; background: transparent; }
+}
+/* Make my paper sits at the foot of the form even when the list of strands is short. */
+@media (min-width: 901px) {
+  .form .flip:has(> .make-bar) { display: flex; flex-direction: column; }
+  .form .flip:has(> .make-bar) > * { flex-shrink: 0; }
+  .form .flip > .make-bar { margin-top: auto; }
+}
