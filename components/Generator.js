@@ -181,6 +181,11 @@ export default function Generator() {
   // The teacher's last paper on this device, offered in "Welcome back" (one tap to open it again).
   const [lastPaper, setLastPaper] = useState(null);
   useEffect(() => { setLastPaper(loadLocal()[0] || null); }, []);
+  // "Welcome back" can be closed. It stays closed until there is a newer paper.
+  const welcomeKey = (p) => String(p?.savedAt || p?.createdAt || "none");
+  const [welcomeHidden, setWelcomeHidden] = useState(false);
+  useEffect(() => { setWelcomeHidden(prefs("welcomeHidden") === welcomeKey(loadLocal()[0])); }, []);
+  const hideWelcome = () => { prefs("welcomeHidden", welcomeKey(lastPaper)); setWelcomeHidden(true); };
   const [downloaded, setDownloaded] = useState(false); // after a download: offer to sign in to keep papers
   const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
 
@@ -891,7 +896,8 @@ export default function Generator() {
             <div className="progress-t"><span>Step {step} of {STEPS.length}</span><span>{STEP_LEFT[step - 1]}</span></div>
             <div className="progress-bar"><b style={{ width: `${((step - 0.5) / STEPS.length) * 100}%` }} /></div>
           </div>
-          {(back || lastPaper) && !doc && <div className="welcome">
+          {(back || lastPaper) && !doc && !welcomeHidden && <div className="welcome">
+            <button className="welcome-x" onClick={hideWelcome} aria-label="Close">✕</button>
             <p><b>Welcome back.</b> {back === "again" ? "We kept your last settings. Tick what you have taught, then make your paper." : back ? "We kept what you started. Carry on where you stopped." : ""}</p>
             {lastPaper && <button className="last-paper" onClick={() => openDoc(lastPaper)}>
               <Icon name="file" size={18} /><span><b>Open your last paper</b><small>{paperName(lastPaper)} · {whenSaved(lastPaper.savedAt || lastPaper.createdAt)}</small></span><Icon name="right" size={16} />

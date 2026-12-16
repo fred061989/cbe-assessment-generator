@@ -1500,3 +1500,9 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 /* Small centred pill above Make my paper (Fredrick liked it small) */
 .make-bar .set-line-mini { padding: 6px 16px; font-size: 13.5px; font-weight: 750; border: 1.5px solid #b9d3d9; box-shadow: none; background: var(--green-soft); color: var(--green-dark); }
 .make-bar .set-line-mini:hover { background: #d6e9ed; border-color: var(--green); }
+
+/* Welcome back: a close button */
+.welcome { position: relative; }
+.welcome > p:first-of-type { padding-right: 32px; }
+.welcome-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: #8a4b08; font-size: 15px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+.welcome-x:hover { background: #f6e3b4; }
