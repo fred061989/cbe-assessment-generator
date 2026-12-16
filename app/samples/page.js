@@ -1,7 +1,7 @@
 "use client";
-// Owner only: make the free sample paper of every class, one at a time (app/api/samples/make).
-// Fredrick, Dec 2026: "Make 10" to try a few first, "Make all", stop, open, try again and redo.
-import { useEffect, useRef, useState } from "react";
+// Owner only: make the free sample paper of a class (app/api/samples/make).
+// Fredrick, Dec 2026: "I should be able to choose the sample paper i want to make": pick a grade, tap Make.
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { api } from "@/lib/client";
 import { BASE } from "@/lib/base";
@@ -10,14 +10,14 @@ const PaperView = dynamic(() => import("@/components/PaperView"), { ssr: false }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const keyOf = (c) => `${c.area}|${c.grade}`;
 
+const GRADES = ["PP1", "PP2", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
 export default function SamplesPage() {
   const [list, setList] = useState(null);
   const [error, setError] = useState("");
-  const [state, setState] = useState({}); // key -> { s: "waiting" | "making" | "done" | "failed", msg }
-  const [running, setRunning] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const [state, setState] = useState({}); // key -> { s: "making" | "failed", msg }
+  const [grade, setGrade] = useState("7");
   const [open, setOpen] = useState(null); // { label, config, paper }
-  const stop = useRef(false);
 
   async function load() {
     try {
@@ -29,36 +29,23 @@ export default function SamplesPage() {
   }
   useEffect(() => { load(); }, []);
 
-  const mark = (c, s, msg = "") => setState((x) => ({ ...x, [keyOf(c)]: { s, msg } }));
-  const statusOf = (c) => state[keyOf(c)]?.s || (c.done ? "done" : "needed");
+  const mark = (c, v) => setState((x) => { const n = { ...x }; if (v) n[keyOf(c)] = v; else delete n[keyOf(c)]; return n; });
 
-  async function makeOne(c, redo = false) {
-    mark(c, "making");
+  // One paper at a time per subject; the owner can start another subject while one is making.
+  async function make(c, redo = false) {
+    mark(c, { s: "making" });
     for (let tries = 0; tries < 4; tries++) {
       try {
         await api("/api/samples/make", { method: "POST", body: { area: c.area, grade: c.grade, redo } });
         setList((l) => l.map((x) => (keyOf(x) === keyOf(c) ? { ...x, done: true } : x)));
-        mark(c, "done");
-        return true;
+        mark(c, null);
+        return;
       } catch (e) {
-        if (e.data?.busy && tries < 3 && !stop.current) { mark(c, "making", "AI busy, waiting a minute…"); await sleep(60000); continue; }
-        mark(c, "failed", e.message);
-        return false;
+        if (e.data?.busy && tries < 3) { mark(c, { s: "making", msg: "AI busy, waiting a minute…" }); await sleep(60000); continue; }
+        mark(c, { s: "failed", msg: e.message });
+        return;
       }
     }
-    return false;
-  }
-
-  async function run(classes, redo = false) {
-    stop.current = false;
-    setRunning(true);
-    for (const c of classes) mark(c, "waiting");
-    for (const c of classes) {
-      if (stop.current) { mark(c, c.done ? "done" : "needed"); continue; }
-      await makeOne(c, redo);
-    }
-    setState((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v.s !== "needed")));
-    setRunning(false);
   }
 
   async function look(c) {
@@ -82,18 +69,17 @@ export default function SamplesPage() {
   }
   if (!list) return <main className="smp"><p className="muted"><span className="spin" /> Loading…</p></main>;
 
-  const done = list.filter((c) => c.done).length;
-  const needed = list.filter((c) => !c.done);
-  const shown = showAll ? list : [...list.filter((c) => statusOf(c) !== "done" || state[keyOf(c)]), ...list.filter((c) => c.done && !state[keyOf(c)])].slice(0, 12);
-  const label = (c) => {
-    const s = statusOf(c), msg = state[keyOf(c)]?.msg;
-    if (s === "making") return <span className="smp-now">{msg || "making…"}</span>;
-    if (s === "waiting") return <span className="smp-wait">waiting</span>;
-    if (s === "failed") return <span className="smp-bad" title={msg}>✗ failed · <button className="linkbtn" disabled={running} onClick={() => run([c])}>try again</button></span>;
-    if (s === "done") return <span className="smp-ok">✓ <button className="linkbtn" onClick={() => look(c)}>open</button> · <button className="linkbtn" disabled={running} onClick={() => { if (window.confirm(`Make a new sample for ${c.label}? The old one is replaced.`)) run([c], true); }}>redo</button></span>;
-    return <span className="smp-wait">needed</span>;
+  const grades = GRADES.filter((g) => list.some((c) => c.grade === g));
+  const shown = list.filter((c) => c.grade === grade);
+  const right = (c) => {
+    const st = state[keyOf(c)];
+    if (st?.s === "making") return <span className="smp-now">{st.msg || "making… about 2 min"}</span>;
+    if (st?.s === "failed") return <span className="smp-bad" title={st.msg}>✗ failed · <button className="linkbtn" onClick={() => make(c, c.done)}>try again</button></span>;
+    if (c.done) return <span className="smp-ok">✓ ready · <button className="linkbtn" onClick={() => look(c)}>open</button> · <button className="linkbtn" onClick={() => { if (window.confirm(`Make a new sample for ${c.label}? The old one is replaced.`)) make(c, true); }}>redo</button></span>;
+    return <button className="btn smp-make" onClick={() => make(c)}>Make</button>;
   };
-  const failedMsg = Object.values(state).find((v) => v.s === "failed")?.msg;
+  const failed = Object.values(state).find((v) => v.s === "failed")?.msg;
+  const ready = list.filter((c) => c.done).length;
 
   return (
     <main className="smp">
@@ -101,26 +87,15 @@ export default function SamplesPage() {
       <div className="smp-card">
         <div className="smp-head">Sample papers <small>owner only</small></div>
         <div className="smp-body">
-          <p className="smp-big">{done} of {list.length}{done === list.length ? " ✓" : ""}</p>
-          {running && <div className="smp-bar"><i style={{ width: `${(100 * done) / list.length}%` }} /></div>}
-          <p className="muted">
-            {running ? "Making one paper at a time. Keep this page open."
-              : done === list.length ? "Every class has a free sample paper. Teachers see it from \"Sample paper ›\" in step 3."
-              : `classes have a sample paper. ${needed.length} still need one.`}
-          </p>
-          {!running && needed.length > 0 && (
-            <>
-              <button className="btn primary smp-go" onClick={() => run(needed.slice(0, 10))}>Make {Math.min(10, needed.length)} sample{needed.length === 1 ? "" : "s"}</button>
-              {needed.length > 10 && <button className="btn smp-soft" onClick={() => run(needed)}>Make all {needed.length}</button>}
-            </>
-          )}
-          {running && <button className="btn smp-soft" onClick={() => { stop.current = true; setState((x) => ({ ...x })); }} disabled={stop.current}>{stop.current ? "Stopping after this paper…" : "Stop after this paper"}</button>}
-          {failedMsg && !running && <p className="error">Last problem: {failedMsg}</p>}
+          <p className="smp-q">Which grade?</p>
+          <div className="smp-chips">
+            {grades.map((g) => <button key={g} className={`smp-chip${g === grade ? " on" : ""}`} onClick={() => setGrade(g)}>{g}</button>)}
+          </div>
           <ul className="smp-list">
-            {shown.map((c) => <li key={keyOf(c)}><span>{c.label}</span>{label(c)}</li>)}
+            {shown.map((c) => <li key={keyOf(c)}><span>{c.area}</span>{right(c)}</li>)}
           </ul>
-          {list.length > 12 && <button className="linkbtn" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${list.length} classes`}</button>}
-          <p className="smp-tip">Rough cost: 1–3 shillings a paper. English and Kiswahili: about 10–20 shillings. Indigenous languages are not on this list: make those by hand on the main page, one for each language.</p>
+          {failed && <p className="error">Problem: {failed}</p>}
+          <p className="smp-tip">Tap <b>Make</b> on any subject. It takes about 2 minutes; keep this page open. When it says <b>✓ ready</b>, teachers see it free. One paper costs about 1–3 shillings (English and Kiswahili about 10–20). {ready} of {list.length} classes are ready. Indigenous languages are not here: make those on the main page, one for each language.</p>
         </div>
       </div>
       {open && (

@@ -1527,13 +1527,12 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .smp-head { background: var(--green); color: #fff; padding: 14px 18px; font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
 .smp-head small { font-weight: 600; opacity: .8; }
 .smp-body { padding: 16px 18px; }
-.smp-big { font-size: 30px; font-weight: 850; color: var(--green); margin: 0; }
-.smp-body > .muted { margin: 2px 0 14px; }
-.smp .btn.smp-go, .smp .btn.smp-soft { display: block; width: 100%; margin-top: 8px; justify-content: center; }
-.smp .btn.smp-go { background: var(--orange); border-color: var(--orange); color: #fff; }
-.smp .btn.smp-soft { background: var(--green-soft); color: var(--green-dark); border: 1.5px solid #b9d3d9; }
-.smp-bar { height: 10px; background: var(--green-soft); border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
-.smp-bar i { display: block; height: 100%; background: var(--green); transition: width .4s; }
+.smp-q { font-weight: 750; margin: 0 0 8px; }
+.smp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.smp-chip { border: 1.5px solid #b9d3d9; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--green); background: #fff; cursor: pointer; min-width: 38px; }
+.smp-chip.on { background: var(--green); color: #fff; border-color: var(--green); }
+.smp .btn.smp-make { background: var(--orange); border-color: var(--orange); color: #fff; padding: 6px 16px; font-size: 13.5px; font-weight: 800; }
+.smp-list li { align-items: center; }
 .smp-list { list-style: none; margin: 14px 0 8px; padding: 0; font-size: 14px; }
 .smp-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #eee; }
 .smp-ok { color: #1b7a43; font-weight: 700; white-space: nowrap; }
