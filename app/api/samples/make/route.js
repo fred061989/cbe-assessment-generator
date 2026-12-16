@@ -2,6 +2,7 @@ import { generatePaper } from "@/lib/generate";
 import { keepSample, listSamples, oneSample } from "@/lib/library";
 import { aiBusy, getUser, isOwner, json, teacherError } from "@/lib/server";
 import { LEARNING_AREAS, STAGES, gradeName, isIndigenous, strandsFor } from "@/lib/curriculum";
+import { isLowerGrade, isPreGrade, kjseaPapers } from "@/lib/kjsea";
 
 export const maxDuration = 300;
 
@@ -33,7 +34,16 @@ function sampleConfig(area, grade) {
     kicdAligned: true, britishEnglish: true, diagrams: true, format: "mixed", source: "curriculum", kind: "strands", paper: null,
     sources: { curriculum: true, notes: false, paper: false },
     mcq: { count: 20, marks: 1 }, structured: { count: 3, marks: 10 },
+    ...youngLayout(area, g),
   };
+}
+// PP1 to Grade 3: the short task paper these classes really sit (lib/kjsea.js: PP 6 tasks of 5 marks,
+// Grades 1-3 10 tasks of 5 marks), not 20 multiple-choice and 3 long questions (Fredrick, Dec 2026:
+// the PP1 Language Activities sample was "not their level").
+function youngLayout(area, g) {
+  if (!isPreGrade(g) && !isLowerGrade(g)) return {};
+  const p = kjseaPapers(g, area)?.["1"];
+  return p ? { kind: "full", paper: "1", format: p.format, mcq: { ...p.mcq }, structured: { ...p.structured } } : {};
 }
 
 async function owner(req) {
@@ -73,7 +83,7 @@ export async function POST(req) {
     const paper = await generatePaper(config, { sample: true, recent: [] });
     if (paper.demo) return json({ error: "The AI key is not set, so no real paper was made." }, 500);
     if (!paper.check?.complete) return json({ error: "The paper was made but not fully checked. Try again." }, 500);
-    if (!(await keepSample(config, paper, { replace: !!redo }))) return json({ error: "The paper was made but could not be saved. Try again." }, 500);
+    if (!(await keepSample(config, paper, { replace: !!redo, key: "own" }))) return json({ error: "The paper was made but could not be saved. Try again." }, 500);
     return json({ ok: true });
   } catch (e) {
     console.error(e);
