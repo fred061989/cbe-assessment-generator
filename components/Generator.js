@@ -30,6 +30,17 @@ const DEFAULT_HEAD = {
   showName: true, showAdm: true, showClass: true, showDate: false, showRubric: true, colorPictures: true, instructions: "",
 };
 
+// Sample papers fetched in this visit, by address (with "v", an address always means the same paper).
+const sampleCache = new Map();
+function getSample(url) {
+  if (!sampleCache.has(url)) {
+    const p = fetch(BASE + url).then((r) => (r.ok ? r.json() : Promise.reject(new Error("Could not open the sample."))));
+    p.catch(() => sampleCache.delete(url));
+    sampleCache.set(url, p);
+  }
+  return sampleCache.get(url);
+}
+
 export default function Generator() {
   const [cfg, setCfg] = useState(DEFAULT_CFG);
   const [notes, setNotes] = useState({ text: "", files: [] }); // teacher's own notes: used to set the paper, never saved
@@ -424,23 +435,53 @@ export default function Generator() {
     if (!wide()) return;
     fetch(`${BASE}/sample/english-grade9-paper1.json`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setExample(d)).catch(() => {});
   }, []);
+  // Which classes have a sample paper, loaded once (a small list), so the page knows at once and fetches only
+  // samples that exist. Samples already fetched are kept for the visit, and the site's cache keeps them too.
+  const [sampleIdx, setSampleIdx] = useState(null);
+  useEffect(() => {
+    fetch(`${BASE}/api/samples?index=1`).then((r) => (r.ok ? r.json() : null)).then((d) => d?.samples && setSampleIdx(d.samples)).catch(() => {});
+  }, []);
+  // The address of a class's sample: null when the list says the class has no sample paper.
+  const sampleUrl = (c, idx = sampleIdx) => {
+    const lang = isIndigenous(c.learningArea) ? cleanLanguage(c.language) || "" : "";
+    const key = c.kind === "full" && c.paper ? c.paper : "own";
+    const q = { area: c.learningArea, grade: String(c.grade), lang, paper: key };
+    if (idx) {
+      const rows = idx.filter((x) => x.area === c.learningArea && x.grade === String(c.grade) && x.lang === lang).sort((a, b) => (a.v < b.v ? -1 : 1));
+      const row = rows.find((x) => x.key === key) || rows[0];
+      if (!row) return null;
+      q.v = row.v;
+    }
+    return `/api/samples?${new URLSearchParams(q)}`;
+  };
   const peekKey = cfg.picked.grade && cfg.picked.area ? [cfg.learningArea, cfg.grade, cfg.language || "", cfg.kind === "full" && cfg.paper ? cfg.paper : "own"].join("|") : "";
   useEffect(() => {
     if (!peekKey || !wide()) return;
     let stop = false;
-    const q = new URLSearchParams({ area: cfg.learningArea, grade: String(cfg.grade), lang: cfg.language || "", paper: cfg.kind === "full" && cfg.paper ? cfg.paper : "own" });
-    api(`/api/samples?${q}`).then((r) => {
+    const url = sampleUrl(cfg);
+    if (!url) { setClassPeek({ key: peekKey, sample: null }); return; }
+    getSample(url).then((r) => {
       if (!stop) setClassPeek({ key: peekKey, sample: r.paper ? { config: { ...r.config, grade: cfg.grade, learningArea: cfg.learningArea, language: cfg.language }, header: head, paper: r.paper } : null });
     }).catch(() => { if (!stop) setClassPeek({ key: peekKey, sample: null }); });
     return () => { stop = true; };
-  }, [peekKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [peekKey, sampleIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  // As soon as a grade is picked, fetch that grade's samples quietly (laptops), so the learning area
+  // shows its sample at once. On phones only the chosen class's sample is fetched, ready for "Sample paper ›".
+  useEffect(() => {
+    if (!sampleIdx || !cfg.picked.grade) return;
+    if (wide()) for (const x of sampleIdx.filter((r) => r.grade === String(cfg.grade) && !r.lang).slice(0, 16))
+      getSample(`/api/samples?${new URLSearchParams({ area: x.area, grade: x.grade, lang: "", paper: x.key, v: x.v })}`).catch(() => {});
+    else if (cfg.picked.area) { const url = sampleUrl(cfg); if (url) getSample(url).catch(() => {}); }
+  }, [sampleIdx, cfg.grade, cfg.picked.grade, cfg.picked.area, cfg.learningArea]); // eslint-disable-line react-hooks/exhaustive-deps
+  const peekLoading = !!peekKey && classPeek?.key !== peekKey;
   const peek = peekKey ? (classPeek?.key === peekKey ? classPeek.sample : null) : example;
   const [peekScheme, setPeekScheme] = useState(false);
   // Setting a paper is paid: before paying, a teacher sees free sample questions for the class they chose.
   async function openClassSamples(c) {
     try {
-      const q = new URLSearchParams({ area: c.learningArea, grade: String(c.grade), lang: c.language || "", paper: c.kind === "full" && c.paper ? c.paper : "own" });
-      const { questions, paper, config } = await api(`/api/samples?${q}`);
+      // No sample paper: the same address without "v" brings up to 5 sample questions instead.
+      const url = sampleUrl(c) || `/api/samples?${new URLSearchParams({ area: c.learningArea, grade: String(c.grade), lang: c.language || "", paper: "own" })}`;
+      const { questions, paper, config } = await getSample(url);
       if (!paper && !questions?.length) return false;
       setSample(paper ? {
         library: true, whole: true,
@@ -1071,7 +1112,7 @@ export default function Generator() {
           ) : !doc ? (
             <div className="empty">
               <div className="empty-paper" />
-              <p>Your paper and marking scheme will appear here.</p>
+              <p>{peekLoading && sampleIdx?.length ? <><span className="spin" /> Opening the sample paper…</> : "Your paper and marking scheme will appear here."}</p>
               {peekKey && <button className="linkbtn see-sample" onClick={openSample} disabled={sampleBusy}><Icon name="file" size={16} /> {sampleBusy ? "Opening…" : "See an example paper"}</button>}
               <ul>
                 <li>Download as PDF or Word</li><li>Edit any question</li><li>Share on WhatsApp</li><li>Let learners take it online — auto-marked</li>
