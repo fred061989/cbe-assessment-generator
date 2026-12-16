@@ -1,7 +1,7 @@
 "use client";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, twoColumnMcq, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -75,7 +75,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
       </div>}
 
       {sections.map((s, si) => (
-        <section key={si} className={`p-section ${h.national && !mcqWorkingSpace(h) && !editing && s.questions.length && s.questions.every((q) => q.type === "mcq" && !q.passageId) ? "two-col" : ""}`}>
+        <section key={si} className={`p-section ${twoColumnMcq(h) && !mcqWorkingSpace(h) && !editing && s.questions.length && s.questions.every((q) => q.type === "mcq" && !q.passageId) ? "two-col" : ""}`}>
           {s.name && <h3>{s.name}{s.title ? ` — ${s.title.toUpperCase()}` : ""} <small>({s.total} marks)</small></h3>}
           {s.instructions && <p className="p-sinstr">{s.instructions}</p>}
           {s.questions.map((q, qi) => {
