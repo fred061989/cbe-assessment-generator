@@ -27,6 +27,9 @@ const SCIENCE = [
   { title: "Add the bar lines", fig: { type: "rhythm", time: "2/4", nobars: true, bars: [["crotchet", "crotchet", "minim", "quaver_pair", "crotchet", "dotted_crotchet", "quaver"]] } },
   { title: "A tune in G major", fig: { type: "melody", key: "G", time: "3/4", bars: [["G4 crotchet", "A4 crotchet", "B4 crotchet"], ["D5 dotted minim"], ["C5 minim", "?"], ["B4 quaver", "A4 quaver", "G4 minim"]] } },
   { title: "Notes and their letter names", fig: { type: "melody", key: "C", time: "4/4", names: true, bars: [["C4 crotchet", "D4 crotchet", "E4 crotchet", "F4 crotchet"], ["G4 crotchet", "A4 crotchet", "B4 crotchet", "C5 crotchet"]] } },
+  { title: "Compass directions", fig: { type: "compass_rose", points: 8, hide: ["E", "SW"] } },
+  { title: "Sketch map", fig: { type: "sketch_map", title: "Sketch map of Kamau's village", places: [{ kind: "school", at: "NW" }, { kind: "church", at: "NE" }, { kind: "market", at: "C" }, { kind: "hospital", at: "SE" }, { kind: "forest", at: "SW" }, { kind: "well", at: "E" }], lines: [{ kind: "road", dir: "N-S" }, { kind: "river", dir: "W-E" }], letters: ["title", "key", "scale"] } },
+  { title: "Age-sex pyramid", fig: { type: "pyramid", title: "Population of Country X", groups: ["0-14", "15-29", "30-44", "45-59", "60-74", "75+"], male: [21, 14, 8, 4, 2, 0.7], female: [20, 14, 8, 5, 2.5, 1] } },
   { title: "Halves and quarters", fig: { type: "fraction", shapes: [{ shape: "circle", parts: 2, shaded: 1, label: "a half" }, { shape: "square", parts: 4, shaded: 1, label: "a quarter" }, { shape: "rectangle", parts: 4, shaded: 3, label: "three quarters" }, { shape: "circle", unequal: true, shaded: 1, label: "not halves" }] } },
 ];
 
