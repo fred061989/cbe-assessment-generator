@@ -366,7 +366,7 @@ export default function Generator() {
   const makeFoot = (
     <div className="make-dock">
       {src.on.curriculum && !ticked && !cfg.customTopics.trim() ? <p className="make-count">Tick what you have taught first.</p>
-        : <button className="set-line-mini" onClick={() => setPart("cover")}><span className="slm-ic" aria-hidden="true">⚙</span><span>Cover page · Marks · Settings</span><span className="slm-change">Change ›</span></button>}
+        : <button className="set-line-mini" onClick={() => setPart("cover")}><span aria-hidden="true">⚙</span> Cover page · Marks · <u>Settings</u> ›</button>}
       {makeButton}
       {busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
         : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : null}
