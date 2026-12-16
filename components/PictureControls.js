@@ -202,6 +202,8 @@ export default function PictureControls({ fig, onChange }) {
     );
   }
   if (Array.isArray(fig.items)) return <div className="pic-ctl">{labelSelect}</div>;
+  // Things to count (groups of one picture): drawn as the question says; nothing to pick here.
+  if (Array.isArray(fig.groups)) return null;
 
   const all = pictureParts(fig);
   const chosen = Array.isArray(fig.parts) && fig.parts.length ? fig.parts : all.map((p) => p.key);
