@@ -1490,3 +1490,9 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .set-line-mini { display: block; margin: 0 auto 4px; padding: 3px 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--line); font: inherit; font-size: 13px; font-weight: 650; color: var(--green-dark); cursor: pointer; }
 .set-line-mini u { color: var(--green-2); text-underline-offset: 2px; }
 .set-line-mini:hover { background: var(--green-soft); }
+
+/* Top of step 3: Tick all on the left, See a sample on the right */
+.s3-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; }
+.s3-top .tick-all { margin: 0; }
+.s3-top .s3-sample { margin-left: auto; }
+.s3-top .see-sample { font-size: 13.5px; }
