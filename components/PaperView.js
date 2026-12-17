@@ -12,10 +12,7 @@ import { gradeName } from "@/lib/grades";
 import { levelKey } from "@/lib/rubric";
 import { CHANGE_CHOICES, REPORT_REASONS } from "@/lib/reports";
 
-// Where a question came from, shown in Edit on a paper the teacher builds.
-const FROM = { bank: "From the bank", ai: "Written by AI", mine: "My own" };
-
-export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload, onReport, changesLeft, undoKey, onUndo, onShare }) {
+export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload, onReport, changesLeft, undoKey, onUndo }) {
   const sections = numbered(paper);
   const total = totalMarks(paper);
   const [askKey, setAskKey] = useState(""); // the question whose "Change it" box is open in Edit
@@ -48,8 +45,8 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
     const marks = next.sections[si].questions[0]?.marks || (type === "mcq" ? 1 : 10);
     next.sections[si].questions.push(
       type === "mcq"
-        ? { type, stem: "New question", options: ["", "", "", ""], answer: "A", explanation: "", marks, meta: { from: "mine" } }
-        : { type, stem: "", parts: [{ text: "New part", marks, answer: "" }], marks, meta: { from: "mine" } }
+        ? { type, stem: "New question", options: ["", "", "", ""], answer: "A", explanation: "", marks, meta: {} }
+        : { type, stem: "", parts: [{ text: "New part", marks, answer: "" }], marks, meta: {} }
     );
     onChange(next);
   };
@@ -137,9 +134,8 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   <AskBox key={`ask-${key}-${editing ? "e" : "s"}`} editing={editing} opened={askKey === key} onClose={() => setAskKey("")} busy={busyKey === key} changesLeft={changesLeft}
                     onChangeIt={(ask) => onRegenerate(si, qi, ask)} onReport={(r) => onReport(si, qi, r)} />
                 )}
-                {(editing || showScheme) && (q.meta?.subStrand || (editing && FROM[q.meta?.from])) && (
+                {(editing || showScheme) && q.meta?.subStrand && (
                   <div className="tags">
-                    {editing && FROM[q.meta?.from] && <span className={`from from-${q.meta.from}`}>{FROM[q.meta.from]}</span>}
                     {[q.meta.subStrand, q.meta.bloom, q.meta.competency, q.meta.difficulty].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
                   </div>
                 )}
@@ -151,9 +147,6 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     <button className="btn sm ghost" onClick={() => move(si, qi, -1)} aria-label="Move up">↑</button>
                     <button className="btn sm ghost" onClick={() => move(si, qi, 1)} aria-label="Move down">↓</button>
                     <button className="btn sm danger" onClick={() => remove(si, qi)}>Delete</button>
-                    {onShare && q.meta?.from === "mine" && (q.meta.shared
-                      ? <span className="shared-tag">✓ Shared with other teachers</span>
-                      : <button className="btn sm share-q" onClick={() => onShare(si, qi)}>⭐ Share and earn points</button>)}
                     {q.type !== "mcq" && qi > 0 && s.questions[qi - 1].type !== "mcq" && !s.questions[qi - 1].or && (
                       <label className="check small"><input type="checkbox" checked={Boolean(q.or)} onChange={(e) => update(si, qi, { or: e.target.checked })} /> Learners answer this OR question {s.questions[qi - 1].no}</label>
                     )}

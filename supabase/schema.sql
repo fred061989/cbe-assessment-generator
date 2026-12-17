@@ -157,22 +157,3 @@ create table if not exists public.question_reports (
 );
 create index if not exists question_reports_idx on public.question_reports (kind, created_at desc);
 alter table public.question_reports enable row level security;
-
--- The hub, step 2 (Dec 2026): teachers share their own questions into the bank and earn points.
--- owner_id: the teacher who shared the question (empty for questions the AI wrote).
-alter table public.question_bank add column if not exists owner_id uuid references auth.users (id) on delete set null;
-alter table public.question_bank add column if not exists shared_at timestamptz;
-create index if not exists question_bank_owner_idx on public.question_bank (owner_id);
--- One point for the sharer each time another teacher first prints (pays for) a paper with their question.
--- A paper counts once for each question (unique bank_id, paper_key).
-create table if not exists public.points (
-  id         bigserial primary key,
-  user_id    uuid not null references auth.users (id) on delete cascade,
-  bank_id    uuid not null references public.question_bank (id) on delete cascade,
-  paper_key  text not null,
-  created_at timestamptz not null default now(),
-  unique (bank_id, paper_key)
-);
-create index if not exists points_user_idx on public.points (user_id);
-alter table public.points enable row level security;
--- A free paper from points is a payments row: amount 0, papers 1, status 'paid', note 'points'.

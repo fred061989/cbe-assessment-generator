@@ -4,7 +4,7 @@ import { levelsFor } from "@/lib/rubric";
 import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, isIndigenous, LEARNING_AREAS, STAGES, areaLabel, gradeChip, gradeName, cleanLanguage, stageOfGrade } from "@/lib/curriculumBasics";
 import { INDIGENOUS_LANGUAGES, hasDesign, strandsFor } from "@/lib/strands";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, recentFor, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
-import { FREE_CHANGES, paidInfo, placeQuestions, qidsOf, tidyBuilt, totalMarks, withIds } from "@/lib/paper";
+import { totalMarks } from "@/lib/paper";
 import { poemsOf } from "@/lib/poem";
 import dynamic from "next/dynamic";
 import Icon from "./Icon";
@@ -14,7 +14,6 @@ import { LIT_REST, paperSlots, projectMarks, projectOf, firstPaper, hasFullPaper
 
 // The paper view, the sample pages and the camera load only when they are needed, so the first page opens fast.
 const PaperView = dynamic(() => import("./PaperView"), { ssr: false, loading: () => <p className="muted"><span className="spin" /> Opening the paper…</p> });
-const AddQuestion = dynamic(() => import("./AddQuestion"), { ssr: false });
 const CheckSummary = dynamic(() => import("./PaperView").then((m) => m.CheckSummary), { ssr: false });
 const Camera = dynamic(() => import("./Camera"), { ssr: false });
 
@@ -63,9 +62,7 @@ export default function Generator() {
   const [model, setModel] = useState({ text: "", files: [] }); // a past paper to follow: used once, never saved
   const [head, setHead] = useState(DEFAULT_HEAD);
   const [doc, setDoc] = useState(null); // { localId, id, ownerKey, isOnline, config, paper }
-  const [payOpen, setPayOpen] = useState(false); // the payment box, when a paper is first printed
-  const [addOpen, setAddOpen] = useState(""); // the "Add a question" sheet: "" closed, or the tab it opens on
-  const [shareAt, setShareAt] = useState(null); // { si, qi }: the teacher's own question being shared
+  const [payOpen, setPayOpen] = useState(false); // the payment box after "Make my paper"
   const [freeLeft, setFreeLeft] = useState(null); // free papers left this year (from the server; none for the owner)
   const [loading, setLoading] = useState(false);
   // A paper takes minutes. If the internet drops while it waits, the page asks for it again with its ticket
@@ -587,34 +584,6 @@ export default function Generator() {
     setStep(1);
   }
 
-  // The hub: an empty paper the teacher fills question by question (bank, AI, or their own).
-  function startBuild() {
-    if (!chosen(1)) return setError("Pick the grade and the learning area first.");
-    if (isIndigenous(cfg.learningArea) && !cleanLanguage(cfg.language)) return setError("Choose the language for this paper first.");
-    setHead((h) => ({ ...h, national: false, timeText: "" }));
-    const config = withSources({ ...cfg, kind: "build", picked: { ...cfg.picked, kind: true } });
-    const d = { localId: uid(), config, header: { ...head, national: false }, paper: { v: 2, built: true, sections: [] }, createdAt: new Date().toISOString() };
-    setDoc(d);
-    made.current = true;
-    keepLocal(d);
-    setEditing(false);
-    setShowScheme(false);
-    showPaper();
-    setAddOpen("bank");
-  }
-  function addQuestions(questions, passage) {
-    changePaper(placeQuestions(doc.paper, questions, passage));
-  }
-  // "Write my own": a blank question goes in, and Edit opens on it.
-  async function addBlank(type, picked) {
-    const { blankQuestion } = await import("./AddQuestion");
-    changePaper(placeQuestions(doc.paper, [blankQuestion(type, picked)]));
-    setAddOpen("");
-    setShowScheme(false);
-    setEditing(true);
-    setTimeout(() => { const all = document.querySelectorAll("#paper .q-edit"); all[all.length - 1]?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 250);
-  }
-
   // Indigenous Language: remember the teacher's language on this device.
   useEffect(() => {
     const lang = prefs("language");
@@ -726,7 +695,7 @@ export default function Generator() {
   }
 
   function changePaper(paper) {
-    const d = { ...doc, paper: withIds(tidyBuilt(paper)), header: head, dirty: true };
+    const d = { ...doc, paper, header: head, dirty: true };
     setDoc(d);
     keepLocal(d);
   }
@@ -819,7 +788,7 @@ export default function Generator() {
   // A finished paper, from the answer or from its ticket.
   function gotPaper({ paper, freeLeft: left }, t) {
     setFreeLeft(left ?? null);
-    const d = { localId: uid(), config: t.config, header: t.header || head, paper: withIds(paper), fromNotes: t.fromNotes, fromPaper: t.fromPaper, createdAt: new Date().toISOString() };
+    const d = { localId: uid(), config: t.config, header: t.header || head, paper, fromNotes: t.fromNotes, fromPaper: t.fromPaper, createdAt: new Date().toISOString() };
     setDoc(d);
     made.current = true;
     prefs("draft", { ...(prefs("draft") || {}), made: true });
@@ -891,53 +860,17 @@ export default function Generator() {
     return () => clearTimeout(t);
   }, [hasPaper]);
 
-  // p: the paper to print (just marked as paid); without it, the paper on screen (a draft until it is paid).
-  async function exportDoc(p) {
+  async function exportDoc() {
     const { prepareImages } = await import("@/lib/rasterize");
-    const paper = p || doc.paper;
-    return { header, id: doc.id, paper, draft: !paidInfo(paper).paid, images: await prepareImages(paper, { color: header.colorPictures !== false }) };
+    return { header, id: doc.id, paper: doc.paper, images: await prepareImages(doc.paper, { color: header.colorPictures !== false }) };
   }
 
-  // ---- Paying at print (the hub) ----
-  // A paper is free to build and edit. The first print, download, WhatsApp share or online test pays for it
-  // (app/api/print). After that it prints again for free, with up to FREE_CHANGES new or swapped questions.
-  const pendingPrint = useRef(null); // what to do once the payment box says "paid"
-  // again: for sharing, which a phone allows only straight after a tap: once paid, the teacher taps it again.
-  async function whenPaid(run, again) {
-    if (!doc.paper.sections.some((x) => x.questions.length)) return flash("Add some questions to your paper first.");
-    const info = paidInfo(doc.paper);
-    if (info.paid) return run(doc.paper);
-    const paper = withIds(doc.paper);
-    setBusy("print");
-    try {
-      const bankIds = paper.sections.flatMap((x) => x.questions.map((q) => q.meta?.bankId).filter(Boolean));
-      await api("/api/print", { method: "POST", body: { key: doc.localId, qids: qidsOf(paper), bankIds } });
-      const next = { ...paper, paid: { base: qidsOf(paper), at: new Date().toISOString() } };
-      const d = { ...doc, paper: next, header: head, dirty: true };
-      setDoc(d);
-      keepLocal(d);
-      if (user && doc.id) saveRemote(d, undefined, true);
-      setBusy("");
-      if (again) return flash(`Your paper is paid. Tap ${again} again to send it.`);
-      return run(next);
-    } catch (e) {
-      setBusy("");
-      if (e.data?.pay) {
-        pendingPrint.current = () => whenPaid(run, again);
-        setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle, at: Date.now(), print: true });
-        return;
-      }
-      flash(e.message);
-    }
-  }
-
-  async function doExport(kind, p) {
+  async function doExport(kind) {
     if (kind === "docx" && exportMode === "sheet") return flash("The answer sheet comes as a PDF. Tap PDF.");
-    if (!p) return whenPaid((paper) => doExport(kind, paper));
     setBusy(kind);
     try {
       // The file maker downloads while the pictures are prepared.
-      const [d, maker] = await Promise.all([exportDoc(p), kind === "pdf" ? import("@/lib/exportPdf") : import("@/lib/exportDocx")]);
+      const [d, maker] = await Promise.all([exportDoc(), kind === "pdf" ? import("@/lib/exportPdf") : import("@/lib/exportDocx")]);
       const { blob, name } = kind === "pdf" ? await maker.buildPdf(d, exportMode) : await maker.buildDocx(d, exportMode);
       downloadBlob(blob, name);
       setDownloaded(true);
@@ -949,11 +882,10 @@ export default function Generator() {
     }
   }
 
-  async function sharePdf(p) {
-    if (!p) return whenPaid((paper) => sharePdf(paper), "WhatsApp");
+  async function sharePdf() {
     setBusy("share");
     try {
-      const [d, maker] = await Promise.all([exportDoc(p), import("@/lib/exportPdf")]);
+      const [d, maker] = await Promise.all([exportDoc(), import("@/lib/exportPdf")]);
       const { blob, name } = await maker.buildPdf(d, exportMode);
       const file = new File([blob], name, { type: "application/pdf" });
       if (navigator.canShare?.({ files: [file] })) {
@@ -974,12 +906,11 @@ export default function Generator() {
 
   // Scan-and-mark: the paper and its marking scheme are saved online (not as an online test),
   // then the results page opens, where the teacher photographs each learner's script.
-  async function markScripts(p) {
+  async function markScripts() {
     if (!online) return flash("Marking printed scripts needs Supabase keys — see the README.");
-    if (!p) return whenPaid((paper) => markScripts(paper));
     setBusy("scan");
     try {
-      const d = await saveRemote({ ...doc, paper: p });
+      const d = await saveRemote(doc);
       window.location.href = `${BASE}/?results=${d.id}&key=${d.ownerKey}&scan=1`;
     } catch (e) {
       flash(e.message);
@@ -987,14 +918,13 @@ export default function Generator() {
     }
   }
 
-  async function goOnline(p) {
+  async function goOnline() {
     if (!online) return flash("Online tests need Supabase keys — see the README.");
     // Online tests are for signed-in teachers, so the results stay with their account.
     if (!user) { setLoginWhy("Sign in to put a test online. Your learners' results stay in your account."); setLoginOpen(true); return; }
-    if (!p) return whenPaid((paper) => goOnline(paper));
     setBusy("publish");
     try {
-      const d = await saveRemote({ ...doc, paper: p }, true);
+      const d = await saveRemote(doc, true);
       const base = window.location.origin + BASE;
       setPublish({ take: `${base}/?take=${d.id}`, results: `${base}/?results=${d.id}&key=${d.ownerKey}` });
     } catch (e) {
@@ -1007,8 +937,7 @@ export default function Generator() {
   function openDoc(d) {
     setDoc({ localId: d.localId || uid(), id: d.id, ownerKey: d.ownerKey || d.owner_key, isOnline: d.isOnline ?? d.is_online, config: d.config, paper: d.paper });
     if (d.header) setHead((h) => ({ ...h, ...d.header }));
-    // A paper the teacher built has no settings of its own beyond the class: the form shows "My own test".
-    if (d.config) setCfg((c) => { const n = { ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config, ...(d.config.kind === "build" ? { kind: "strands" } : {}), picked: { grade: true, area: true, kind: true } }; return { ...n, sources: sourcesOf(n) }; });
+    if (d.config) setCfg((c) => { const n = { ...c, source: d.fromNotes ? "notes" : "curriculum", ...d.config, picked: { grade: true, area: true, kind: true } }; return { ...n, sources: sourcesOf(n) }; });
     setDrawer(false);
     setEditing(false);
     showPaper();
@@ -1172,7 +1101,7 @@ export default function Generator() {
               {KINDS.filter((o) => o.id !== "full" || hasFullPapers(cfg.grade)).map((o) => {
                 const off = o.id === "full" && !papers;
                 return (
-                  <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => { if (o.id === "build") return startBuild(); chooseKind(o.id); if (o.id === "strands") setTimeout(() => goStep(3), 250); }}>
+                  <button key={o.id} className={`fmt src ${cfg.picked.kind && kind === o.id ? "on" : ""}`} aria-pressed={Boolean(cfg.picked.kind && kind === o.id)} disabled={off} onClick={() => { chooseKind(o.id); if (o.id === "strands") setTimeout(() => goStep(3), 250); }}>
                     <span className="src-icon"><Icon name={o.icon} size={22} /></span>
                     <span className="src-text"><b>{o.label}</b><small>{off ? "Coming soon for this subject" : o.id === "full" && isKpseaGrade(cfg.grade) ? "All multiple choice, set out like the Grade 6 national assessment" : o.id === "full" && isLowerGrade(cfg.grade) ? "Short tasks out of 50 marks, with a table of levels, as Grade 1 to 3 papers are set" : o.id === "full" && isPreGrade(cfg.grade) ? "Picture tasks the teacher reads aloud, with a table of levels" : o.hint}</small></span>
                     <span className="tick round" aria-hidden="true" />
@@ -1306,7 +1235,7 @@ export default function Generator() {
               {online && !user && downloaded && <p className="signin-nudge">Sign in free to keep all your papers on any phone. <button className="linkbtn" onClick={() => setLoginOpen(true)}>Sign in</button></p>}
               {paperOnly && <div className="paper-top">
                 <button className="btn back-btn" onClick={leavePaper} aria-label="Back to settings"><Icon name="left" size={18} /><span>Back to settings</span></button>
-                <div className="paper-what"><b>{gradeName(doc.config?.grade)} · {areaLabel(doc.config || {})}</b><small>{(() => { const n = doc.paper.sections.reduce((t, x) => t + x.questions.length, 0), m = totalMarks(doc.paper); return `${n} question${n === 1 ? "" : "s"} · ${m} mark${m === 1 ? "" : "s"}`; })()}{header.examTitle ? ` · ${header.examTitle}` : ""}</small></div>
+                <div className="paper-what"><b>{gradeName(doc.config?.grade)} · {areaLabel(doc.config || {})}</b><small>{doc.paper.sections.reduce((n, x) => n + x.questions.length, 0)} questions · {totalMarks(doc.paper)} marks{header.examTitle ? ` · ${header.examTitle}` : ""}</small></div>
               </div>}
               <div className="toolbar">
                 <div className="seg">
@@ -1316,28 +1245,10 @@ export default function Generator() {
                 </div>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then((d) => flash(d?.remarked ? `Changes saved. ${d.remarked} learner${d.remarked === 1 ? "'s" : "s'"} scores were worked out again with the new answers.` : "Changes saved.")).catch((e) => flash(e.message))}>Save changes to online copy</button>}
               </div>
-              {(() => {
-                const pi = paidInfo(doc.paper);
-                if (pi.legacy) return null;
-                if (pi.paid) return <p className="paid-note">✓ Paid. You can print this paper again for free{pi.left > 0 ? `, and add or swap up to ${pi.left} more question${pi.left === 1 ? "" : "s"}` : ""}.</p>;
-                return doc.paper.paid ? <p className="draft-note"><b>New paper.</b> You changed more than {FREE_CHANGES} questions since you paid, so you pay again when you print it.</p>
-                  : <p className="draft-note"><b>Draft.</b> Read and edit your paper for free. You pay once, when you first print, download or share it.</p>;
-              })()}
               <CheckSummary paper={doc.paper} pages={phone && !editing && !printFailed} />
-              {!doc.paper.sections.some((x) => x.questions.length) ? (
-                <div className="build-empty">
-                  <p><b>Your paper is empty.</b> Add your first question.</p>
-                  <button className="btn" onClick={() => setAddOpen("bank")}><Icon name="book" size={18} /> From the question bank</button>
-                  <button className="btn" onClick={() => setAddOpen("ai")}><Icon name="sparkle" size={18} /> Ask AI for a question</button>
-                  <button className="btn" onClick={() => setAddOpen("mine")}><Icon name="edit" size={18} /> Write my own</button>
-                </div>
-              ) : phone && !editing && !printFailed ? <PrintPages makeDoc={exportDoc} mode={showScheme ? "scheme" : "paper"} version={doc.paper} headerKey={JSON.stringify(header)} onFail={() => setPrintFailed(true)} /> :
-              <div className={paidInfo(doc.paper).paid || editing ? undefined : "draft-mark"}>
+              {phone && !editing && !printFailed ? <PrintPages makeDoc={exportDoc} mode={showScheme ? "scheme" : "paper"} version={doc.paper} headerKey={JSON.stringify(header)} onFail={() => setPrintFailed(true)} /> :
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure}
-                onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange}
-                onShare={online ? (si, qi) => { if (!user) { setLoginWhy("Sign in to share your questions. Your points stay in your account."); setLoginOpen(true); return; } setShareAt({ si, qi }); } : undefined} />
-              </div>}
-              {doc.paper.sections.some((x) => x.questions.length) && <button className="btn add-question" onClick={() => setAddOpen("bank")}>+ Add a question</button>}
+                onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange} />}
               <div className="toolbar bottom">
                   <div className="tool-row action-bar">
                     <div className="dl-wrap">
@@ -1356,12 +1267,12 @@ export default function Generator() {
                         </div>
                       </>}
                     </div>
-                    <button className="btn wa" onClick={() => sharePdf()} disabled={!!busy}><Icon name="share" size={17} />{busy === "share" ? "…" : "WhatsApp"}</button>
-                    <button className="btn primary" onClick={() => goOnline()} disabled={!!busy}><Icon name="globe" size={17} />{busy === "publish" ? "…" : <>Test<span className="wide-only"> online</span></>}</button>
-                    {SCAN_ON && <button className="btn" onClick={() => markScripts()} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark scripts"}</button>}
+                    <button className="btn wa" onClick={sharePdf} disabled={!!busy}><Icon name="share" size={17} />{busy === "share" ? "…" : "WhatsApp"}</button>
+                    <button className="btn primary" onClick={goOnline} disabled={!!busy}><Icon name="globe" size={17} />{busy === "publish" ? "…" : <>Test<span className="wide-only"> online</span></>}</button>
+                    {SCAN_ON && <button className="btn" onClick={markScripts} disabled={!!busy}>{busy === "scan" ? "…" : "📷 Mark scripts"}</button>}
                   </div>
               </div>
-              {!doc.paper.built && <div className="regen-bottom">{regenButton}</div>}
+              <div className="regen-bottom">{regenButton}</div>
               <p className="muted center">Total {totalMarks(doc.paper)} marks · Always review AI-generated questions before use.</p>
             </>
           )}
@@ -1371,10 +1282,7 @@ export default function Generator() {
 
       {drawer && <PapersDrawer user={user} online={online} onSignOut={() => { setDrawer(false); supabase().auth.signOut(); }} onClose={() => setDrawer(false)} onOpen={openDoc} onSignIn={() => { setDrawer(false); setLoginOpen(true); }} />}
       {loginOpen && <Login why={loginWhy} onClose={(sent) => { if (!sent) prefs("wantBundle", null); setLoginOpen(false); setLoginWhy(""); }} />}
-      {payOpen && <PayBox key={payOpen.at || 0} start={payOpen} user={user} onSignIn={() => { prefs("wantBundle", { at: Date.now(), price: payOpen.price, bundle: payOpen.bundle }); setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} what={doc?.paper ? `${gradeName(doc.config?.grade)} · ${areaLabel(doc.config || {})} · ${totalMarks(doc.paper)} marks` : `${gradeName(cfg.grade)} · ${areaLabel(cfg)} · ${plannedTotal} marks`} onClose={() => setPayOpen(false)} onPaid={() => { const was = payOpen; const run = pendingPrint.current; pendingPrint.current = null; if (run) run(); else flash("Paid. Tap Download to print your paper."); setTimeout(() => setPayOpen((o) => (o === was ? false : o)), 1800); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
-      {addOpen && doc?.paper && <AddQuestion key={addOpen} start={addOpen} config={doc.config} paper={doc.paper} onAdd={addQuestions} onBlank={addBlank} onClose={() => setAddOpen("")} />}
-      {shareAt && doc?.paper?.sections[shareAt.si]?.questions[shareAt.qi] && <ShareBox config={doc.config} question={doc.paper.sections[shareAt.si].questions[shareAt.qi]} onClose={() => setShareAt(null)}
-        onShared={(meta) => { const next = structuredClone(doc.paper); Object.assign(next.sections[shareAt.si].questions[shareAt.qi].meta, meta); changePaper(next); }} />}
+      {payOpen && <PayBox key={payOpen.at || 0} start={payOpen} user={user} onSignIn={() => { prefs("wantBundle", { at: Date.now(), price: payOpen.price, bundle: payOpen.bundle }); setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} what={`${gradeName(cfg.grade)} · ${areaLabel(cfg)} · ${plannedTotal} marks`} onClose={() => setPayOpen(false)} onPaid={() => { const was = payOpen; generate(); setTimeout(() => setPayOpen((o) => (o === was ? false : o)), 1800); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {part && (
         <div className="set-shade" onClick={() => setPart(null)}>
@@ -1430,7 +1338,6 @@ const SOURCES = [
   { id: "paper", label: "Past paper", hint: "Same layout, new questions", icon: "paper" },
 ];
 const KINDS = [
-  { id: "build", label: "Build it myself", hint: "Add questions one by one: from the question bank, from AI, or your own", icon: "edit" },
   { id: "strands", label: "My own test", hint: "On the sub-strands you have taught", icon: "book" },
   { id: "full", label: "Full paper", hint: "Set out like the national paper", icon: "paper" },
   { id: "like", label: "A paper like my past paper", hint: "Snap a past paper: same layout, new questions", icon: "notes" },
@@ -1757,7 +1664,6 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
         )}
         <h3>On this device</h3>
         {local.length === 0 ? <p className="muted">No papers yet.</p> : <ul className="paper-list">{local.map((d) => row(d, d.localId, true))}</ul>}
-        {user && <PointsBox />}
         {owner && <a className="btn smp-link" href={`${BASE}/samples`}>Sample papers <small>owner only</small></a>}
         {user && <div className="drawer-foot"><span>Signed in as <b>{user.email}</b></span><button className="btn ghost" onClick={onSignOut}>Sign out</button></div>}
       </aside>
@@ -1782,72 +1688,6 @@ const ShieldIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" strokeLinecap="round" /></svg>
 );
 const masked = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 9 ? `${d.slice(0, 4)} ••• ${d.slice(-3)}` : p; };
-
-// Sharing one of the teacher's own questions into the question bank (app/api/share). They pick its sub-strand
-// and tick that they wrote it themselves; the question is checked before it joins the bank.
-function ShareBox({ config, question, onClose, onShared }) {
-  const strands = strandsFor(config.learningArea, config.grade);
-  const [sub, setSub] = useState(question.meta?.subStrand && strands.some((s) => s.subStrands.includes(question.meta.subStrand)) ? question.meta.subStrand : "");
-  const [own, setOwn] = useState(false);
-  const [state, setState] = useState({ busy: false, error: "", done: false });
-  async function share() {
-    setState({ busy: true, error: "", done: false });
-    try {
-      const strand = strands.find((s) => s.subStrands.includes(sub))?.strand || "";
-      await api("/api/share", { method: "POST", body: { config, own, question: { ...question, meta: { ...(question.meta || {}), strand, subStrand: sub } } } });
-      onShared({ shared: true, strand, subStrand: sub });
-      setState({ busy: false, error: "", done: true });
-    } catch (e) { setState({ busy: false, error: e.message, done: false }); }
-  }
-  return (
-    <div className="set-shade" onClick={state.busy ? undefined : onClose}>
-      <div className="set-panel share-box" role="dialog" aria-modal="true" aria-label="Share your question" onClick={(e) => e.stopPropagation()}>
-        <div className="set-head"><b>Share your question</b>{!state.busy && <button className="btn" onClick={onClose}>Close</button>}</div>
-        <div className="set-body">
-          {state.done ? <>
-            <p className="aq-msg">✓ Shared. Thank you!</p>
-            <p>Other teachers can now find your question in the question bank. You get 1 point each time another teacher prints a paper with it. 20 points give you a free paper.</p>
-            <button className="btn primary" onClick={onClose}>Done</button>
-          </> : <>
-            <p className="muted">Other teachers will find it in the question bank, under its sub-strand. You get 1 point each time another teacher prints a paper with it.</p>
-            <label className="aq-field">Sub-strand
-              <select value={sub} onChange={(e) => setSub(e.target.value)}>
-                <option value="">Pick the sub-strand</option>
-                {strands.map((s) => <optgroup key={s.strand} label={s.strand}>{s.subStrands.map((x) => <option key={x} value={x}>{x}</option>)}</optgroup>)}
-              </select>
-            </label>
-            <label className="check share-own"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} /> I wrote this question myself. It is not copied from a national paper, a book or another teacher's paper.</label>
-            {state.error && <p className="error">{state.error}</p>}
-            <button className="btn primary" onClick={share} disabled={!sub || !own || state.busy}>{state.busy ? <><span className="spin" /> Checking your question…</> : "Share question"}</button>
-          </>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Points for shared questions, in My papers (signed in only).
-function PointsBox() {
-  const [p, setP] = useState(null);
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { api("/api/points").then(setP).catch(() => {}); }, []);
-  if (!p) return null;
-  async function getPaper() {
-    setBusy(true);
-    try { setP(await api("/api/points", { method: "POST" })); setMsg("A free paper was added to your account. It is used the next time you print a new paper."); }
-    catch (e) { setMsg(e.message); }
-    finally { setBusy(false); }
-  }
-  return (
-    <div className="points-box">
-      <p><b>⭐ {p.points} point{p.points === 1 ? "" : "s"}</b> <small>· {p.shared} question{p.shared === 1 ? "" : "s"} shared</small></p>
-      <p className="muted">Share your own questions from Edit. You get 1 point each time another teacher prints a paper with one. {p.perPaper} points give you a free paper{p.freeThisMonth < 3 ? ` (${p.freeThisMonth} more this month)` : ""}.</p>
-      {p.canRedeem && <button className="btn primary" onClick={getPaper} disabled={busy}>{busy ? "…" : `Get a free paper (${p.perPaper} points)`}</button>}
-      {msg && <p className="aq-msg">{msg}</p>}
-    </div>
-  );
-}
 
 function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
   const [info, setInfo] = useState(start?.price ? start : null); // { on, price, bundle }
@@ -1888,7 +1728,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
   // Asks how the payment went until the answer comes or time runs out ("late": no answer yet).
   async function waitFor(id, ms, gone) {
     // The M-Pesa prompt expires after about a minute, so the page waits 90 seconds at most.
-    // The server holds each check until the answer comes (up to 20 seconds), so the paper is ready at once.
+    // The server holds each check until the answer comes (up to 20 seconds), so the paper starts at once.
     const until = Date.now() + ms;
     while (!gone() && Date.now() < until) {
       const wait = Math.max(1, Math.min(20, Math.round((until - Date.now()) / 1000)));
@@ -1934,7 +1774,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
             : !info.on ? (
               <>
                 <p>Paying by M-Pesa is coming soon. You will type your M-Pesa number here, enter your PIN on your phone, and your paper will be ready.</p>
-                {!start?.print && <button className="pay-cta" onClick={onSample}>See a sample of this paper</button>}
+                <button className="pay-cta" onClick={onSample}>See a sample of this paper</button>
               </>
             ) : step === "waiting" ? (
               <div className="pay-center">
@@ -1947,7 +1787,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
                 <ol className="pay-steps">
                   <li className="done"><i>✓</i>Prompt sent</li>
                   <li className="now"><i /><span><b>Enter your PIN</b><small>Keep this page open</small></span></li>
-                  <li className="next"><i />Your paper is ready to print</li>
+                  <li className="next"><i />Your paper starts</li>
                 </ol>
                 {canLeave && <button className="linkbtn pay-again" onClick={backToForm}>Didn't get the prompt? Try again</button>}
               </div>
@@ -1955,7 +1795,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
               <div className="pay-center">
                 <div className="pay-done" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div>
                 <p className="pay-title">Paid. Thank you!</p>
-                <p className="pay-msg">Getting your paper ready…</p>
+                <p className="pay-msg">Setting your paper now…</p>
                 <div className="pay-bar"><i /></div>
                 <dl className="pay-rec">
                   <div><dt>Amount</dt><dd>KES {amount}</dd></div>
@@ -1976,7 +1816,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
                   <p className="pay-tip">Keep your phone on, with network, and check you have enough money in <span className="nowrap">M-Pesa</span>.</p>
                 </> : <>
                   <p className="pay-msg">We have not heard back from M-Pesa yet.</p>
-                  <p className="pay-tip"><b>If you entered your PIN, do not pay again.</b> When the M-Pesa message comes, tap "Check again", or tap Download again later on this phone: your payment is not lost.</p>
+                  <p className="pay-tip"><b>If you entered your PIN, do not pay again.</b> When the M-Pesa message comes, tap "Check again", or tap "Make my paper" later on this phone: your paper is waiting.</p>
                   <button className="pay-cta" onClick={checkAgain}>Check again ↻</button>
                   <button className="pay-btn2" onClick={pay}>I did not enter my PIN: send a new prompt</button>
                 </>}
@@ -2011,8 +1851,8 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
                 <button className="pay-cta" onClick={pay} disabled={step === "sending" || !ready}>
                   {step === "sending" ? <><span className="spin" /> Sending the prompt…</> : <>Pay KES {amount} <span aria-hidden="true">→</span></>}
                 </button>
-                <p className="pay-trust"><ShieldIcon /><span>{plan === "bundle" ? `This paper now. The other ${bundle.papers - 1} wait in your account.` : "You confirm with your own M-Pesa PIN. You pay once for this paper: you can print it again for free."}</span></p>
-                {!start?.print && <button className="linkbtn pay-sample" onClick={onSample}>See a sample first</button>}
+                <p className="pay-trust"><ShieldIcon /><span>{plan === "bundle" ? `This paper is made now. The other ${bundle.papers - 1} wait in your account.` : "You confirm with your own M-Pesa PIN. If your paper fails, you can make it again for free."}</span></p>
+                <button className="linkbtn pay-sample" onClick={onSample}>See a sample first</button>
               </>
             )}
         </div>

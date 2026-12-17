@@ -24,11 +24,9 @@ export default function Terms() {
 
       <h2>Paying for papers</h2>
       <ul>
-        <li>You can look at sample papers for free. You can build and edit your own paper for free. You pay for a paper when you first print, download, share or put it online.</li>
-        <li>After you pay, you can print the same paper again for free. You can also add or swap up to 10 questions. If you change more than 10, it counts as a new paper.</li>
-        <li>You can make up to 3 whole papers with AI each day for free, to read and edit. Adding questions one by one has no such limit.</li>
+        <li>You can look at sample papers for free. Setting your own papers is paid.</li>
         <li>You pay by M-Pesa. The price in Kenya shillings is shown before you pay. You confirm the payment with your M-Pesa PIN on your own phone.</li>
-        <li>You can pay for one paper without signing in. It is kept on the phone or computer you paid on (and on your account too, if you are signed in). Print it on the same phone or computer.</li>
+        <li>You can pay for one paper without signing in. It is kept on the phone or computer you paid on (and on your account too, if you are signed in). Set it on the same phone or computer.</li>
         <li>To buy 5 papers at once, sign in first. The papers are kept on your account, so you can use them on any phone or computer.</li>
         <li>Putting a test online for learners needs sign-in, so their results stay in your account.</li>
         <li>Prices may change. A change never affects papers you have already paid for.</li>
@@ -36,8 +34,8 @@ export default function Terms() {
 
       <h2>If something goes wrong (refunds)</h2>
       <ul>
-        <li><b>A paper is only counted when you first print, download or share it.</b> If that fails, try again: you do not pay twice for the same paper.</li>
-        <li>Once a paper has been printed or downloaded, it counts as used, and we do not give the money back.</li>
+        <li><b>A paper is only counted once it is made.</b> If setting a paper fails, nothing is used up. Try again until your paper is made.</li>
+        <li>Once a paper has been made, it counts as used, and we do not give the money back.</li>
         <li>If you paid by M-Pesa but the papers did not appear in your account, contact us with your M-Pesa message (the code at the start). We will check and add your papers.</li>
       </ul>
 
