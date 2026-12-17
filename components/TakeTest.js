@@ -22,6 +22,10 @@ export default function TakeTest({ id }) {
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const submitted = useRef(false);
+  // When time is up and the answers could not be sent (no internet), they are sent again every 10 seconds.
+  const retry = useRef(null);
+  const [retrying, setRetrying] = useState(false);
+  useEffect(() => () => clearTimeout(retry.current), []);
   const store = `cbe_take_${id}`;
 
   useEffect(() => {
@@ -34,7 +38,7 @@ export default function TakeTest({ id }) {
 
   useEffect(() => {
     if (!started || left === null || result) return;
-    if (left <= 0) { submit(true); return; }
+    if (left <= 0) { if (!retry.current) submit(true); return; }
     const t = setTimeout(() => setLeft((l) => l - 1), 1000);
     return () => clearTimeout(t);
   }); // eslint-disable-line react-hooks/exhaustive-deps
@@ -68,11 +72,17 @@ export default function TakeTest({ id }) {
     setSending(true);
     try {
       const r = await api("/api/submit", { method: "POST", body: { id, learnerName: name, admNo: adm, answers } });
+      setRetrying(false);
       setResult(r);
       persist({ result: r });
     } catch (e) {
       submitted.current = false;
-      alert(e.message);
+      // No answer from the server at all: the internet dropped. The answers are still saved on this phone.
+      const offline = !e.data;
+      if (auto) {
+        setRetrying(true);
+        retry.current = setTimeout(() => { retry.current = null; submit(true); }, 10_000);
+      } else alert(offline ? "Your answers did not send. Check your internet and tap Submit again. Your answers are saved on this phone." : e.message);
     } finally {
       setSending(false);
     }
@@ -163,6 +173,7 @@ export default function TakeTest({ id }) {
                 ))}
               </section>
             ))}
+            {retrying && <p className="make-wait">Time is up. Your answers are saved on this phone and will send when the internet is back. Keep this page open.</p>}
             <button className="btn primary big" onClick={() => submit(false)} disabled={sending}>{sending ? "Marking…" : "Submit answers"}</button>
           </>
         )}
