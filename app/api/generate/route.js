@@ -1,10 +1,9 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
 import { saveReport } from "@/lib/saveReport";
 import { hasSample, keepSample } from "@/lib/library";
-import { aiBusy, checkRateLimit, db, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
+import { aiBusy, checkRateLimit, db, deviceCookie, deviceOf, draftCap, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
 import { cleanTicket, keepReady, takeReady } from "@/lib/ready";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
-import { BUNDLE, PRICE, papersLeft, payOn, payer, takePaper } from "@/lib/payments";
 
 export const maxDuration = 300;
 
@@ -74,44 +73,34 @@ export async function POST(req) {
 
     const device = deviceOf(req);
     const withDevice = (res) => { if (device.fresh) res.headers.append("set-cookie", deviceCookie(device)); return res; };
-    // Setting a paper is paid (lib/payments.js): one paper is taken before setting starts, and given back if it fails.
+    // The hub (Dec 2026): a whole paper is a free draft the teacher reads and edits; it is paid when it is first
+    // printed (app/api/print). Whole drafts cost us the most, so each teacher gets DRAFT_LIMIT a day (default 3).
     const paid = !isOwner(user) && process.env.OPEN_SETTING !== "1";
-    let giveBack = null;
-    if (paid) {
-      if (!payOn()) return withDevice(json({ error: "Setting your own paper is paid. Payment by M-Pesa is coming soon. For now, see a sample paper for your class.", pay: true }, 402));
-      // A new device has no payments of its own, but a signed-in teacher's papers belong to the account too.
-      giveBack = device.fresh && !user ? null : await takePaper(payer(user, device));
-      if (!giveBack) return withDevice(json({ error: `One paper costs KES ${PRICE}. Pay by M-Pesa to set it.`, pay: true, price: PRICE, bundle: BUNDLE }, 402));
+    const drafts = paid ? await draftCap(req, user, device) : null;
+    if (drafts && !drafts.ok) return withDevice(json({ error: drafts.error, limit: true }, 429));
+    const rl = paid ? { ok: true, log: async () => {} } : await checkRateLimit(req, user, device);
+    if (!rl.ok) {
+      return withDevice(json({ error: rl.daily
+        ? `You have reached today's free limit of ${rl.limit} papers. Please try again tomorrow.`
+        : `You have used your ${rl.limit} free papers for this year. Buying more papers is coming soon.`, limit: true }, 429));
     }
-    let paper, rl;
-    try {
-      rl = paid ? { ok: true, log: async () => {} } : await checkRateLimit(req, user, device);
-      if (!rl.ok) {
-        return withDevice(json({ error: rl.daily
-          ? `You have reached today's free limit of ${rl.limit} papers. Please try again tomorrow.`
-          : `You have used your ${rl.limit} free papers for this year. Buying more papers is coming soon.`, limit: true }, 429));
-      }
-      // The owner's first paper from the curriculum for a class becomes its free sample paper (read only).
-      const fromCurriculum = !notes && !model && (config.source || "curriculum") === "curriculum" && !String(config.customTopics || "").trim();
-      const sample = isOwner(user) && fromCurriculum && !(await hasSample(config));
-      paper = await generatePaper(config, { notes, model, userId: user?.id, sample, recent: sample ? [] : recent });
-      if (sample) await keepSample(config, paper).catch(() => {});
-    } catch (e) {
-      // Setting failed: the paid paper is given back, so the teacher can try again.
-      if (giveBack) await giveBack().catch((x) => console.error("payments: give back failed", x.message));
-      throw e;
-    }
+    // The owner's first paper from the curriculum for a class becomes its free sample paper (read only).
+    const fromCurriculum = !notes && !model && (config.source || "curriculum") === "curriculum" && !String(config.customTopics || "").trim();
+    const sample = isOwner(user) && fromCurriculum && !(await hasSample(config));
+    const paper = await generatePaper(config, { notes, model, userId: user?.id, sample, recent: sample ? [] : recent });
+    if (sample) await keepSample(config, paper).catch(() => {});
     // Counted only once the paper is made: a paper that fails does not use up a free paper.
     await rl.log().catch((e) => console.error("free papers: log failed", e.message));
-    // Paid papers still left (from a 5-paper bundle), so the teacher knows.
-    const paidLeft = giveBack ? await papersLeft(payer(user, device)).catch(() => null) : null;
-    const answer = { paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}), ...(paidLeft ? { paidLeft } : {}) };
+    if (drafts) await drafts.log().catch(() => {});
+    // A hub paper (lib/paper.js paidInfo): free to read and edit, paid when it is first printed.
+    paper.v = 2;
+    const answer = { paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}) };
     // Kept for a day, in case the phone lost its internet while it waited (GET below gives it back).
     await keepReady(db(), cleanTicket(rawTicket), answer).catch(() => {});
     return withDevice(json(answer));
   } catch (e) {
     console.error(e);
-    // Too many papers at once: the page waits about a minute and tries again (a paid paper was given back above).
+    // Too many papers at once: the page waits about a minute and tries again.
     if (aiBusy(e)) {
       console.log(JSON.stringify({ event: "ai_busy", status: e.status }));
       return json({ error: "Many teachers are setting papers right now. Please wait a minute.", busy: true }, 503);

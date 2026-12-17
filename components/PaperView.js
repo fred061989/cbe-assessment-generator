@@ -12,6 +12,9 @@ import { gradeName } from "@/lib/grades";
 import { levelKey } from "@/lib/rubric";
 import { CHANGE_CHOICES, REPORT_REASONS } from "@/lib/reports";
 
+// Where a question came from, shown in Edit on a paper the teacher builds.
+const FROM = { bank: "From the bank", ai: "Written by AI", mine: "My own" };
+
 export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload, onReport, changesLeft, undoKey, onUndo }) {
   const sections = numbered(paper);
   const total = totalMarks(paper);
@@ -134,8 +137,9 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   <AskBox key={`ask-${key}-${editing ? "e" : "s"}`} editing={editing} opened={askKey === key} onClose={() => setAskKey("")} busy={busyKey === key} changesLeft={changesLeft}
                     onChangeIt={(ask) => onRegenerate(si, qi, ask)} onReport={(r) => onReport(si, qi, r)} />
                 )}
-                {(editing || showScheme) && q.meta?.subStrand && (
+                {(editing || showScheme) && (q.meta?.subStrand || (editing && FROM[q.meta?.from])) && (
                   <div className="tags">
+                    {editing && FROM[q.meta?.from] && <span className={`from from-${q.meta.from}`}>{FROM[q.meta.from]}</span>}
                     {[q.meta.subStrand, q.meta.bloom, q.meta.competency, q.meta.difficulty].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
                   </div>
                 )}
