@@ -10,10 +10,12 @@ import PassageLead from "./PassageLead";
 import Figure, { AnswerSpace } from "./Figure";
 import { gradeName } from "@/lib/grades";
 import { levelKey } from "@/lib/rubric";
+import { CHANGE_CHOICES, REPORT_REASONS } from "@/lib/reports";
 
-export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload }) {
+export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload, onReport, changesLeft, undoKey, onUndo }) {
   const sections = numbered(paper);
   const total = totalMarks(paper);
+  const [askKey, setAskKey] = useState(""); // the question whose "Change it" box is open in Edit
 
   const update = (si, qi, patch) => {
     const next = structuredClone(paper);
@@ -129,6 +131,13 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   </>
                 )}
                 <CheckNote check={q.check} open={editing || showScheme} />
+                {undoKey === key && (editing || showScheme) && (
+                  <div className="check-note fixed">Changed as you asked. <button className="link-btn" onClick={onUndo}>Undo</button></div>
+                )}
+                {onReport && (editing || showScheme) && (
+                  <AskBox key={`ask-${key}-${editing ? "e" : "s"}`} editing={editing} opened={askKey === key} onClose={() => setAskKey("")} busy={busyKey === key} changesLeft={changesLeft}
+                    onChangeIt={(ask) => onRegenerate(si, qi, ask)} onReport={(r) => onReport(si, qi, r)} />
+                )}
                 {(editing || showScheme) && q.meta?.subStrand && (
                   <div className="tags">
                     {[q.meta.subStrand, q.meta.bloom, q.meta.competency, q.meta.difficulty].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
@@ -138,6 +147,7 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                 {editing && (
                   <div className="q-tools">
                     <button className="btn sm" onClick={() => onRegenerate(si, qi)} disabled={busyKey === key}>{busyKey === key ? "Rewriting…" : "↻ New question"}</button>
+                    {onReport && <button className="btn sm primary" onClick={() => setAskKey(askKey === key ? "" : key)} disabled={busyKey === key}>✎ Change it</button>}
                     <button className="btn sm ghost" onClick={() => move(si, qi, -1)} aria-label="Move up">↑</button>
                     <button className="btn sm ghost" onClick={() => move(si, qi, 1)} aria-label="Move down">↓</button>
                     <button className="btn sm danger" onClick={() => remove(si, qi)}>Delete</button>
@@ -154,6 +164,60 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
           )}
         </section>
       ))}
+    </div>
+  );
+}
+
+// "Change it" (in Edit) and "Report a mistake" (with the marking scheme). Teacher's screen only, never printed.
+// In Edit the box opens from the "Change it" button; with the scheme, from the "Report a mistake" link.
+function AskBox({ editing, opened, onClose, busy, changesLeft, onChangeIt, onReport }) {
+  const [own, setOwn] = useState(""); // with the scheme: "", "report", "sent" or "change"
+  const mode = editing ? (opened ? "change" : "") : own;
+  const setMode = (m) => { if (editing) { if (!m) onClose(); } else setOwn(m); };
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+  const none = changesLeft !== undefined && changesLeft <= 0;
+  const open = (m) => { setMode(m); setReason(""); setNote(""); };
+  const change = async () => {
+    if (!reason && !note.trim()) return;
+    const ask = { reason, note: note.trim() };
+    setMode(""); setReason(""); setNote("");
+    await onChangeIt(ask);
+  };
+  const send = async () => {
+    if (!reason) return;
+    setSending(true);
+    const ok = await onReport({ reason, note: note.trim() });
+    setSending(false);
+    if (ok) setMode("sent");
+  };
+  const choices = mode === "change" ? CHANGE_CHOICES : REPORT_REASONS;
+  return (
+    <div className="ask">
+      {!editing && !mode && <button className="link-btn muted" onClick={() => open("report")}>⚑ Report a mistake</button>}
+      {(mode === "change" || mode === "report") && (
+        <div className="ask-box">
+          <b>{mode === "change" ? "How should this question change?" : "What is wrong with this question?"}</b>
+          <div className="chips">
+            {choices.map((c) => <button key={c} type="button" className={`chip ${reason === c ? "on" : ""}`} onClick={() => setReason(reason === c ? "" : c)}>{c}</button>)}
+          </div>
+          <textarea rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)}
+            placeholder={mode === "change" ? "Or say it in your own words, for example: use a farming story." : "Tell us more (you can leave this empty)"} />
+          <div className="q-tools">
+            {mode === "change"
+              ? <button className="btn sm primary" onClick={change} disabled={busy || none || (!reason && !note.trim())}>Change it</button>
+              : <button className="btn sm primary" onClick={send} disabled={sending || !reason}>{sending ? "Sending…" : "Send"}</button>}
+            <button className="btn sm ghost" onClick={() => setMode("")}>Cancel</button>
+          </div>
+          {mode === "change" && <p className="muted">{none ? "You have used all the changes for this paper." : `Same grade and topic.${changesLeft !== undefined ? ` ${changesLeft} change${changesLeft === 1 ? "" : "s"} left on this paper.` : ""}`}</p>}
+        </div>
+      )}
+      {mode === "sent" && (
+        <div className="check-note fixed">Thank you. We will look at it and use it to make better papers.{" "}
+          {!none && <button className="link-btn" onClick={() => open("change")}>✎ Change this question</button>}
+        </div>
+      )}
     </div>
   );
 }

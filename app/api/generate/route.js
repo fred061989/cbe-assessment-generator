@@ -1,4 +1,5 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
+import { saveReport } from "@/lib/saveReport";
 import { hasSample, keepSample } from "@/lib/library";
 import { aiBusy, checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
@@ -30,7 +31,7 @@ function readNotes(notes) {
 
 export async function POST(req) {
   try {
-    const { config, regenerate, analyze, notes: rawNotes, model: rawModel, recent: rawRecent } = await req.json();
+    const { config, regenerate, ask, analyze, notes: rawNotes, model: rawModel, recent: rawRecent } = await req.json();
     // The questions of the teacher's last papers for this class (from their device), so the new paper is different.
     const recent = (Array.isArray(rawRecent) ? rawRecent : []).slice(0, 150).map((r) => ({
       s: String(r?.s || "").slice(0, 120), t: String(r?.t || "").replace(/\s+/g, " ").slice(0, 150),
@@ -63,8 +64,10 @@ export async function POST(req) {
     if (regenerate) {
       const cap = await questionCap(req, user);
       if (!cap.ok) return json({ error: "You have remade many questions today. Please try again tomorrow." }, 429);
-      const question = await regenerateQuestion(config, regenerate, { notes, model });
+      // Change it: the teacher's wish goes with the question (and is saved, without the teacher's details).
+      const question = await regenerateQuestion(config, regenerate, { notes, model, ask });
       await cap.log().catch(() => {});
+      if (ask) await saveReport({ kind: "change", reason: ask.reason, note: ask.note, config, question: regenerate }).catch(() => {});
       return json({ question });
     }
 

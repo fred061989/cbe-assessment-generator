@@ -17,6 +17,9 @@ const Camera = dynamic(() => import("./Camera"), { ssr: false });
 
 const thisYear = new Date().getFullYear();
 
+// "New question" and "Change it" together, per paper.
+const MAX_CHANGES = 10;
+
 const DEFAULT_CFG = {
   grade: 7, learningArea: "English", includeGrades: [7], topics: [], customTopics: "",
   difficulty: "balanced", competencies: [], values: [], useBlooms: false, blooms: [],
@@ -58,6 +61,7 @@ export default function Generator() {
   const [showScheme, setShowScheme] = useState(false);
   const [exportMode, setExportMode] = useState("both");
   const [busyKey, setBusyKey] = useState("");
+  const [undo, setUndo] = useState(null); // the question before the last "Change it", for Undo
   const [busy, setBusy] = useState("");
   // After a paper is made (or opened) it gets the whole screen; "Back to settings" or the phone's back button
   // shows the steps again, and "View paper" returns to it (Fredrick, Dec 2026: the page was too busy).
@@ -665,7 +669,10 @@ export default function Generator() {
     keepLocal(d);
   }
 
-  async function regenerate(si, qi) {
+  // "New question" and "Change it" share a limit per paper, so one paper can't cost too much.
+  const changesLeft = doc?.paper ? Math.max(0, MAX_CHANGES - (doc.paper.changes || 0)) : MAX_CHANGES;
+  async function regenerate(si, qi, ask) {
+    if (changesLeft <= 0) return flash(`You have used the ${MAX_CHANGES} changes for this paper. You can still edit the words yourself.`);
     setBusyKey(`${si}-${qi}`);
     try {
       const sec = doc.paper.sections[si], old = sec.questions[qi];
@@ -673,17 +680,41 @@ export default function Generator() {
       const ps = old.passageId && sec.passages?.[old.passageId];
       let blank = 0;
       if (ps) { let k = qi; while (k > 0 && sec.questions[k - 1].passageId === old.passageId) k--; blank = qi - k + 1; }
-      const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old };
+      const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old, ...(ask ? { ask } : {}) };
       if (doc.fromNotes && notesFilled(notes)) body.notes = notesPayload(notes);
       if (doc.fromPaper && notesFilled(model)) body.model = notesPayload(model);
       const { question } = await api("/api/generate", { method: "POST", body });
       const next = structuredClone(doc.paper);
       next.sections[si].questions[qi] = old.or ? { ...question, or: true } : question;
+      next.changes = (next.changes || 0) + 1;
       changePaper(next);
+      if (ask) setUndo({ key: `${si}-${qi}`, si, qi, old });
+      else setUndo(null);
     } catch (e) {
       flash(e.message);
     } finally {
       setBusyKey("");
+    }
+  }
+
+  function undoChange() {
+    if (!undo) return;
+    const next = structuredClone(doc.paper);
+    next.sections[undo.si].questions[undo.qi] = undo.old;
+    changePaper(next);
+    setUndo(null);
+  }
+
+  // "Report a mistake": sent without the teacher's details. Returns true once it is sent.
+  async function report(si, qi, r) {
+    try {
+      const sec = doc.paper.sections[si], q = sec.questions[qi];
+      const ps = q.passageId && sec.passages?.[q.passageId];
+      await api("/api/report", { method: "POST", body: { config: doc.config, question: ps ? { ...q, passage: ps } : q, ...r } });
+      return true;
+    } catch (e) {
+      flash(e.message);
+      return false;
     }
   }
 
@@ -1141,7 +1172,8 @@ export default function Generator() {
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
               <CheckSummary paper={doc.paper} />
-              <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure} />
+              <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure}
+                onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange} />
               <div className="toolbar bottom">
                   <div className="tool-row action-bar">
                     <div className="dl-wrap">

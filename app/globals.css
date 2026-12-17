@@ -1558,3 +1558,14 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
   .form .flip:has(> .make-bar) > * { flex-shrink: 0; }
   .form .flip > .make-bar { margin-top: auto; }
 }
+
+/* "Change it" and "Report a mistake" (teacher's screen only, never printed) */
+.ask { font-family: system-ui, sans-serif; margin: 6px 0 0 30px; }
+.ask-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; font-size: 13.5px; margin-top: 8px; }
+.ask-box > b { display: block; margin-bottom: 8px; }
+.ask-box .chips { margin-bottom: 10px; }
+.ask-box textarea { font-size: 13.5px; }
+.ask-box .muted { margin: 8px 0 0; }
+.ask .link-btn, .check-note .link-btn { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; color: var(--green); }
+.ask .link-btn.muted { color: var(--muted); }
+@media print { .ask { display: none; } }

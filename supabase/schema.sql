@@ -140,3 +140,20 @@ create table if not exists public.payments (
 create index if not exists payments_user_idx on public.payments (user_id, status);
 create index if not exists payments_device_idx on public.payments (device, status);
 alter table public.payments enable row level security;
+
+-- What teachers report or ask to change on a question (lib/reports.js). kind: 'report' (a mistake, from the
+-- marking scheme) or 'change' (Change it, in Edit). No teacher name, phone or email is kept. Only the server
+-- reads and writes this table; Fredrick reads it in the Supabase table editor.
+create table if not exists public.question_reports (
+  id          uuid primary key default gen_random_uuid(),
+  kind        text not null,
+  reason      text not null default '',
+  note        text not null default '',
+  area        text not null default '',
+  grade       text not null default '',
+  sub_strand  text not null default '',
+  question    jsonb,
+  created_at  timestamptz not null default now()
+);
+create index if not exists question_reports_idx on public.question_reports (kind, created_at desc);
+alter table public.question_reports enable row level security;
