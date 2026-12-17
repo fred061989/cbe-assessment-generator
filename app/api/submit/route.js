@@ -20,13 +20,16 @@ export async function POST(req) {
   const { data: before } = await supa.from("submissions").select("answers, marks, score, total").eq("assessment_id", id).eq("learner_name", name).eq("adm_no", adm).gte("created_at", new Date(Date.now() - 30 * 60_000).toISOString()).order("created_at", { ascending: false }).limit(1);
   const last = before?.[0];
   if (last && sameAnswers(last.answers, text, images)) return reply(a, { marks: last.marks, score: last.score, total: last.total });
+  // The same learner sending a new set of answers (for example after "Next learner" on their own phone):
+  // kept, but marked as a second try so the teacher sees it.
+  const { count: tries } = await supa.from("submissions").select("id", { count: "exact", head: true }).eq("assessment_id", id).eq("learner_name", name).eq("adm_no", adm);
   const result = await markSubmission(a.paper, text, images);
   const stored = await storeImages(supa, id, images);
   const { error } = await supa.from("submissions").insert({
     assessment_id: id,
     learner_name: name,
     adm_no: adm,
-    answers: { ...text, ...stored },
+    answers: { ...text, ...stored, ...(tries ? { _try: tries + 1 } : {}) },
     marks: result.marks,
     score: result.score,
     total: result.total,
@@ -40,7 +43,7 @@ function sameAnswers(kept, text, images) {
   const k = kept || {};
   const drawn = Object.keys(k).filter((x) => k[x] && typeof k[x] === "object").sort().join(",");
   if (drawn !== Object.keys(images || {}).sort().join(",")) return false;
-  const keys = new Set([...Object.keys(k).filter((x) => typeof k[x] !== "object"), ...Object.keys(text || {})]);
+  const keys = new Set([...Object.keys(k).filter((x) => typeof k[x] !== "object" && !x.startsWith("_")), ...Object.keys(text || {})]);
   for (const x of keys) if (String(k[x] ?? "") !== String(text?.[x] ?? "")) return false;
   return true;
 }

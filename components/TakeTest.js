@@ -65,6 +65,17 @@ export default function TakeTest({ id }) {
     setLeft(minutes * 60);
   }
 
+  // A shared phone or computer (a class, a lab): the next learner starts afresh. The finished learner's
+  // name, answers and result are cleared from this device; their answers are already with the teacher.
+  function nextLearner() {
+    if (!confirm("Clear this learner's work from this phone so the next learner can start?")) return;
+    try { localStorage.removeItem(store); } catch {}
+    clearTimeout(retry.current);
+    retry.current = null;
+    submitted.current = false;
+    setResult(null); setRetrying(false); setName(""); setAdm(""); setAnswers({}); setStarted(false); setLeft(null);
+  }
+
   async function submit(auto) {
     if (submitted.current) return;
     if (!auto && !confirm("Submit your answers now? You cannot change them afterwards.")) return;
@@ -118,6 +129,7 @@ export default function TakeTest({ id }) {
               </div>
             </>
           ) : <p>Your teacher will share your results.</p>}
+          <button className="btn" onClick={nextLearner}>Next learner on this phone</button>
         </div>
       </div>
     );

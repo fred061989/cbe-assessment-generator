@@ -103,7 +103,7 @@ export default function Results({ id, ownerKey, startScan }) {
               {[...subs].sort((x, y) => y.score - x.score).map((s, i) => (
                 <Fragment key={s.id}>
                   <tr onClick={() => setOpen(open === s.id ? null : s.id)} className="clickable">
-                    <td>{i + 1}</td><td>{s.learner_name}{s.answers?._scan && <span className="muted small" title="Marked from a printed script"> 📷</span>}</td><td>{s.adm_no}</td><td>{s.score}/{s.total}{pendingOf(s) > 0 && <span className="pending-tag">{pendingOf(s)} to mark</span>}</td><td>{Math.round((s.score / Math.max(1, s.total)) * 100)}%</td><td><LevelTag l={levelFor(s.score, s.total, h.grade)} /></td>
+                    <td>{i + 1}</td><td>{s.learner_name}{s.answers?._scan && <span className="muted small" title="Marked from a printed script"> 📷</span>}{s.answers?._try > 1 && <span className="pending-tag" title="This learner sent answers more than once">try {s.answers._try}</span>}</td><td>{s.adm_no}</td><td>{s.score}/{s.total}{pendingOf(s) > 0 && <span className="pending-tag">{pendingOf(s)} to mark</span>}</td><td>{Math.round((s.score / Math.max(1, s.total)) * 100)}%</td><td><LevelTag l={levelFor(s.score, s.total, h.grade)} /></td>
                   </tr>
                   {open === s.id && (
                     <tr><td colSpan={6}>
