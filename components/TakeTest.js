@@ -79,7 +79,12 @@ export default function TakeTest({ id }) {
       submitted.current = false;
       // No answer from the server at all: the internet dropped. The answers are still saved on this phone.
       const offline = !e.data;
-      if (auto) {
+      // The test was closed (or no name): trying again will not help, so say why and stop. Other errors retry.
+      if (auto && /closed|enter your name/i.test(e.message)) {
+        setRetrying(false);
+        retry.current = true;
+        alert(e.message);
+      } else if (auto) {
         setRetrying(true);
         retry.current = setTimeout(() => { retry.current = null; submit(true); }, 10_000);
       } else alert(offline ? "Your answers did not send. Check your internet and tap Submit again. Your answers are saved on this phone." : e.message);
