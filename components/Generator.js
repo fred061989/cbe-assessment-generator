@@ -1240,7 +1240,7 @@ export default function Generator() {
                   <button className={showScheme && !editing ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(true); }}>Marking scheme</button>
                   <button className={editing ? "on" : ""} onClick={() => setEditing(true)}>Edit</button>
                 </div>
-                {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
+                {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved.")).catch((e) => flash(e.message))}>Save changes to online copy</button>}
               </div>
               <CheckSummary paper={doc.paper} pages={phone && !editing && !printFailed} />
               {phone && !editing && !printFailed ? <PrintPages makeDoc={exportDoc} mode={showScheme ? "scheme" : "paper"} version={doc.paper} headerKey={JSON.stringify(header)} onFail={() => setPrintFailed(true)} /> :

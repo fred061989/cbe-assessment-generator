@@ -51,11 +51,17 @@ export async function POST(req) {
   if (body.online === true && !user) return json({ error: "Sign in first to put a test online.", signIn: true }, 401);
 
   if (body.id) {
-    const { data: existing } = await supa.from("assessments").select("owner_key, user_id").eq("id", body.id).maybeSingle();
+    const { data: existing } = await supa.from("assessments").select("owner_key, user_id, paper").eq("id", body.id).maybeSingle();
     if (!existing) return json({ error: "Not found" }, 404);
     const allowed = body.ownerKey === existing.owner_key || (user && user.id === existing.user_id);
     if (!allowed) return json({ error: "Not allowed" }, 403);
     if (user && !existing.user_id) row.user_id = user.id; // claim on sign-in
+    // Learners' answers are kept by question number and part. Once some have answered, adding, removing or
+    // moving questions would put their answers and marks against the wrong questions.
+    if (body.paper && shape(body.paper) !== shape(existing.paper)) {
+      const { count } = await supa.from("submissions").select("id", { count: "exact", head: true }).eq("assessment_id", body.id);
+      if (count) return json({ error: "Learners have already answered this test, so its questions cannot be added, removed or moved. You can still fix words and answers. To change the questions, make a new paper." }, 409);
+    }
     const { error } = await supa.from("assessments").update(row).eq("id", body.id);
     if (error) return json({ error: error.message }, 500);
     return json({ id: body.id, ownerKey: existing.owner_key });
@@ -66,4 +72,9 @@ export async function POST(req) {
   const { error } = await supa.from("assessments").insert({ ...row, id, owner_key: ownerKey, user_id: user?.id || null });
   if (error) return json({ error: error.message }, 500);
   return json({ id, ownerKey });
+}
+
+// The questions in order: their kind and number of parts.
+function shape(paper) {
+  return (paper?.sections || []).flatMap((s) => (s.questions || []).map((q) => `${q.type}:${q.parts?.length || 0}${q.or ? "|or" : ""}`)).join(",");
 }
