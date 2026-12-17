@@ -49,6 +49,6 @@ function reply(a, result) {
   if (!a.show_score) return json({ submitted: true });
   // Learners see right/wrong and feedback, but not the correct letters (so answers don't leak to classmates).
   // A drawing's first mark is for the teacher to check, so the learner sees only that it is waiting.
-  const marks = Object.fromEntries(Object.entries(result.marks).map(([k, m]) => [k, m.pending ? { awarded: 0, max: m.max, pending: true, feedback: "Your teacher will check this drawing." } : { awarded: m.awarded, max: m.max, feedback: m.feedback }]));
+  const marks = Object.fromEntries(Object.entries(result.marks).map(([k, m]) => [k, m.pending ? { awarded: 0, max: m.max, pending: true, feedback: "Your teacher will check this answer." } : { awarded: m.awarded, max: m.max, feedback: m.feedback }]));
   return json({ ...result, marks });
 }

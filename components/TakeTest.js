@@ -103,7 +103,7 @@ export default function TakeTest({ id }) {
             <>
               <div className="score">{result.score} / {result.total}</div>
               <p className="muted">{Math.round((result.score / Math.max(1, result.total)) * 100)}% · {(() => { const l = levelFor(result.score, result.total, h.grade); return `${l.code}: ${l.name}`; })()}</p>
-              {result.pending > 0 && <p className="notice">Your teacher will check your drawings and add up to {result.pending} more marks.</p>}
+              {result.pending > 0 && <p className="notice">Your teacher will check some of your answers and add up to {result.pending} more marks.</p>}
               <div className="feedback">
                 {Object.entries(result.marks).map(([k, m]) => (
                   <div key={k} className={m.pending ? "wait" : m.awarded === m.max ? "good" : m.awarded ? "part" : "bad"}>
