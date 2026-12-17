@@ -157,3 +157,8 @@ create table if not exists public.question_reports (
 );
 create index if not exists question_reports_idx on public.question_reports (kind, created_at desc);
 alter table public.question_reports enable row level security;
+
+-- The bank first (Dec 2026): papers take every bank question that fits, and the AI writes only the rest.
+-- curated: questions Fredrick wrote and sent, checked by hand. They come first and are not sent to the AI
+-- checker again. New AI questions no longer join the bank unless BANK_AUTOSAVE=1 is set in Vercel.
+alter table public.question_bank add column if not exists curated boolean not null default false;
