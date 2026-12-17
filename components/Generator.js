@@ -1695,6 +1695,7 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
   const [canLeave, setCanLeave] = useState(false); // after 15 seconds of waiting: "Didn't get the prompt? Try again"
   const stop = useRef(false);
   const attempt = useRef(0); // a new try stops the old one from waiting
+  const lastId = useRef(null); // the payment waited for, so "Check again" asks about the same one
   useEffect(() => {
     if (!info) api("/api/pay").then(setInfo).catch(() => setInfo({ on: false }));
     return () => { stop.current = true; };
@@ -1710,26 +1711,38 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
       const { id } = await api("/api/pay", { method: "POST", body: { phone, plan } });
       prefs("payPhone", phone);
       prefs("payPlan", plan);
+      lastId.current = id;
       if (gone()) return;
       setStep("waiting");
       setTimeout(() => { if (!gone()) setCanLeave(true); }, 15_000);
-      // The M-Pesa prompt expires after about a minute, so the page waits 90 seconds at most.
-      // The server holds each check until the answer comes (up to 20 seconds), so the paper starts at once.
-      const until = Date.now() + 90_000;
-      while (!gone() && Date.now() < until) {
-        const wait = Math.max(1, Math.min(20, Math.round((until - Date.now()) / 1000)));
-        const r = await api(`/api/pay?id=${encodeURIComponent(id)}&wait=${wait}`).catch(() => null);
-        if (gone()) return;
-        if (r?.status === "paid") { setStep("paid"); onPaid(); return; }
-        if (r?.status === "failed") { setStep("failed"); return; }
-        if (!r) await new Promise((res) => setTimeout(res, 2000));
-      }
-      if (!gone()) setStep("late");
+      await waitFor(id, 90_000, gone);
     } catch (e) {
       if (gone()) return;
       setErr(e.message);
       setStep("form");
     }
+  }
+  // Asks how the payment went until the answer comes or time runs out ("late": no answer yet).
+  async function waitFor(id, ms, gone) {
+    // The M-Pesa prompt expires after about a minute, so the page waits 90 seconds at most.
+    // The server holds each check until the answer comes (up to 20 seconds), so the paper starts at once.
+    const until = Date.now() + ms;
+    while (!gone() && Date.now() < until) {
+      const wait = Math.max(1, Math.min(20, Math.round((until - Date.now()) / 1000)));
+      const r = await api(`/api/pay?id=${encodeURIComponent(id)}&wait=${wait}`).catch(() => null);
+      if (gone()) return;
+      if (r?.status === "paid") { setStep("paid"); onPaid(); return; }
+      if (r?.status === "failed") { setStep("failed"); return; }
+      if (!r) await new Promise((res) => setTimeout(res, 2000));
+    }
+    if (!gone()) setStep("late");
+  }
+
+  // No answer from M-Pesa yet: ask about the same payment again (never a second prompt, so nobody pays twice).
+  async function checkAgain() {
+    const mine = ++attempt.current;
+    setStep("waiting");
+    await waitFor(lastId.current, 40_000, () => stop.current || attempt.current !== mine).catch(() => setStep("late"));
   }
   // Back to the number box: check the number, or send a new prompt.
   function backToForm() {
@@ -1792,13 +1805,18 @@ function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
               <div className="pay-center">
                 <div className="pay-warn" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#b45309" strokeWidth="2.4" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><circle cx="12" cy="16.5" r=".6" fill="#b45309" /></svg></div>
                 <p className="pay-title">Payment not completed</p>
-                <p className="pay-msg">{step === "failed" ? "The prompt was cancelled or did not go through." : "We did not hear back from M-Pesa."}</p>
-                <p className="pay-safe">✓ No money was taken</p>
-                <button className="pay-cta" onClick={pay}>Try again ↻</button>
-                <button className="pay-btn2" onClick={backToForm}>Use a different number</button>
-                {step === "late"
-                  ? <p className="pay-tip">If M-Pesa sends you a message that you paid, tap "Make my paper" again on this phone: your paper is waiting.</p>
-                  : <p className="pay-tip">Keep your phone on, with network, and check you have enough money in <span className="nowrap">M-Pesa</span>.</p>}
+                {step === "failed" ? <>
+                  <p className="pay-msg">The prompt was cancelled or did not go through.</p>
+                  <p className="pay-safe">✓ No money was taken</p>
+                  <button className="pay-cta" onClick={pay}>Try again ↻</button>
+                  <button className="pay-btn2" onClick={backToForm}>Use a different number</button>
+                  <p className="pay-tip">Keep your phone on, with network, and check you have enough money in <span className="nowrap">M-Pesa</span>.</p>
+                </> : <>
+                  <p className="pay-msg">We have not heard back from M-Pesa yet.</p>
+                  <p className="pay-tip"><b>If you entered your PIN, do not pay again.</b> When the M-Pesa message comes, tap "Check again", or tap "Make my paper" later on this phone: your paper is waiting.</p>
+                  <button className="pay-cta" onClick={checkAgain}>Check again ↻</button>
+                  <button className="pay-btn2" onClick={pay}>I did not enter my PIN: send a new prompt</button>
+                </>}
               </div>
             ) : (
               <>
