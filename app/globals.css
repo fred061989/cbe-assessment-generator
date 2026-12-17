@@ -791,6 +791,13 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 .q-work { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
 .q-work > div:first-child { padding: 0 12px 28px 0; border-right: 1px solid var(--ink); }
 .work-box { font-size: 12px; font-weight: 600; padding: 2px 0 0 12px; }
+/* On a phone the question gets the full width; its Working Space box sits below it (print and
+   downloads keep the box beside the question). */
+@media screen and (max-width: 639px) {
+  .q-work { grid-template-columns: 1fr; }
+  .q-work > div:first-child { padding: 0; border-right: 0; }
+  .work-box { border: 1px solid var(--ink); min-height: 64px; margin: 6px 0 4px; padding: 4px 8px; font-weight: 600; }
+}
 /* National-style multiple-choice sections: two columns with a line down the middle */
 @media (min-width: 640px) {
   .p-section.two-col { column-count: 2; column-gap: 28px; column-rule: 1px solid var(--ink); }
