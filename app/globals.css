@@ -796,7 +796,7 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 @media screen and (max-width: 639px) {
   .q-work { grid-template-columns: 1fr; }
   .q-work > div:first-child { padding: 0; border-right: 0; }
-  .work-box { border: 1px solid var(--ink); min-height: 64px; margin: 6px 0 4px; padding: 4px 8px; font-weight: 600; }
+  .work-box { min-height: 72px; margin: 6px 0 4px; padding: 0; font-weight: 600; }
 }
 /* National-style multiple-choice sections: two columns with a line down the middle */
 @media (min-width: 640px) {
