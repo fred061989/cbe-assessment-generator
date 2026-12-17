@@ -829,7 +829,7 @@ export default function Generator() {
     const next = { ...d, id: res.id, ownerKey: res.ownerKey, isOnline: makeOnline ?? d.isOnline, dirty: false };
     setDoc((cur) => (cur && cur.localId === d.localId ? { ...cur, id: res.id, ownerKey: res.ownerKey, isOnline: next.isOnline, dirty: false } : cur));
     keepLocal(next);
-    return next;
+    return res.remarked ? { ...next, remarked: res.remarked } : next;
   }
 
   // Teacher image for a question: shrink it, then store online if Supabase is set up (else keep inline).
@@ -1240,7 +1240,7 @@ export default function Generator() {
                   <button className={showScheme && !editing ? "on" : ""} onClick={() => { setEditing(false); setShowScheme(true); }}>Marking scheme</button>
                   <button className={editing ? "on" : ""} onClick={() => setEditing(true)}>Edit</button>
                 </div>
-                {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved.")).catch((e) => flash(e.message))}>Save changes to online copy</button>}
+                {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then((d) => flash(d?.remarked ? `Changes saved. ${d.remarked} learner${d.remarked === 1 ? "'s" : "s'"} scores were worked out again with the new answers.` : "Changes saved.")).catch((e) => flash(e.message))}>Save changes to online copy</button>}
               </div>
               <CheckSummary paper={doc.paper} pages={phone && !editing && !printFailed} />
               {phone && !editing && !printFailed ? <PrintPages makeDoc={exportDoc} mode={showScheme ? "scheme" : "paper"} version={doc.paper} headerKey={JSON.stringify(header)} onFail={() => setPrintFailed(true)} /> :

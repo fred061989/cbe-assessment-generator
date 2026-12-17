@@ -1,5 +1,6 @@
 // Save / list / load papers. Works without login (owner key) and with login (user id).
 import { db, getUser, json, secretKey, shortId, stripAnswers } from "@/lib/server";
+import { choiceKey, remarkChoices, totals } from "@/lib/marking";
 
 export async function GET(req) {
   const supa = db();
@@ -64,7 +65,10 @@ export async function POST(req) {
     }
     const { error } = await supa.from("assessments").update(row).eq("id", body.id);
     if (error) return json({ error: error.message }, 500);
-    return json({ id: body.id, ownerKey: existing.owner_key });
+    // A multiple-choice answer fixed after learners answered: their scores are worked out again.
+    let remarked = 0;
+    if (body.paper && choiceKey(body.paper) !== choiceKey(existing.paper)) remarked = await remarkAll(supa, body.id, body.paper).catch(() => 0);
+    return json({ id: body.id, ownerKey: existing.owner_key, ...(remarked ? { remarked } : {}) });
   }
 
   const id = shortId();
@@ -77,4 +81,17 @@ export async function POST(req) {
 // The questions in order: their kind and number of parts.
 function shape(paper) {
   return (paper?.sections || []).flatMap((s) => (s.questions || []).map((q) => `${q.type}:${q.parts?.length || 0}${q.or ? "|or" : ""}`)).join(",");
+}
+
+async function remarkAll(supa, id, paper) {
+  const { data: subs } = await supa.from("submissions").select("id, marks").eq("assessment_id", id);
+  let n = 0;
+  for (const sub of subs || []) {
+    const marks = remarkChoices(paper, sub.marks || {});
+    if (!marks) continue;
+    const t = totals(marks);
+    const { error } = await supa.from("submissions").update({ marks, score: t.score, total: t.total }).eq("id", sub.id);
+    if (!error) n++;
+  }
+  return n;
 }
