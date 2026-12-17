@@ -249,13 +249,12 @@ export function CheckSummary({ paper }) {
       {c.complete && "A second AI read every question, answered it on its own and checked the spelling and the curriculum. "}
       {fixes.length ? `It fixed ${fixes.join(", ")}. ` : c.complete ? "It found nothing to fix. " : ""}
       {c.guarded ? `It wrote ${c.guarded} question${c.guarded === 1 ? "" : "s"} again that did not pass the paper checks (for example an empty table, the same task twice, or too long). ` : ""}
-      {c.redone ? `It wrote ${c.redone} question${c.redone === 1 ? "" : "s"} again to match ${c.redone === 1 ? "its" : "their"} learning outcome. ` : ""}
+      {c.redone ? `It wrote ${c.redone} question${c.redone === 1 ? "" : "s"} again that had a problem. ` : ""}
       {c.rewritten !== undefined && (c.copyCheck === "partial"
         ? "The comparison with the paper you uploaded did not finish. "
         : c.rewritten ? `It wrote ${c.rewritten} question${c.rewritten === 1 ? "" : "s"} again because ${c.rewritten === 1 ? "it was" : "they were"} too close to the paper you uploaded. ` : "No question copies the paper you uploaded. ")}
       {flagged ? `${flagged} question${flagged === 1 ? "" : "s"} need${flagged === 1 ? "s" : ""} your eye: look for the yellow notes below.` : ""}
-      {!c.complete && " Please read the paper carefully before you use it."}
-      <div className="muted small">You are the final judge: read the paper before you print it. A question not right? Press <b>↻ New question</b> on it: it is free.{CONTACT.whatsapp || CONTACT.email ? <> The whole paper wrong? Tell us{CONTACT.whatsapp ? <> on <a href={`https://wa.me/${CONTACT.whatsapp}`}>WhatsApp</a></> : <> at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></>} and we will make it again for you, free.</> : null}</div>
+      <div className="muted small"><b className="read-first">Please read through your paper before printing.</b> If anything looks wrong, tap <b>Edit</b>, then <b>✎ Change it</b> on that question: it is free.{CONTACT.whatsapp || CONTACT.email ? <> The whole paper wrong? Tell us{CONTACT.whatsapp ? <> on <a href={`https://wa.me/${CONTACT.whatsapp}`}>WhatsApp</a></> : <> at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></>} and we will make it again for you, free.</> : null}</div>
     </div>
   );
 }

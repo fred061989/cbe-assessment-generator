@@ -1569,3 +1569,4 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .ask .link-btn, .check-note .link-btn { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; color: var(--green); }
 .ask .link-btn.muted { color: var(--muted); }
 @media print { .ask { display: none; } }
+.check-banner .read-first { color: var(--ink); }
