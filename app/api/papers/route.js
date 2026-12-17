@@ -1,5 +1,10 @@
 // Save / list / load papers. Works without login (owner key) and with login (user id).
-import { db, getUser, json, secretKey, shortId, stripAnswers } from "@/lib/server";
+import { dailyCap, db, getUser, json, secretKey, shortId, stripAnswers } from "@/lib/server";
+
+// Guards for the free database: a saved paper is at most MAX_SAVE characters (a paper with a few photos is
+// well under), and a network saves at most SAVE_LIMIT new papers a day (default 100). Changes to a paper
+// already saved are not counted.
+const MAX_SAVE = 3_500_000;
 import { choiceKey, remarkChoices, totals } from "@/lib/marking";
 
 export async function GET(req) {
@@ -38,7 +43,8 @@ export async function GET(req) {
 export async function POST(req) {
   const supa = db();
   if (!supa) return json({ error: "Online features are not set up yet (Supabase keys missing)." }, 503);
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") return json({ error: "Could not read the paper. Please try again." }, 400);
   const user = await getUser(req);
   const row = {
     title: body.title || body.header?.examTitle || "Assessment",
@@ -47,6 +53,7 @@ export async function POST(req) {
     paper: body.paper || {},
     updated_at: new Date().toISOString(),
   };
+  if (JSON.stringify(row).length > MAX_SAVE) return json({ error: "This paper is too large to save online. Remove some photos and try again." }, 413);
   if (typeof body.online === "boolean") row.is_online = body.online;
   // Online tests are for signed-in teachers: results stay with the account.
   if (body.online === true && !user) return json({ error: "Sign in first to put a test online.", signIn: true }, 401);
@@ -71,10 +78,13 @@ export async function POST(req) {
     return json({ id: body.id, ownerKey: existing.owner_key, ...(remarked ? { remarked } : {}) });
   }
 
+  const cap = await dailyCap(req, user, "save", Number(process.env.SAVE_LIMIT || 100));
+  if (!cap.ok) return json({ error: "Too many papers saved from this network today. Try again tomorrow." }, 429);
   const id = shortId();
   const ownerKey = secretKey();
   const { error } = await supa.from("assessments").insert({ ...row, id, owner_key: ownerKey, user_id: user?.id || null });
   if (error) return json({ error: error.message }, 500);
+  await cap.log().catch(() => {});
   return json({ id, ownerKey });
 }
 
