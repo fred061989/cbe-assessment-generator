@@ -79,7 +79,8 @@ export async function POST(req) {
     let giveBack = null;
     if (paid) {
       if (!payOn()) return withDevice(json({ error: "Setting your own paper is paid. Payment by M-Pesa is coming soon. For now, see a sample paper for your class.", pay: true }, 402));
-      giveBack = device.fresh ? null : await takePaper(payer(user, device));
+      // A new device has no payments of its own, but a signed-in teacher's papers belong to the account too.
+      giveBack = device.fresh && !user ? null : await takePaper(payer(user, device));
       if (!giveBack) return withDevice(json({ error: `One paper costs KES ${PRICE}. Pay by M-Pesa to set it.`, pay: true, price: PRICE, bundle: BUNDLE }, 402));
     }
     let paper, rl;

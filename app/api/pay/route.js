@@ -17,7 +17,7 @@ export async function GET(req) {
   const device = deviceOf(req);
   const who = payer(await getUser(req), device);
   const id = new URL(req.url).searchParams.get("id");
-  if (!id) return withDevice(device, json({ on: payOn(), price: PRICE, bundle: BUNDLE, left: device.fresh ? 0 : await papersLeft(who) }));
+  if (!id) return withDevice(device, json({ on: payOn(), price: PRICE, bundle: BUNDLE, left: device.fresh && !who.user ? 0 : await papersLeft(who) }));
   let row = await confirmPayment(await paymentFor(who, id));
   if (!row) return json({ error: "Payment not found." }, 404);
   // wait=<seconds> (20 at most): hold the answer and check again every 1.5 seconds, so the page hears
