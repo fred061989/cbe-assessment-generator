@@ -2,7 +2,7 @@
 import { CONTACT } from "@/lib/contact";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, twoColumnMcq, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks, paperWords, sectionHead, powerRuns } from "@/lib/paper";
+import { LETTERS, PART_LABELS, removeQuestion, moveQuestion, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, twoColumnMcq, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks, paperWords, sectionHead, powerRuns } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -33,16 +33,12 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
   };
   const remove = (si, qi) => {
     const next = structuredClone(paper);
-    next.sections[si].questions.splice(qi, 1);
+    removeQuestion(next.sections[si], qi);
     onChange(next);
   };
   const move = (si, qi, dir) => {
     const next = structuredClone(paper);
-    const qs = next.sections[si].questions;
-    const j = qi + dir;
-    if (j < 0 || j >= qs.length) return;
-    [qs[qi], qs[j]] = [qs[j], qs[qi]];
-    onChange(next);
+    if (moveQuestion(next.sections[si], qi, dir)) onChange(next);
   };
   const add = (si, type) => {
     const next = structuredClone(paper);
