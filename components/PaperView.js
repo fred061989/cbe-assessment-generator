@@ -228,6 +228,7 @@ const Pw = ({ t }) => powerRuns(t).map((r, i) => (r.sup ? <sup key={i}>{r.text}<
 // What the checker did to a question. Shown on the teacher's screen only, never printed or sent to learners.
 // A question to look at shows always; what was fixed shows with the marking scheme or in Edit.
 function CheckNote({ check, open }) {
+  if (check?.unchecked && !check.notes?.length) return <div className="check-note flag"><b>Not checked.</b> The checker was busy and did not reach this question. Please read it closely.</div>;
   if (!check?.notes?.length) return null;
   const flag = check.status === "flag";
   if (!flag && !open) return null;
@@ -257,6 +258,7 @@ export function CheckSummary({ paper }) {
         ? "The comparison with the paper you uploaded did not finish. "
         : c.rewritten ? `It wrote ${c.rewritten} question${c.rewritten === 1 ? "" : "s"} again because ${c.rewritten === 1 ? "it was" : "they were"} too close to the paper you uploaded. ` : "No question copies the paper you uploaded. ")}
       {flagged ? `${flagged} question${flagged === 1 ? "" : "s"} need${flagged === 1 ? "s" : ""} your eye: look for the yellow notes below.` : ""}
+      {c.unchecked ? ` ${c.unchecked} question${c.unchecked === 1 ? " was" : "s were"} not checked because the checker was busy; ${c.unchecked === 1 ? "it is" : "they are"} marked "Not checked" below.` : ""}
       <div className="muted small"><b className="read-first">Please read through your paper before printing.</b> If anything looks wrong, tap <b>Edit</b>, then <b>✎ Change it</b> on that question: it is free.{CONTACT.whatsapp || CONTACT.email ? <> The whole paper wrong? Tell us{CONTACT.whatsapp ? <> on <a href={`https://wa.me/${CONTACT.whatsapp}`}>WhatsApp</a></> : <> at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></>} and we will make it again for you, free.</> : null}</div>
     </div>
   );
