@@ -2,7 +2,7 @@
 // Learner view: answer the test online; marked automatically on submit.
 import { useEffect, useRef, useState } from "react";
 import { api, formatMinutes } from "@/lib/client";
-import { LETTERS, PART_LABELS, marksLabel, numbered, totalMarks } from "@/lib/paper";
+import { LETTERS, PART_LABELS, marksLabel, numbered, powerRuns, totalMarks } from "@/lib/paper";
 import PassageLead from "./PassageLead";
 import { isDrawing } from "@/lib/figures";
 import Figure from "./Figure";
@@ -163,21 +163,21 @@ export default function TakeTest({ id }) {
                   <div key={q.no} className="q">
                     {q.or && <div className="q-or">OR<small>Answer question {q.no - 1} or question {q.no}, not both.</small></div>}
                     <PassageLead lead={q.lead} />
-                    <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span> {q.type === "mcq" && <span className="mk">{marksLabel(q.marks)}</span>}</div>
+                    <div className="q-stem"><b>{q.no}.</b> <span className="pre"><Pw t={q.stem} /></span> {q.type === "mcq" && <span className="mk">{marksLabel(q.marks)}</span>}</div>
                     <Figure fig={q.figure} maxWidth={360} />
                     {q.type === "mcq" ? (
                       <div className="radio-opts">
                         {q.options.map((o, i) => (
                           <label key={i} className={answers[q.no] === LETTERS[i] ? "on" : ""}>
                             <input type="radio" name={`q${q.no}`} checked={answers[q.no] === LETTERS[i]} onChange={() => setAnswer(q.no, LETTERS[i])} />
-                            <b>{LETTERS[i]}.</b> {o}
+                            <b>{LETTERS[i]}.</b> <Pw t={o} />
                           </label>
                         ))}
                       </div>
                     ) : (
                       q.parts.map((p, i) => (
                         <div key={i} className="part">
-                          <div className="part-row"><span>({PART_LABELS[i]}) {p.text}</span><span className="mk">{marksLabel(p.marks)}</span></div>
+                          <div className="part-row"><span>({PART_LABELS[i]}) <Pw t={p.text} /></span><span className="mk">{marksLabel(p.marks)}</span></div>
                           {isDrawing(p.answerSpace) ? (
                             <DrawAnswer space={p.answerSpace} value={answers[`${q.no}.${i}`]} onChange={(v) => setAnswer(`${q.no}.${i}`, v)} />
                           ) : (
@@ -239,3 +239,6 @@ function DrawAnswer({ space, value, onChange }) {
     </div>
   );
 }
+
+// Powers (x^2 → x²) and minus signs (−5), shown as on the printed paper.
+const Pw = ({ t }) => powerRuns(t).map((r, i) => (r.sup ? <sup key={i}>{r.text}</sup> : r.text));
