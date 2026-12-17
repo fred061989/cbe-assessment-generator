@@ -2,7 +2,7 @@
 import { CONTACT } from "@/lib/contact";
 // A4-style preview of the paper, with an edit mode for every question.
 import { useRef, useState } from "react";
-import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, twoColumnMcq, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks, paperWords, sectionHead } from "@/lib/paper";
+import { LETTERS, PART_LABELS, answerLines, partLabel, noSpace, isTable, wordBox, optionLayout, defaultInstructions, mcqWorkingSpace, twoColumnMcq, nationalCover, isWorking, workingLines, marksLabel, numbered, totalMarks, paperWords, sectionHead, powerRuns } from "@/lib/paper";
 import { ANSWER_SPACES, FIGURE_TYPES, isDrawing, renderFigure } from "@/lib/figures";
 import { pictureKey } from "@/lib/pictures";
 import PictureControls from "./PictureControls";
@@ -92,30 +92,30 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                   <EditQuestion q={q} onPatch={(patch) => update(si, qi, patch)} onUpload={onUpload} />
                 ) : q.type === "mcq" ? (
                   <div className={mcqWorkingSpace(h) ? "q-work" : undefined}><div>
-                    {optionLayout(q) === "normal" && <div className="q-stem"><b>{q.no}.</b> <span className="pre">{q.stem}</span></div>}
+                    {optionLayout(q) === "normal" && <div className="q-stem"><b>{q.no}.</b> <span className="pre"><Pw t={q.stem} /></span></div>}
                     <Figure fig={q.figure} color={h.colorPictures !== false} />
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {optionLayout(q) !== "normal" && <b className="q-no-inline">{q.no}.</b>}
                     <ol className={`opts${optionLayout(q) !== "normal" ? ` opts-${optionLayout(q)}` : ""}`} type="A">
                       {q.options.map((o, i) => (
-                        <li key={i} className={showScheme && q.answer === LETTERS[i] ? "correct" : ""}>{o}</li>
+                        <li key={i} className={showScheme && q.answer === LETTERS[i] ? "correct" : ""}><Pw t={o} /></li>
                       ))}
                     </ol>
                     {showScheme && (
-                      <div className="scheme">✔ <b>{q.answer}</b> — {q.explanation}</div>
+                      <div className="scheme">✔ <b>{q.answer}</b> — <Pw t={q.explanation} /></div>
                     )}
                   </div>{mcqWorkingSpace(h) && <div className="work-box">Working Space</div>}</div>
                 ) : (
                   <>
-                    <div className="q-stem"><b>{q.no}.</b> <span className="pre">{wordBox(q.stem).text}</span></div>
+                    <div className="q-stem"><b>{q.no}.</b> <span className="pre"><Pw t={wordBox(q.stem).text} /></span></div>
                     {wordBox(q.stem).words && <div className="word-box">{wordBox(q.stem).words.map((w, i) => <span key={i}>{w}</span>)}</div>}
                     <Figure fig={q.figure} color={h.colorPictures !== false} />
                     {showScheme && pictureKey(q.figure) && <div className="scheme">Picture key: {pictureKey(q.figure)}</div>}
                     {q.parts.map((p, i) => (
                       <div key={i} className="part">
-                        <div className="part-row"><span className="pre">{partLabel(q, i)} {p.text}</span><span className="mk">{marksLabel(p.marks, h)}</span></div>
+                        <div className="part-row"><span className="pre">{partLabel(q, i)} <Pw t={p.text} /></span><span className="mk">{marksLabel(p.marks, h)}</span></div>
                         {showScheme ? (
-                          <div className="scheme">✔ {p.answer}{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} color={h.colorPictures !== false} />}</div>
+                          <div className="scheme">✔ <Pw t={p.answer} />{p.answerFigure && <Figure fig={p.answerFigure} maxWidth={320} color={h.colorPictures !== false} />}</div>
                         ) : noSpace(p.answerSpace) ? null : isTable(p.answerSpace) ? (
                           <table className="obs-table"><thead><tr>{p.answerSpace.columns.map((c, k) => <th key={k}>{c}</th>)}</tr></thead>
                             <tbody>{p.answerSpace.rows.map((r, k) => <tr key={k}><td>{r}</td>{p.answerSpace.columns.slice(1).map((_, j) => <td key={j} />)}</tr>)}</tbody></table>
@@ -221,6 +221,9 @@ function AskBox({ editing, opened, onClose, busy, changesLeft, onChangeIt, onRep
     </div>
   );
 }
+
+// Powers such as 2^5 shown raised (lib/paper.js powerRuns).
+const Pw = ({ t }) => powerRuns(t).map((r, i) => (r.sup ? <sup key={i}>{r.text}</sup> : r.text));
 
 // What the checker did to a question. Shown on the teacher's screen only, never printed or sent to learners.
 // A question to look at shows always; what was fixed shows with the marking scheme or in Edit.
