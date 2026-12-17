@@ -7,6 +7,7 @@ import { api, downloadBlob, formatMinutes, loadLocal, prefs, recentFor, removeLo
 import { totalMarks } from "@/lib/paper";
 import dynamic from "next/dynamic";
 import Icon from "./Icon";
+import PrintPages from "./PrintPages";
 import { BASE } from "@/lib/base";
 import { LIT_REST, paperSlots, projectMarks, projectOf, firstPaper, hasFullPapers, isKpseaGrade, isLiterature, isLowerGrade, isPreGrade, kjseaPapers, paperFacts, paperParts } from "@/lib/kjsea";
 
@@ -60,6 +61,16 @@ export default function Generator() {
   const [editing, setEditing] = useState(false);
   const [showScheme, setShowScheme] = useState(false);
   const [exportMode, setExportMode] = useState("both");
+  // On a phone the paper shows as its printed pages (PrintPages); the normal view if that fails.
+  const [phone, setPhone] = useState(false);
+  const [printFailed, setPrintFailed] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 900px)");
+    const on = () => setPhone(mq.matches);
+    on();
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
   const [busyKey, setBusyKey] = useState("");
   const [undo, setUndo] = useState(null); // the question before the last "Change it", for Undo
   const [busy, setBusy] = useState("");
@@ -1175,8 +1186,9 @@ export default function Generator() {
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
               <CheckSummary paper={doc.paper} />
+              {phone && !editing && !printFailed ? <PrintPages makeDoc={exportDoc} mode={showScheme ? "scheme" : "paper"} version={doc.paper} headerKey={JSON.stringify(header)} onFail={() => setPrintFailed(true)} /> :
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure}
-                onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange} />
+                onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange} />}
               <div className="toolbar bottom">
                   <div className="tool-row action-bar">
                     <div className="dl-wrap">

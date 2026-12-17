@@ -1577,3 +1577,8 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .ask .link-btn.muted { color: var(--muted); }
 @media print { .ask { display: none; } }
 .check-banner .read-first { color: var(--ink); }
+
+/* Phone: the paper as its printed pages (components/PrintPages.js) */
+.print-pages { display: flex; flex-direction: column; gap: 12px; }
+.print-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.print-page { display: block; width: 100%; height: auto; background: #fff; border: 1px solid #d3d9e0; box-shadow: 0 2px 6px rgba(16, 24, 40, .1); }

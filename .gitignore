@@ -10,3 +10,4 @@ log.json
 
 # Copied from pdfjs-dist at build time (npm run pdf-worker)
 public/pdf.worker.min.mjs
+public/pdf.worker.legacy.min.mjs
