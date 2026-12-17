@@ -1185,7 +1185,7 @@ export default function Generator() {
                 </div>
                 {doc.dirty && doc.id && <button className="link" onClick={() => saveRemote(doc).then(() => flash("Changes saved."))}>Save changes to online copy</button>}
               </div>
-              <CheckSummary paper={doc.paper} />
+              <CheckSummary paper={doc.paper} pages={phone && !editing && !printFailed} />
               {phone && !editing && !printFailed ? <PrintPages makeDoc={exportDoc} mode={showScheme ? "scheme" : "paper"} version={doc.paper} headerKey={JSON.stringify(header)} onFail={() => setPrintFailed(true)} /> :
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure}
                 onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange} />}

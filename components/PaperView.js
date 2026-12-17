@@ -241,9 +241,14 @@ function CheckNote({ check, open }) {
 }
 
 // The checker's summary above the paper (teacher's screen only).
-export function CheckSummary({ paper }) {
+// "3, 7 and 21"
+const andList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : String(a[0] ?? ""));
+
+// pages: the paper is shown as printed pages (a phone), which have no notes, so the numbers are named here.
+export function CheckSummary({ paper, pages }) {
   if (!paper?.check || paper.demo) return null;
-  const qs = paper.sections.flatMap((s) => s.questions);
+  // Numbered the way the paper prints them.
+  const qs = numbered(paper).flatMap((s) => s.questions);
   const flagged = qs.filter((q) => q.check?.status === "flag").length;
   const c = paper.check;
   const fixes = [c.answers && `${c.answers} answer${c.answers === 1 ? "" : "s"}`, c.scheme && `${c.scheme} marking scheme${c.scheme === 1 ? "" : "s"}`, c.spelling && `${c.spelling} spelling${c.spelling === 1 ? "" : "s"}`].filter(Boolean);
@@ -257,8 +262,12 @@ export function CheckSummary({ paper }) {
       {c.rewritten !== undefined && (c.copyCheck === "partial"
         ? "The comparison with the paper you uploaded did not finish. "
         : c.rewritten ? `It wrote ${c.rewritten} question${c.rewritten === 1 ? "" : "s"} again because ${c.rewritten === 1 ? "it was" : "they were"} too close to the paper you uploaded. ` : "No question copies the paper you uploaded. ")}
-      {flagged ? `${flagged} question${flagged === 1 ? "" : "s"} need${flagged === 1 ? "s" : ""} your eye: look for the yellow notes below.` : ""}
-      {c.unchecked ? ` ${c.unchecked} question${c.unchecked === 1 ? " was" : "s were"} not checked because the checker was busy; ${c.unchecked === 1 ? "it is" : "they are"} marked "Not checked" below.` : ""}
+      {flagged ? (pages
+        ? `Question${flagged === 1 ? "" : "s"} ${andList(qs.filter((q) => q.check?.status === "flag").map((q) => q.no))} need${flagged === 1 ? "s" : ""} your eye: tap Edit to see why and change ${flagged === 1 ? "it" : "them"}.`
+        : `${flagged} question${flagged === 1 ? "" : "s"} need${flagged === 1 ? "s" : ""} your eye: look for the yellow notes below.`) : ""}
+      {c.unchecked ? (pages
+        ? ` Question${c.unchecked === 1 ? "" : "s"} ${andList(qs.filter((q) => q.check?.unchecked).map((q) => q.no))} ${c.unchecked === 1 ? "was" : "were"} not checked because the checker was busy: please read ${c.unchecked === 1 ? "it" : "them"} closely.`
+        : ` ${c.unchecked} question${c.unchecked === 1 ? " was" : "s were"} not checked because the checker was busy; ${c.unchecked === 1 ? "it is" : "they are"} marked "Not checked" below.`) : ""}
       <div className="muted small"><b className="read-first">Please read through your paper before printing.</b> If anything looks wrong, tap <b>Edit</b>, then <b>✎ Change it</b> on that question: it is free.{CONTACT.whatsapp || CONTACT.email ? <> The whole paper wrong? Tell us{CONTACT.whatsapp ? <> on <a href={`https://wa.me/${CONTACT.whatsapp}`}>WhatsApp</a></> : <> at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></>} and we will make it again for you, free.</> : null}</div>
     </div>
   );
