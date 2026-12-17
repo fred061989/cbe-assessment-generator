@@ -63,6 +63,18 @@ export default function AddQuestion({ config, paper, start = "bank", onAdd, onBl
     setMsg(item.n > 1 ? `Added the story and its ${item.n} questions.` : "Added to your paper.");
   }
 
+  // A bank question that is wrong, or copied from a book or a national paper, can be reported: after two
+  // reports it leaves the bank, and Fredrick sees it in question_reports.
+  const [reported, setReported] = useState(new Set());
+  async function reportBank(it) {
+    if (!window.confirm("Report this question? Use this if its answer is wrong, or it is copied from a book or a national paper.")) return;
+    try {
+      await api("/api/report", { method: "POST", body: { config, question: it.unit.questions[0], reason: "Bank: wrong or copied", bankId: it.id } });
+      setReported((r) => new Set([...r, it.id]));
+      setMsg("Thank you. We will look at this question.");
+    } catch (e) { setMsg(e.message); }
+  }
+
   // ---- Ask AI: one question at a time ----
   const [marks, setMarks] = useState(1);
   useEffect(() => { setMarks(type === "mcq" ? 1 : 4); }, [type]);
@@ -121,6 +133,7 @@ export default function AddQuestion({ config, paper, start = "bank", onAdd, onBl
                 {it.unit.passage?.text && <details className="aq-passage"><summary>{it.unit.passage.kind === "poem" ? "Poem" : "Story"} and {it.n} questions</summary><p className="pre">{it.unit.passage.text}</p></details>}
                 {it.unit.questions.map((q, i) => <QuestionCard key={i} q={q} no={it.n > 1 ? i + 1 : 0} />)}
                 <div className="aq-foot"><small>{it.subStrand}{it.marks ? ` · ${it.marks} mark${it.marks === 1 ? "" : "s"} each` : ""}</small>
+                  <button className="linkbtn aq-report" onClick={() => reportBank(it)} disabled={reported.has(it.id)}>{reported.has(it.id) ? "Reported" : "Report"}</button>
                   {inPaper.has(it.id) ? <span className="aq-added">✓ In your paper</span> : <button className="btn sm primary" onClick={() => addBank(it)}>+ Add</button>}</div>
               </div>
             ))}

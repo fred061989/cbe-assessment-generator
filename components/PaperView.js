@@ -15,7 +15,7 @@ import { CHANGE_CHOICES, REPORT_REASONS } from "@/lib/reports";
 // Where a question came from, shown in Edit on a paper the teacher builds.
 const FROM = { bank: "From the bank", ai: "Written by AI", mine: "My own" };
 
-export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload, onReport, changesLeft, undoKey, onUndo }) {
+export default function PaperView({ header: h, paper, editing, showScheme, onChange, onRegenerate, busyKey, onUpload, onReport, changesLeft, undoKey, onUndo, onShare }) {
   const sections = numbered(paper);
   const total = totalMarks(paper);
   const [askKey, setAskKey] = useState(""); // the question whose "Change it" box is open in Edit
@@ -48,8 +48,8 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
     const marks = next.sections[si].questions[0]?.marks || (type === "mcq" ? 1 : 10);
     next.sections[si].questions.push(
       type === "mcq"
-        ? { type, stem: "New question", options: ["", "", "", ""], answer: "A", explanation: "", marks, meta: {} }
-        : { type, stem: "", parts: [{ text: "New part", marks, answer: "" }], marks, meta: {} }
+        ? { type, stem: "New question", options: ["", "", "", ""], answer: "A", explanation: "", marks, meta: { from: "mine" } }
+        : { type, stem: "", parts: [{ text: "New part", marks, answer: "" }], marks, meta: { from: "mine" } }
     );
     onChange(next);
   };
@@ -151,6 +151,9 @@ export default function PaperView({ header: h, paper, editing, showScheme, onCha
                     <button className="btn sm ghost" onClick={() => move(si, qi, -1)} aria-label="Move up">↑</button>
                     <button className="btn sm ghost" onClick={() => move(si, qi, 1)} aria-label="Move down">↓</button>
                     <button className="btn sm danger" onClick={() => remove(si, qi)}>Delete</button>
+                    {onShare && q.meta?.from === "mine" && (q.meta.shared
+                      ? <span className="shared-tag">✓ Shared with other teachers</span>
+                      : <button className="btn sm share-q" onClick={() => onShare(si, qi)}>⭐ Share and earn points</button>)}
                     {q.type !== "mcq" && qi > 0 && s.questions[qi - 1].type !== "mcq" && !s.questions[qi - 1].or && (
                       <label className="check small"><input type="checkbox" checked={Boolean(q.or)} onChange={(e) => update(si, qi, { or: e.target.checked })} /> Learners answer this OR question {s.questions[qi - 1].no}</label>
                     )}

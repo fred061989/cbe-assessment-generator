@@ -1616,3 +1616,11 @@ a.pub-open { display: block; text-align: center; text-decoration: none; color: v
 .tags .from { background: #fff4e5; color: #8a4b08; font-weight: 700; }
 .tags .from-bank { background: var(--green-soft); color: var(--green-dark); }
 .tags .from-mine { background: #eef0f4; color: #4b5563; }
+.share-q { border-color: #f2c75c; background: #fffaeb; color: #7a5200; font-weight: 700; }
+.shared-tag { font-size: 13px; font-weight: 700; color: var(--green-dark); align-self: center; }
+.share-own { align-items: flex-start; gap: 8px; margin: 12px 0; line-height: 1.4; }
+.share-box .set-body .btn.primary { width: 100%; justify-content: center; }
+.points-box { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: #fffaeb; border: 1px solid #f3dfa4; }
+.points-box p { margin: 0 0 6px; }
+.points-box small { color: var(--muted); }
+.aq-report { font-size: 12.5px; color: var(--muted); }

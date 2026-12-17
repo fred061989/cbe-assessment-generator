@@ -65,6 +65,7 @@ export default function Generator() {
   const [doc, setDoc] = useState(null); // { localId, id, ownerKey, isOnline, config, paper }
   const [payOpen, setPayOpen] = useState(false); // the payment box, when a paper is first printed
   const [addOpen, setAddOpen] = useState(""); // the "Add a question" sheet: "" closed, or the tab it opens on
+  const [shareAt, setShareAt] = useState(null); // { si, qi }: the teacher's own question being shared
   const [freeLeft, setFreeLeft] = useState(null); // free papers left this year (from the server; none for the owner)
   const [loading, setLoading] = useState(false);
   // A paper takes minutes. If the internet drops while it waits, the page asks for it again with its ticket
@@ -1333,7 +1334,8 @@ export default function Generator() {
               ) : phone && !editing && !printFailed ? <PrintPages makeDoc={exportDoc} mode={showScheme ? "scheme" : "paper"} version={doc.paper} headerKey={JSON.stringify(header)} onFail={() => setPrintFailed(true)} /> :
               <div className={paidInfo(doc.paper).paid || editing ? undefined : "draft-mark"}>
               <PaperView header={header} paper={doc.paper} editing={editing} showScheme={showScheme} onChange={changePaper} onRegenerate={regenerate} busyKey={busyKey} onUpload={uploadFigure}
-                onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange} />
+                onReport={report} changesLeft={changesLeft} undoKey={undo?.key} onUndo={undoChange}
+                onShare={online ? (si, qi) => { if (!user) { setLoginWhy("Sign in to share your questions. Your points stay in your account."); setLoginOpen(true); return; } setShareAt({ si, qi }); } : undefined} />
               </div>}
               {doc.paper.sections.some((x) => x.questions.length) && <button className="btn add-question" onClick={() => setAddOpen("bank")}>+ Add a question</button>}
               <div className="toolbar bottom">
@@ -1371,6 +1373,8 @@ export default function Generator() {
       {loginOpen && <Login why={loginWhy} onClose={(sent) => { if (!sent) prefs("wantBundle", null); setLoginOpen(false); setLoginWhy(""); }} />}
       {payOpen && <PayBox key={payOpen.at || 0} start={payOpen} user={user} onSignIn={() => { prefs("wantBundle", { at: Date.now(), price: payOpen.price, bundle: payOpen.bundle }); setPayOpen(false); setLoginWhy("Sign in to buy 5 papers. Your papers stay in your account, on any phone."); setLoginOpen(true); }} what={doc?.paper ? `${gradeName(doc.config?.grade)} · ${areaLabel(doc.config || {})} · ${totalMarks(doc.paper)} marks` : `${gradeName(cfg.grade)} · ${areaLabel(cfg)} · ${plannedTotal} marks`} onClose={() => setPayOpen(false)} onPaid={() => { const was = payOpen; const run = pendingPrint.current; pendingPrint.current = null; if (run) run(); else flash("Paid. Tap Download to print your paper."); setTimeout(() => setPayOpen((o) => (o === was ? false : o)), 1800); }} onSample={async () => { setPayOpen(false); if (!(await openClassSamples(cfg))) flash("A sample of this paper is coming soon."); }} />}
       {addOpen && doc?.paper && <AddQuestion key={addOpen} start={addOpen} config={doc.config} paper={doc.paper} onAdd={addQuestions} onBlank={addBlank} onClose={() => setAddOpen("")} />}
+      {shareAt && doc?.paper?.sections[shareAt.si]?.questions[shareAt.qi] && <ShareBox config={doc.config} question={doc.paper.sections[shareAt.si].questions[shareAt.qi]} onClose={() => setShareAt(null)}
+        onShared={(meta) => { const next = structuredClone(doc.paper); Object.assign(next.sections[shareAt.si].questions[shareAt.qi].meta, meta); changePaper(next); }} />}
       {publish && <PublishModal links={publish} title={`${header.learningArea} ${gradeName(header.grade)} — ${header.examTitle}`} minutes={head.minutes} onClose={() => setPublish(null)} />}
       {part && (
         <div className="set-shade" onClick={() => setPart(null)}>
@@ -1753,6 +1757,7 @@ function PapersDrawer({ user, online, onClose, onOpen, onSignIn, onSignOut }) {
         )}
         <h3>On this device</h3>
         {local.length === 0 ? <p className="muted">No papers yet.</p> : <ul className="paper-list">{local.map((d) => row(d, d.localId, true))}</ul>}
+        {user && <PointsBox />}
         {owner && <a className="btn smp-link" href={`${BASE}/samples`}>Sample papers <small>owner only</small></a>}
         {user && <div className="drawer-foot"><span>Signed in as <b>{user.email}</b></span><button className="btn ghost" onClick={onSignOut}>Sign out</button></div>}
       </aside>
@@ -1777,6 +1782,72 @@ const ShieldIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" strokeLinecap="round" /></svg>
 );
 const masked = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 9 ? `${d.slice(0, 4)} ••• ${d.slice(-3)}` : p; };
+
+// Sharing one of the teacher's own questions into the question bank (app/api/share). They pick its sub-strand
+// and tick that they wrote it themselves; the question is checked before it joins the bank.
+function ShareBox({ config, question, onClose, onShared }) {
+  const strands = strandsFor(config.learningArea, config.grade);
+  const [sub, setSub] = useState(question.meta?.subStrand && strands.some((s) => s.subStrands.includes(question.meta.subStrand)) ? question.meta.subStrand : "");
+  const [own, setOwn] = useState(false);
+  const [state, setState] = useState({ busy: false, error: "", done: false });
+  async function share() {
+    setState({ busy: true, error: "", done: false });
+    try {
+      const strand = strands.find((s) => s.subStrands.includes(sub))?.strand || "";
+      await api("/api/share", { method: "POST", body: { config, own, question: { ...question, meta: { ...(question.meta || {}), strand, subStrand: sub } } } });
+      onShared({ shared: true, strand, subStrand: sub });
+      setState({ busy: false, error: "", done: true });
+    } catch (e) { setState({ busy: false, error: e.message, done: false }); }
+  }
+  return (
+    <div className="set-shade" onClick={state.busy ? undefined : onClose}>
+      <div className="set-panel share-box" role="dialog" aria-modal="true" aria-label="Share your question" onClick={(e) => e.stopPropagation()}>
+        <div className="set-head"><b>Share your question</b>{!state.busy && <button className="btn" onClick={onClose}>Close</button>}</div>
+        <div className="set-body">
+          {state.done ? <>
+            <p className="aq-msg">✓ Shared. Thank you!</p>
+            <p>Other teachers can now find your question in the question bank. You get 1 point each time another teacher prints a paper with it. 20 points give you a free paper.</p>
+            <button className="btn primary" onClick={onClose}>Done</button>
+          </> : <>
+            <p className="muted">Other teachers will find it in the question bank, under its sub-strand. You get 1 point each time another teacher prints a paper with it.</p>
+            <label className="aq-field">Sub-strand
+              <select value={sub} onChange={(e) => setSub(e.target.value)}>
+                <option value="">Pick the sub-strand</option>
+                {strands.map((s) => <optgroup key={s.strand} label={s.strand}>{s.subStrands.map((x) => <option key={x} value={x}>{x}</option>)}</optgroup>)}
+              </select>
+            </label>
+            <label className="check share-own"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} /> I wrote this question myself. It is not copied from a national paper, a book or another teacher's paper.</label>
+            {state.error && <p className="error">{state.error}</p>}
+            <button className="btn primary" onClick={share} disabled={!sub || !own || state.busy}>{state.busy ? <><span className="spin" /> Checking your question…</> : "Share question"}</button>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Points for shared questions, in My papers (signed in only).
+function PointsBox() {
+  const [p, setP] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api("/api/points").then(setP).catch(() => {}); }, []);
+  if (!p) return null;
+  async function getPaper() {
+    setBusy(true);
+    try { setP(await api("/api/points", { method: "POST" })); setMsg("A free paper was added to your account. It is used the next time you print a new paper."); }
+    catch (e) { setMsg(e.message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="points-box">
+      <p><b>⭐ {p.points} point{p.points === 1 ? "" : "s"}</b> <small>· {p.shared} question{p.shared === 1 ? "" : "s"} shared</small></p>
+      <p className="muted">Share your own questions from Edit. You get 1 point each time another teacher prints a paper with one. {p.perPaper} points give you a free paper{p.freeThisMonth < 3 ? ` (${p.freeThisMonth} more this month)` : ""}.</p>
+      {p.canRedeem && <button className="btn primary" onClick={getPaper} disabled={busy}>{busy ? "…" : `Get a free paper (${p.perPaper} points)`}</button>}
+      {msg && <p className="aq-msg">{msg}</p>}
+    </div>
+  );
+}
 
 function PayBox({ start, what, user, onSignIn, onClose, onSample, onPaid }) {
   const [info, setInfo] = useState(start?.price ? start : null); // { on, price, bundle }
