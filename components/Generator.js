@@ -5,6 +5,7 @@ import { BLOOMS, CORE_COMPETENCIES, CORE_VALUES, DIFFICULTY, isIndigenous, LEARN
 import { INDIGENOUS_LANGUAGES, hasDesign, strandsFor } from "@/lib/strands";
 import { api, downloadBlob, formatMinutes, loadLocal, prefs, recentFor, removeLocal, saveLocal, supabase, uid, whatsappLink } from "@/lib/client";
 import { totalMarks } from "@/lib/paper";
+import { poemsOf } from "@/lib/poem";
 import dynamic from "next/dynamic";
 import Icon from "./Icon";
 import PrintPages from "./PrintPages";
@@ -713,7 +714,9 @@ export default function Generator() {
       // The rest of the paper goes too, so the new question does not repeat another one.
       const others = doc.paper.sections.flatMap((s) => s.questions).filter((q) => q !== old)
         .map((q) => String(q.stem || q.parts?.[0]?.text || "").replace(/\s+/g, " ").trim().slice(0, 160)).filter(Boolean).slice(0, 40);
-      const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old, others, ...(ask ? { ask } : {}) };
+      // Where the paper's poem is, if another question has it: the new question may not add a second poem.
+      const poem = poemsOf(doc.paper).find((p) => p.q !== old && !(old.passageId && p.passageId === old.passageId));
+      const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old, others, ...(poem ? { poemNo: poem.no } : {}), ...(ask ? { ask } : {}) };
       if (doc.fromNotes && notesFilled(notes)) body.notes = notesPayload(notes);
       if (doc.fromPaper && notesFilled(model)) body.model = notesPayload(model);
       const { question } = await api("/api/generate", { method: "POST", body });
