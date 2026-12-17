@@ -3,10 +3,13 @@
 //   GET                → { on, price, left }        is paying on, the price, papers already paid for
 //   POST { phone, plan } → { id }    plan: "one" or "bundle" (5 papers, signed in only)                     sends the M-Pesa prompt to the phone
 //   GET  ?id=<id>      → { status, left }           pending | paid | failed (asks PayHero while pending; &wait=<seconds> waits up to 20 s)
-import { deviceCookie, deviceOf, getUser, json } from "@/lib/server";
+import { dailyCap, deviceCookie, deviceOf, getUser, hashOf, json } from "@/lib/server";
 import { BUNDLE, PRICE, cleanPhone, confirmPayment, papersLeft, payOn, payer, paymentFor, startPayment } from "@/lib/payments";
 
 export const maxDuration = 30;
+
+// So nobody can flood a stranger's phone with M-Pesa prompts: one number gets at most PAY_PHONE_LIMIT
+// prompts a day (default 8) and one network sends at most PAY_NETWORK_LIMIT (default 40).
 
 function withDevice(device, res) {
   if (device.fresh) res.headers.append("set-cookie", deviceCookie(device));
@@ -37,6 +40,11 @@ export async function POST(req) {
   const { phone: raw, plan } = await req.json().catch(() => ({}));
   const phone = cleanPhone(raw);
   if (!phone) return json({ error: "Type a Safaricom M-Pesa number, like 0712 345 678." }, 400);
+  const user = who.user;
+  const toPhone = await dailyCap(req, user, "pay", Number(process.env.PAY_PHONE_LIMIT || 8), hashOf("phone:" + phone));
+  const fromNet = await dailyCap(req, user, "pay", Number(process.env.PAY_NETWORK_LIMIT || 40));
+  if (!toPhone.ok || !fromNet.ok) return json({ error: "Too many M-Pesa prompts today. Please try again tomorrow." }, 429);
+  await Promise.all([toPhone.log(), fromNet.log()]).catch(() => {});
   try {
     return withDevice(device, json({ id: await startPayment(who, phone, new URL(req.url).origin, plan === "bundle" ? "bundle" : "one") }));
   } catch (e) {
