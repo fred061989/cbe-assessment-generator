@@ -680,7 +680,10 @@ export default function Generator() {
       const ps = old.passageId && sec.passages?.[old.passageId];
       let blank = 0;
       if (ps) { let k = qi; while (k > 0 && sec.questions[k - 1].passageId === old.passageId) k--; blank = qi - k + 1; }
-      const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old, ...(ask ? { ask } : {}) };
+      // The rest of the paper goes too, so the new question does not repeat another one.
+      const others = doc.paper.sections.flatMap((s) => s.questions).filter((q) => q !== old)
+        .map((q) => String(q.stem || q.parts?.[0]?.text || "").replace(/\s+/g, " ").trim().slice(0, 160)).filter(Boolean).slice(0, 40);
+      const body = { config: doc.config, regenerate: ps ? { ...old, passage: ps, blank } : old, others, ...(ask ? { ask } : {}) };
       if (doc.fromNotes && notesFilled(notes)) body.notes = notesPayload(notes);
       if (doc.fromPaper && notesFilled(model)) body.model = notesPayload(model);
       const { question } = await api("/api/generate", { method: "POST", body });
