@@ -1,7 +1,8 @@
 import { generatePaper, readPaperLayout, regenerateQuestion } from "@/lib/generate";
 import { saveReport } from "@/lib/saveReport";
 import { hasSample, keepSample } from "@/lib/library";
-import { aiBusy, checkRateLimit, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
+import { aiBusy, checkRateLimit, db, deviceCookie, deviceOf, getUser, isOwner, json, questionCap, teacherError } from "@/lib/server";
+import { cleanTicket, keepReady, takeReady } from "@/lib/ready";
 import { cleanLanguage, isIndigenous } from "@/lib/curriculum";
 import { BUNDLE, PRICE, papersLeft, payOn, payer, takePaper } from "@/lib/payments";
 
@@ -31,7 +32,7 @@ function readNotes(notes) {
 
 export async function POST(req) {
   try {
-    const { config, regenerate, ask, others, analyze, notes: rawNotes, model: rawModel, recent: rawRecent } = await req.json();
+    const { config, regenerate, ask, others, analyze, notes: rawNotes, model: rawModel, recent: rawRecent, ticket: rawTicket } = await req.json();
     // The questions of the teacher's last papers for this class (from their device), so the new paper is different.
     const recent = (Array.isArray(rawRecent) ? rawRecent : []).slice(0, 150).map((r) => ({
       s: String(r?.s || "").slice(0, 120), t: String(r?.t || "").replace(/\s+/g, " ").slice(0, 150),
@@ -103,7 +104,10 @@ export async function POST(req) {
     await rl.log().catch((e) => console.error("free papers: log failed", e.message));
     // Paid papers still left (from a 5-paper bundle), so the teacher knows.
     const paidLeft = giveBack ? await papersLeft(payer(user, device)).catch(() => null) : null;
-    return withDevice(json({ paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}), ...(paidLeft ? { paidLeft } : {}) }));
+    const answer = { paper, ...(rl.left !== undefined ? { freeLeft: rl.left } : {}), ...(paidLeft ? { paidLeft } : {}) };
+    // Kept for a day, in case the phone lost its internet while it waited (GET below gives it back).
+    await keepReady(db(), cleanTicket(rawTicket), answer).catch(() => {});
+    return withDevice(json(answer));
   } catch (e) {
     console.error(e);
     // Too many papers at once: the page waits about a minute and tries again (a paid paper was given back above).
@@ -113,4 +117,12 @@ export async function POST(req) {
     }
     return json({ error: teacherError(e, "Generation failed. Please try again.") }, 500);
   }
+}
+
+// A paper whose answer did not reach the phone: the page asks again with its ticket (lib/ready.js).
+export async function GET(req) {
+  const ticket = cleanTicket(new URL(req.url).searchParams.get("ticket"));
+  if (!ticket) return json({ error: "No ticket." }, 400);
+  const answer = await takeReady(db(), ticket).catch(() => null);
+  return answer ? json(answer) : json({ waiting: true }, 404);
 }

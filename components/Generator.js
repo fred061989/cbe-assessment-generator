@@ -45,6 +45,16 @@ function getSample(url) {
   return sampleCache.get(url);
 }
 
+// A random code for one paper being made (lib/ready.js): 32 letters and digits.
+function newTicket() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 32);
+}
+const LOST = "The paper did not reach your phone or computer. Please try again.";
+// No answer from the server at all, or not a proper one: the paper may still be coming.
+const lostAnswer = (e) => !e?.data || e.data.error === "The server did not answer properly. Please try again." || e.message === LOST;
+
 export default function Generator() {
   const [cfg, setCfg] = useState(DEFAULT_CFG);
   const [notes, setNotes] = useState({ text: "", files: [] }); // teacher's own notes: used to set the paper, never saved
@@ -54,6 +64,15 @@ export default function Generator() {
   const [payOpen, setPayOpen] = useState(false); // the payment box after "Make my paper"
   const [freeLeft, setFreeLeft] = useState(null); // free papers left this year (from the server; none for the owner)
   const [loading, setLoading] = useState(false);
+  // A paper takes minutes. If the internet drops while it waits, the page asks for it again with its ticket
+  // (lib/ready.js keeps the finished paper for a day).
+  const [finding, setFinding] = useState(false);
+  useEffect(() => {
+    const t = prefs("ticket");
+    if (t?.id && Date.now() - t.at < 8 * 60_000) findPaper(t);
+    else if (t) prefs("ticket", null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Busy minute: seconds left before the page tries again by itself (0 = not waiting).
   const [busyWait, setBusyWait] = useState(0);
   const busyTries = useRef(0);
@@ -272,8 +291,8 @@ export default function Generator() {
   };
   // The last step ends with the button that makes the paper; the steps before it end with Next.
   const makeButton = (
-    <button className="btn primary big make" onClick={generate} disabled={loading || busyWait > 0}>
-      {busyWait > 0 ? <><span className="spin" /> Waiting for your turn…</> : loading ? <><span className="spin" /> Setting your paper…</> : <><Icon name="sparkle" size={18} /> Make my paper</>}
+    <button className="btn primary big make" onClick={generate} disabled={loading || finding || busyWait > 0}>
+      {finding ? <><span className="spin" /> Getting your paper…</> : busyWait > 0 ? <><span className="spin" /> Waiting for your turn…</> : loading ? <><span className="spin" /> Setting your paper…</> : <><Icon name="sparkle" size={18} /> Make my paper</>}
     </button>
   );
   // Step 2: once the class and paper are chosen, the teacher can see a sample of that paper before going on.
@@ -399,8 +418,9 @@ export default function Generator() {
       {src.on.curriculum && !ticked && !cfg.customTopics.trim() ? <p className="make-count">Tick what you have taught first.</p>
         : <button className="set-line-mini" onClick={() => setPart("cover")}><span aria-hidden="true">⚙</span> Cover page · Marks · <u>Settings</u> ›</button>}
       {makeButton}
-      {busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
-        : loading ? <p className="make-wait">This takes up to a minute. Keep this page open.</p> : null}
+      {finding ? <p className="make-wait">Your internet dropped, but your paper is still being made. Keep this page open: it will appear here.</p>
+        : busyWait > 0 ? <p className="make-wait">Many teachers are setting papers right now. Yours starts in about {busyWait} seconds. Keep this page open.</p>
+        : loading ? <p className="make-wait">This takes a few minutes. Keep this page open.</p> : null}
     </div>
   );
   const stepRow = (n) => {
@@ -631,24 +651,23 @@ export default function Generator() {
     if (cfg.mcq.count < 1 && cfg.format === "mcq") return fail(3, "Set at least one question.", "format");
     if (cfg.structured.count < 1 && cfg.format === "structured") return fail(3, "Set at least one question.", "format");
     setLoading(true);
+    let ticket = null;
     try {
       const config = withSources(cfg);
-      const { paper, freeLeft: left, paidLeft } = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined, recent: recentFor(config) } });
+      ticket = { id: newTicket(), at: Date.now(), config, header: head, fromNotes: src.notes, fromPaper: src.paper };
+      prefs("ticket", ticket);
+      const answer = await api("/api/generate", { method: "POST", body: { config, notes: src.notes ? notesPayload(notes) : undefined, model: src.paper ? notesPayload(model) : undefined, recent: recentFor(config), ticket: ticket.id } });
       // No paper in the answer (it was cut off on the way): say so plainly instead of a code error.
-      if (!paper?.sections) throw new Error("The paper did not reach your phone or computer. Please try again.");
-      setFreeLeft(left ?? null);
-      const d = { localId: uid(), config, header: head, paper, fromNotes: src.notes, fromPaper: src.paper, createdAt: new Date().toISOString() };
-      setDoc(d);
-      made.current = true;
-      prefs("draft", { ...(prefs("draft") || {}), made: true });
-      setEditing(false);
-      setShowScheme(false);
-      keepLocal(d);
-      if (user) saveRemote(d, false, true);
+      if (!answer.paper?.sections) throw new Error(LOST);
+      const { paper, paidLeft } = answer;
+      gotPaper(answer, ticket);
       if (paper.demo) flash("Demo mode: sample questions shown. Add your Anthropic API key for real questions.");
       else if (paidLeft) flash(`Your paper is ready. You have ${paidLeft} paid paper${paidLeft === 1 ? "" : "s"} left.`);
       showPaper();
     } catch (e) {
+      // The answer was lost on the way (the internet dropped): the paper may still be coming.
+      if (ticket && lostAnswer(e)) { findPaper(ticket); return; }
+      prefs("ticket", null);
       // Setting a paper is paid: the payment box pops up on this page (M-Pesa is coming soon).
       // The answer already says if paying is on and the price, so the box opens ready (no second wait).
       if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle, at: Date.now() }); return; }
@@ -742,24 +761,62 @@ export default function Generator() {
     }
     if (!window.confirm(`Make a new paper with the same settings but different questions? Your current paper stays in My papers.${freeLeft !== null ? ` This uses one of your free papers (${freeLeft} left this year).` : ""}`)) return;
     setBusy("whole");
+    let ticket = null;
     try {
-      const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined, recent: recentFor(doc.config) };
-      const { paper, freeLeft: left, paidLeft } = await api("/api/generate", { method: "POST", body });
-      if (!paper?.sections) throw new Error("The paper did not reach your phone or computer. Please try again.");
-      setFreeLeft(left ?? null);
-      const d = { localId: uid(), config: doc.config, header: head, paper, fromNotes: doc.fromNotes, fromPaper: doc.fromPaper, createdAt: new Date().toISOString() };
-      setDoc(d);
-      setEditing(false);
-      setShowScheme(false);
-      keepLocal(d);
-      if (user) saveRemote(d, false, true);
+      ticket = { id: newTicket(), at: Date.now(), config: doc.config, header: head, fromNotes: doc.fromNotes, fromPaper: doc.fromPaper };
+      prefs("ticket", ticket);
+      const body = { config: doc.config, notes: doc.fromNotes ? notesPayload(notes) : undefined, model: doc.fromPaper ? notesPayload(model) : undefined, recent: recentFor(doc.config), ticket: ticket.id };
+      const answer = await api("/api/generate", { method: "POST", body });
+      if (!answer.paper?.sections) throw new Error(LOST);
+      const { paidLeft } = answer;
+      gotPaper(answer, ticket);
       flash(`New paper ready. Your old paper is still in My papers.${paidLeft ? ` You have ${paidLeft} paid paper${paidLeft === 1 ? "" : "s"} left.` : ""}`);
       showPaper();
     } catch (e) {
+      if (ticket && lostAnswer(e)) { findPaper(ticket); return; }
+      prefs("ticket", null);
       if (e.data?.pay) { setPayOpen({ on: !!e.data.price, price: e.data.price, bundle: e.data.bundle, at: Date.now() }); return; }
       flash(e.message);
     } finally {
       setBusy("");
+    }
+  }
+
+  // A finished paper, from the answer or from its ticket.
+  function gotPaper({ paper, freeLeft: left }, t) {
+    setFreeLeft(left ?? null);
+    const d = { localId: uid(), config: t.config, header: t.header || head, paper, fromNotes: t.fromNotes, fromPaper: t.fromPaper, createdAt: new Date().toISOString() };
+    setDoc(d);
+    made.current = true;
+    prefs("draft", { ...(prefs("draft") || {}), made: true });
+    setEditing(false);
+    setShowScheme(false);
+    keepLocal(d);
+    if (user) saveRemote(d, false, true);
+    prefs("ticket", null);
+    return d;
+  }
+
+  // Asks for the paper with its ticket every 15 seconds, for up to 8 minutes after it was asked for.
+  async function findPaper(t) {
+    if (finding) return;
+    setFinding(true);
+    flash("Your internet dropped, but your paper is still being made. Keep this page open: it will appear here.");
+    try {
+      while (Date.now() - t.at < 8 * 60_000) {
+        const a = await api(`/api/generate?ticket=${t.id}`).catch(() => null);
+        if (a?.paper?.sections) {
+          gotPaper(a, t);
+          flash("Your paper is ready.");
+          showPaper();
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 15_000));
+      }
+      prefs("ticket", null);
+      setError("Your paper did not arrive. Please check your internet and try again.");
+    } finally {
+      setFinding(false);
     }
   }
 
